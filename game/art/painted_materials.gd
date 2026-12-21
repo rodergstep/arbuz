@@ -36,3 +36,13 @@ static func make_textured(texture: Texture2D, sway: float = 0.0) -> ShaderMateri
 	mat.set_shader_parameter(&"sway", sway)
 	_cache[key] = mat
 	return mat
+
+
+## River water (game/art/water.gdshader): one shared material for every river segment.
+static func water() -> ShaderMaterial:
+	if _cache.has("water"):
+		return _cache["water"]
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/water.gdshader")
+	_cache["water"] = mat
+	return mat
