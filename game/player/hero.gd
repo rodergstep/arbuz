@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(shape)
 	_body = Node3D.new()
 	add_child(_body)
-	_model = ModelPainter.load_model("boy")
+	_model = PeopleModel.make("boy")
 	_model.scale = Vector3.ONE * 1.35
 	_body.add_child(_model)
 	# He starts facing the camera (south), so his face is seen.
@@ -94,6 +94,9 @@ func _physics_process(delta: float) -> void:
 
 ## Arms and legs swing while he walks; a small bob; standing still, a gentle sway.
 func _animate(delta: float, moving: bool) -> void:
+	if PeopleModel.player_of(_model) != null:
+		PeopleModel.move(_model, SPEED if moving else 0.0)
+		return
 	_walk_phase += delta * (10.0 if moving else 2.0)
 	var swing: float = sin(_walk_phase) * (0.7 if moving else 0.0)
 	if _limbs["LegL"] != null:

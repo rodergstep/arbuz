@@ -32,6 +32,13 @@ Scans and sky from Poly Haven, all CC0 1.0 (https://polyhaven.com/license), fetc
 The hata, trees, poplar, wattle fence, grass, flowers in `assets/models/village/` are our own work
 (`tools/blender/build_village.py`); the bucket and basket there are the scans listed above.
 
+## The boy and Tygrytsa, new models (2026-12-21)
+
+| Files | Source | Licence |
+|---|---|---|
+| `assets/models/people/*` | our own work: `tools/blender/build_boy.py`, `build_tygrytsa.py`; shapes, clothes, textures and movements are made by those scripts from our own drawings | own work |
+| the body underneath | MakeHuman base mesh, targets and default weights (data files of MPFB 2, https://github.com/makehumancommunity/mpfb2), reshaped; none of its code is used or shipped | CC0 1.0 |
+
 ## Interface (2026-12-21)
 
 | Files | Source | Licence |

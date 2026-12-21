@@ -46,7 +46,7 @@ func _ready() -> void:
 	add_to_group(CardView.PEOPLE)
 	_body = Node3D.new()
 	add_child(_body)
-	_model = ModelPainter.load_model("tygrytsa")
+	_model = PeopleModel.make("tygrytsa")
 	_body.add_child(_model)
 	GoalMarker.keep_off(_model)
 	_arm_l = _model.find_child("ArmL", true, false) as Node3D
@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 	if moving:
 		global_position += to.limit_length(speed * delta * maxf(1.0, to.length() / 4.0))
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-to.x, -to.z), minf(1.0, 8.0 * delta))
-	_animate(delta, moving)
+	_animate(delta, moving, speed * maxf(1.0, to.length() / 4.0))
 	_way.visible = goal != null
 	if goal == null:
 		return
@@ -132,8 +132,11 @@ func _track_progress(delta: float, leader: Vector3) -> void:
 
 ## Simple procedural animation on the model's joints: walk (legs, arms, bob), a happy tail,
 ## and pointing with the right arm while she gives a hint.
-func _animate(delta: float, moving: bool) -> void:
+func _animate(delta: float, moving: bool, speed: float) -> void:
 	if _model == null:
+		return
+	if PeopleModel.player_of(_model) != null:
+		PeopleModel.move(_model, speed if moving else 0.0)
 		return
 	_walk_phase += delta * (9.0 if moving else 2.0)
 	var swing: float = sin(_walk_phase) * (0.6 if moving else 0.0)
@@ -154,6 +157,8 @@ func _animate(delta: float, moving: bool) -> void:
 
 func _give_hint(level: int) -> void:
 	_point_time = 3.0
+	if PeopleModel.player_of(_model) != null:
+		PeopleModel.player_of(_model).play(&"point")
 	_level = level
 	if goal_marker != null:
 		goal_marker.set_brightness(level)

@@ -6,6 +6,8 @@ extends SceneTree
 ## --time=evening|night runs the day forward first.
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
 ## --drive drives his car down the village road past the corner and times every frame.
+## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
+## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
 ## --cost prints what each part of the picture costs at the last shot.
 ## Shots land in build/look/<tag>_<shot>.png.
 
@@ -14,6 +16,7 @@ const SHOTS: Dictionary[String, Array] = {
 	"play": [Vector3(-25.2, 0, 0.6), 25.0],
 	"yard": [Vector3(-28.2, 0, 0.2), 160.0],
 	"road": [Vector3(-23.4, 0, -4.5), -30.0],
+	"close": [Vector3(-24.6, 0, 1.2), 12.0],
 	"start": [Vector3(-14, 0, 8), 0.0],
 }
 const SETTLE: int = 110
@@ -24,6 +27,7 @@ var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "star
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
+var _moves: bool = false
 var _drives: bool = false
 var _time_of_day: String = ""
 var _town: Node
@@ -42,6 +46,10 @@ func _initialize() -> void:
 			_time_of_day = arg.substr(7)
 		elif arg == "--drive":
 			_drives = true
+		elif arg == "--people=new":
+			PeopleModel.fresh = true
+		elif arg == "--moves":
+			_moves = true
 		elif arg == "--cost":
 			_cost = true
 		elif arg.begins_with("--card="):
@@ -84,8 +92,14 @@ func _run() -> void:
 			at = (_town.get("marker") as Node3D).global_position + Vector3(-1.0, 0, 4.2)
 		hero.global_position = at
 		friend.global_position = at + Vector3(1.4, 0, 1.0)
+		# Waiting for the time of day counts as standing still: she would walk ahead to the goal.
+		friend.set("_level", 0)
+		friend.set("_idle", 0.0)
 		(hero.get("_body") as Node3D).rotation.y = PI + deg_to_rad(SHOTS.get(shot, SHOTS["start"])[1])
 		(friend.get("_body") as Node3D).rotation.y = PI - 0.5
+		var near: Camera3D = null
+		if shot == "close":
+			near = _look_at_them(at)
 		for i: int in SETTLE / 2:
 			await _frame()
 		var drawn: int = Engine.get_frames_drawn()
@@ -101,6 +115,8 @@ func _run() -> void:
 				await _frame()
 		var image: Image = root.get_texture().get_image()
 		image.save_png(ProjectSettings.globalize_path("res://build/look/%s_%s.png" % [_tag, shot]))
+		if near != null:
+			near.queue_free()
 		print(
 			(
 				"SHOT %s ms=%.2f gpu=%.2f tris=%d calls=%d"
@@ -117,6 +133,8 @@ func _run() -> void:
 				]
 			)
 		)
+	if _moves:
+		await _film(hero, friend)
 	if _drives:
 		await _drive()
 	if _cost:
@@ -124,6 +142,58 @@ func _run() -> void:
 	if _card != "":
 		await _show_card(hero.global_position)
 	quit()
+
+
+## A camera close to the two of them, a little below their eyes.
+func _look_at_them(at: Vector3) -> Camera3D:
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 32.0
+	_town.add_child(camera)
+	camera.global_position = at + Vector3(1.0, 1.35, 5.4)
+	camera.look_at(at + Vector3(0.7, 0.85, 0.4))
+	camera.make_current()
+	return camera
+
+
+func _film(hero: Node3D, friend: Node3D) -> void:
+	var at: Vector3 = SHOTS["close"][0]
+	hero.global_position = at + Vector3(-1.0, 0, -5.0)
+	friend.global_position = hero.global_position + Vector3(1.4, 0, 1.0)
+	var camera: Camera3D = _look_at_them(at)
+	camera.fov = 24.0
+	hero.call("go_to", at + Vector3(0.5, 0, 9.0))
+	for i: int in 4:
+		await create_timer(0.27).timeout
+		camera.look_at(hero.global_position + Vector3(0.7, 0.8, 0.5))
+		_save("walk%d" % i)
+	hero.call("stop")
+	hero.global_position = at
+	friend.global_position = at + Vector3(1.4, 0, 1.0)
+	(hero.get("_body") as Node3D).rotation.y = PI
+	(friend.get("_body") as Node3D).rotation.y = PI
+	camera.queue_free()
+	camera = _look_at_them(at)
+	var said: String = friend.get("hint_line")
+	friend.set("hint_line", "")
+	friend.call("_give_hint", 1)
+	await create_timer(0.8).timeout
+	_save("point")
+	friend.set("hint_line", said)
+	camera.global_position = at + Vector3(0.6, 1.9, 3.6)
+	camera.look_at(at + Vector3(0, 1.35, 0))
+	for hat: StringName in [&"cap", &"sun_hat", &"crown"]:
+		hero.call("set_hat", hat)
+		await create_timer(0.5).timeout
+		_save(hat)
+	hero.call("set_hat", &"")
+	camera.queue_free()
+
+
+func _save(shot: String) -> void:
+	RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_png(
+		ProjectSettings.globalize_path("res://build/look/%s_%s.png" % [_tag, shot])
+	)
 
 
 func _drive() -> void:

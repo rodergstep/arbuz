@@ -2,6 +2,7 @@ extends SceneTree
 ## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
 ## events through the input system and prints what each one did. It needs a window (headless has a
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
+## --people=new uses the new boy and Tygrytsa.
 ## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
@@ -27,6 +28,8 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--case="):
 			_case = arg.substr(7)
+		elif arg == "--people=new":
+			PeopleModel.fresh = true
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
