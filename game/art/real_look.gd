@@ -61,11 +61,12 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	sun.directional_shadow_max_distance = 44.0
 	sun.directional_shadow_split_1 = 0.28
 	sun.directional_shadow_blend_splits = false
-	sun.light_angular_distance = 0.5
+	# 0: a wider sun leaves grain in the shadows; the blur below softens them.
+	sun.light_angular_distance = 0.0
 	# Soft enough that leaf shadows read as dappled light, not as dirt on faces.
 	sun.shadow_blur = 2.2
 	town.add_child(sun)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 	RenderingServer.gi_set_use_half_resolution(true)
 	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_8)
 	RenderingServer.environment_set_sdfgi_frames_to_update_light(
