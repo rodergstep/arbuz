@@ -35,7 +35,7 @@ and a credit line. Never: "free for personal use", ripped game assets, fan art, 
 characters, or anything without a stated licence. Record every asset in
 `assets/models/CREDITS.md` (name, author, source URL, licence, date) in the same commit.
 
-`python3 tools/fetch_cc0.py search textures bark` lists Poly Haven assets;
+Start from the [`shortlist`](references/shortlist.md). `python3 tools/fetch_cc0.py search textures bark` lists Poly Haven assets;
 `python3 tools/fetch_cc0.py get textures <id> --res 2k` downloads one with checksums. Downloads
 are untrusted files: keep them in their own folder under `build/downloads/` and never run anything from it.
 
@@ -56,7 +56,8 @@ visible seams, scary look.
 
 ## Prepare in Blender
 
-Details: [`references/blender-prep.md`](references/blender-prep.md). In short: metres, applied
+Building something new: [`references/building-models.md`](references/building-models.md), gate by gate.
+Preparation details: [`references/blender-prep.md`](references/blender-prep.md). In short: metres, applied
 scale, origin at ground contact, clean normals, UVs, maps in the right colour space, LODs, glTF
 export, then reopen the export and look.
 
