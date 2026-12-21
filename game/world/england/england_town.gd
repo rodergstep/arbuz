@@ -100,13 +100,13 @@ const TERRACES: Array[Vector3] = [Vector3(-9, 0, 31), Vector3(6.5, 0, 31)]
 ## England: soft, cooler light under a cloudier sky, deep green lawns, grey streets with
 ## pavements, green patchwork fields with hedgerows beyond the town.
 const ENGLAND_LOOK: Dictionary = {
-	"sky_top": Color(0.46, 0.62, 0.84),
-	"sky_horizon": Color(0.88, 0.90, 0.92),
-	"cloud_cover": 0.66,
-	"sun": Color(1.0, 0.95, 0.88),
-	"sun_energy": 0.88,
-	"ambient": Color(0.62, 0.68, 0.84),
-	"saturation": 1.0,
+	"sky_top": Color(0.34, 0.58, 0.90),
+	"sky_horizon": Color(0.97, 0.88, 0.76),
+	"cloud_cover": 0.52,
+	"sun": Color(1.0, 0.88, 0.68),
+	"sun_energy": 1.0,
+	"ambient": Color(0.58, 0.64, 0.84),
+	"saturation": 1.06,
 	"ground": Color(0.36, 0.62, 0.34),
 	"grass": Color(0.34, 0.60, 0.30),
 	"road": Color(0.42, 0.43, 0.46),

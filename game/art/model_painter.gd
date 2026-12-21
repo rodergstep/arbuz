@@ -69,7 +69,9 @@ static func paint(root: Node) -> void:
 				var base: BaseMaterial3D = original
 				color = base.albedo_color
 				if base.albedo_texture != null:
-					mesh_inst.set_surface_override_material(i, PaintedMaterials.make_textured(base.albedo_texture))
+					mesh_inst.set_surface_override_material(
+						i, PaintedMaterials.make_textured(base.albedo_texture)
+					)
 					continue
 			mesh_inst.set_surface_override_material(i, PaintedMaterials.make(color))
 
