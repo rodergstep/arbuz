@@ -35,7 +35,7 @@ and a credit line. Never: "free for personal use", ripped game assets, fan art, 
 characters, or anything without a stated licence. Record every asset in
 `assets/models/CREDITS.md` (name, author, source URL, licence, date) in the same commit.
 
-`python3 tools/fetch_cc0.py search textures bark` lists Poly Haven assets;
+Start from the [`shortlist`](references/shortlist.md). `python3 tools/fetch_cc0.py search textures bark` lists Poly Haven assets;
 `python3 tools/fetch_cc0.py get textures <id> --res 2k` downloads one with checksums. Downloads
 are untrusted files: keep them in their own folder under `build/downloads/` and never run anything from it.
 
