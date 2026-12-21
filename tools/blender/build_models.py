@@ -289,6 +289,16 @@ def build_tygrytsa():
     for x in (-1, 1):
         for k in range(2):
             box("SideStripe%+d%d" % (x, k), (x * 0.32, 0.0, 1.0 + k * 0.08), (0.03, 0.12, 0.03), d, head, 0.008, (0, 0, math.radians(20 * x)))
+    # Whiskers, a tuft of fur on the crown and extra stripes down the back of the head.
+    for x in (-1, 1):
+        for k, dz in enumerate((-0.03, 0.0, 0.03)):
+            cylinder("Whisker%+d%d" % (x, k), (x * 0.2, 0.29, 0.93 + dz * 2.0), 0.004, 0.22, c, head,
+                     (math.radians(90 + 12 * (k - 1)), 0, math.radians(90 + 14 * (k - 1)) * x * -1 + math.radians(90) * x * 0), 6)
+    for i, x in enumerate((-0.04, 0.0, 0.04)):
+        cone("Tuft%d" % i, (x, 0.04, 1.31), 0.035, 0.0, 0.1, o, head, rot=(math.radians(-10), math.radians(15 * (i - 1)), 0), verts=8)
+    for side, x in (("L", -0.12), ("R", 0.12)):
+        for k in range(3):
+            sphere("Toe%s%d" % (side, k), (x + (k - 1) * 0.05, 0.16, 0.05), (0.028, 0.03, 0.028), c, root, 8)
     # Tail: a curve of four pieces from the tail base, dark rings, dark tip.
     tail = empty("Tail", (0, -0.24, 0.4), root)
     for i in range(4):
@@ -1014,6 +1024,8 @@ def build_boy():
         cylinder("ShortsLeg" + side, (x, 0, 0.3), 0.085, 0.14, shorts, leg, verts=14)
         sphere("Shoe" + side, (x, 0.04, 0.07), (0.08, 0.13, 0.065), shoe, leg, 14)
         box("Sole" + side, (x, 0.04, 0.02), (0.15, 0.24, 0.03), sole, leg, 0.01)
+        for k in range(2):
+            box("Lace%s%d" % (side, k), (x, 0.06 + 0.03 * k, 0.125 - 0.01 * k), (0.1, 0.012, 0.012), white, leg, 0.003)
     body = empty("Body", (0, 0, 0.36), root)
     sphere("Hips", (0, 0, 0.4), (0.2, 0.16, 0.12), shorts, body, 16)
     sphere("Torso", (0, 0, 0.55), (0.21, 0.17, 0.2), shirt, body, 18)
@@ -1026,6 +1038,7 @@ def build_boy():
     for side, x in (("L", -0.23), ("R", 0.23)):
         arm = limb("Arm" + side, (x, 0, 0.7), 0.26, 0.055, skin, root, skin)
         sphere("Sleeve" + side, (x, 0, 0.66), (0.075, 0.075, 0.08), shirt, arm, 12)
+        sphere("Thumb" + side, (x + (0.03 if x > 0 else -0.03), 0.04, 0.47), (0.02, 0.025, 0.02), skin, arm, 8)
     head = empty("Head", (0, 0, 0.76), root)
     sphere("Face", (0, 0, 0.95), (0.25, 0.23, 0.24), skin, head, 28)
     for x in (-1, 1):
@@ -1041,6 +1054,8 @@ def build_boy():
         sphere("Shine%+.0f" % (x * 1000), (x + 0.012, 0.24, 0.975), (0.012,) * 3, white, head, 6)
         sphere("Cheek%+.0f" % (x * 1000), (x * 1.7, 0.17, 0.88), (0.045, 0.02, 0.03), cheek, head, 10)
     sphere("Nose", (0, 0.235, 0.91), (0.025, 0.02, 0.02), skin, head, 8)
+    for x in (-0.085, 0.085):
+        box("Brow%+.0f" % (x * 1000), (x, 0.205, 1.02), (0.06, 0.015, 0.014), hair, head, 0.004, (0, math.radians(-10 if x < 0 else 10), 0))
     bpy.ops.mesh.primitive_torus_add(location=(0, 0.215, 0.86), major_radius=0.045, minor_radius=0.01, rotation=(math.radians(90), 0, 0))
     o = bpy.context.active_object
     bpy.ops.object.mode_set(mode="EDIT")
@@ -1319,11 +1334,26 @@ def person(root, c):
         leg = empty("Leg" + side, (x, 0, 0.82), root)
         blob("LegShape" + side, [((x, 0, 0.6), 0.2, (1, 1, 2.2)), ((x, 0, 0.3), 0.18, (1, 1, 2.2))], trousers, leg)
         blob("Shoe" + side, [((x, 0.05, 0.07), 0.16, (0.9, 1.5, 0.6))], shoes, leg)
+        box("Sole" + side, (x, 0.06, 0.012), (0.17, 0.3, 0.024), mat("sole", (0.2, 0.17, 0.15, 1)), leg, 0.01)
     torso = blob("Torso", [((0, 0, 0.98), 0.48 * belly, (1.0, 0.85 * belly, 0.85)), ((0, 0, 1.24), 0.44, (1.05, 0.75, 0.8))], shirt, root, decimate=0.6)
     for side, x in (("L", -0.3), ("R", 0.3)):
         arm = empty("Arm" + side, (x, 0, 1.34), root)
         blob("Sleeve" + side, [((x, 0, 1.28), 0.17), ((x * 1.05, 0, 1.08), 0.15, (1, 1, 1.5))], shirt, arm)
         blob("Hand" + side, [((x * 1.07, 0.02, 0.9), 0.13)], skin, arm)
+        sphere("Thumb" + side, (x * 1.07 + (0.09 if x > 0 else -0.09) * -1, 0.1, 0.93), (0.045, 0.06, 0.04), skin, arm, 10)
+        for k in range(3):
+            sphere("Finger%s%d" % (side, k), (x * 1.07 + (k - 1) * 0.045, 0.04, 0.79), (0.032, 0.04, 0.06), skin, arm, 8)
+    # Shirt details: a turned-down collar, three buttons and a belt with a brass buckle.
+    light_shirt = tuple(min(1.0, v * 1.25 + 0.05) for v in c["shirt"][:3]) + (1,)
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0.02, 1.4), major_radius=0.17, minor_radius=0.045)
+    finish(bpy.context.active_object, "Collar", mat("collar_" + c["name"], light_shirt), root)
+    for i, (by, bz) in enumerate(((0.33, 1.2), (0.36, 1.08), (0.4, 0.97))):
+        sphere("Button%d" % i, (0, by * 1.0, bz), (0.028, 0.02, 0.028), mat("button", (0.95, 0.92, 0.85, 1)), root, 8)
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.86), major_radius=0.285 * belly, minor_radius=0.022)
+    belt = bpy.context.active_object
+    belt.scale = (1.0, 0.86, 1.0)
+    finish(belt, "Belt", mat("belt", (0.25, 0.16, 0.1, 1)), root)
+    box("Buckle", (0, 0.25 * belly, 0.86), (0.08, 0.03, 0.06), mat("brass", (0.85, 0.7, 0.3, 1)), root, 0.01)
     head = empty("Head", (0, 0, 1.42), root)
     blob("Neck", [((0, 0, 1.42), 0.14)], skin, head)
     face = blob("Face", [((0, 0, 1.62), 0.42, (1.0, 0.95, 1.0))], skin, head, decimate=0.6)
