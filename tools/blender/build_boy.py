@@ -3,6 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import character_face  # noqa: E402
 from character_kit import *  # noqa: E402,F403
 
 D = Draw(1520)
@@ -87,6 +88,7 @@ def body():
     fat = _normals(b.co, b.base.faces) * hand[:, None]
     b.co += fat * 5.0 * PX
     b.co = relax(b.co, b.base.faces, hand * 0.7, 2)
+    character_face.learn(b, D, EYE, lip=24, seam=555)
     return b
 
 
@@ -339,6 +341,8 @@ def build():
     shirt(b)
     shorts(b)
     socks_and_shoes()
+    character_face.follow(skin)
+    character_face.mouth(D, b, 555, 50)
     return b
 
 
@@ -410,4 +414,4 @@ if __name__ == "__main__":
     else:
         import character_finish
 
-        character_finish.run("Boy", b, D, colours, 700, args[0], args[1:])
+        character_finish.run("Boy", b, D, colours, 700, args[0], args[1:], 555, {"skin": 12500, "hair": 8000, "iris": 800, "pupil": 400, "eye_white": 1600, "knit": 6500, "denim": 3500}, 0.42)

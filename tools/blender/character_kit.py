@@ -213,6 +213,8 @@ class Body:
                 for i in np.where(wk > 0.01)[0]:
                     g.add([int(i)], float(wk[i]), "REPLACE")
         ob["source"] = np.where(ok)[0].tolist()
+        for key, v in getattr(self, "face_moves", {}).items():
+            ob.data.attributes.new(key, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", v[ok].ravel())
         return ob
 
 

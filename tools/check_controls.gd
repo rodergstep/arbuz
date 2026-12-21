@@ -29,7 +29,8 @@ func _initialize() -> void:
 		if arg.begins_with("--case="):
 			_case = arg.substr(7)
 		elif arg == "--people=new":
-			PeopleModel.fresh = true
+			# Loaded here, not by name: that would compile it before the autoloads exist.
+			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

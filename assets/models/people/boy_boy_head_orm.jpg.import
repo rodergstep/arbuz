@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "15ca7e6c0525ccb6af4838d76161ce2a"
+"md5": "be68632900d6d95e0d46d2c4096146a9"
 }
 
 [deps]
@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/boy_boy_head_orm.jpg-60b0d158a6fd66263cd1483d
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

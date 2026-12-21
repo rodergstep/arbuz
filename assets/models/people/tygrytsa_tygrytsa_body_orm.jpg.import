@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c71e750020b2dc2b66148a25b307429f"
+"md5": "845454258482c2f1df8b5c0889767325"
 }
 
 [deps]
@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/tygrytsa_tygrytsa_body_orm.jpg-422c3dfebdbda5
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

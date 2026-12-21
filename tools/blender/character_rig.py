@@ -8,16 +8,15 @@ from character_kit import PX, smooth
 from mathutils import Matrix, Quaternion, Vector
 
 FPS = 30
-STEP = 0.33  # metres one foot travels while it stands
-STAND = 0.42  # share of the walk a foot stands
+STEP = 0.29  # metres one foot travels while it stands
+STAND = 0.32  # share of the walk a foot stands
 WALK = 16  # frames
 
 
-def rig(name, ob, b, draw, folder):
+def rig(name, pieces, b):
     arm = bpy.data.armatures.new(name + "Rig")
     rigged = bpy.data.objects.new(name, arm)
     bpy.context.scene.collection.objects.link(rigged)
-    ob.name = name + "Mesh"
     bpy.context.view_layer.objects.active = rigged
     bpy.ops.object.mode_set(mode="EDIT")
     root = arm.edit_bones.new("Root")
@@ -39,18 +38,18 @@ def rig(name, ob, b, draw, folder):
             e.parent = last
             last = e
     bpy.ops.object.mode_set(mode="OBJECT")
-    ob.parent = rigged
-    ob.modifiers.new("Rig", "ARMATURE").object = rigged
-    for o in bpy.context.selected_objects:
-        o.select_set(False)
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
-    bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
-    bare = sum(1 for v in ob.data.vertices if not v.groups)
-    print("rig: bones", len(arm.bones), "vertices without a bone", bare)
-    for layer in ("own", "part"):
-        ob.data.attributes.remove(ob.data.attributes[layer])
+    for ob, label in zip(pieces, ("Body", "Face")):
+        ob.name = ob.data.name = label
+        ob.parent = rigged
+        ob.modifiers.new("Rig", "ARMATURE").object = rigged
+        for o in bpy.context.selected_objects:
+            o.select_set(False)
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+        bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+        bare = sum(1 for v in ob.data.vertices if not v.groups)
+        print("rig:", label, "bones", len(arm.bones), "vertices without a bone", bare)
     bpy.context.scene.render.fps = FPS
     bpy.context.scene.frame_set(0)
     moves = Moves(rigged, bool(tail))
@@ -68,6 +67,7 @@ class Moves:
         bones = rigged.data.bones
         self.hip = {s: bones["thigh" + s].head_local.copy() for s in ("_l", "_r")}
         self.knee = {s: bones["calf" + s].head_local.copy() for s in ("_l", "_r")}
+        self.ball = {s: bones["ball" + s].head_local.copy() for s in ("_l", "_r")}
         self.ankle = {s: bones["foot" + s].head_local.copy() for s in ("_l", "_r")}
 
     def pose(self, frame, turns, move=(0, 0, 0)):
@@ -169,12 +169,18 @@ class Moves:
         for f in range(WALK + 1):
             ph = f / WALK
             t = ph * 2 * math.pi
-            bob = -0.036 + 0.012 * math.cos(2 * t - 2 * math.pi * STAND + math.pi)
+            # Lowest over the standing foot, highest in the little flight between two steps.
+            bob = -0.047 - 0.012 * math.cos(2 * t - 2 * math.pi * STAND)
             swing = 34 * math.cos(t - 0.4)
             turns = self.arms((swing, -swing), 13, 38)
             for s, off in (("_l", 0.0), ("_r", 0.5)):
                 fwd, high, pitch = self.foot_at(ph + off)
-                th, kn = self.leg(s, (self.ankle[s].y - fwd, self.ankle[s].z + high + 0.06 * math.sin(math.radians(max(0, pitch)))), bob)
+                # The heel comes up round the ball of the foot, which stays where it is.
+                up = math.radians(max(0, pitch))
+                back, tall = self.ankle[s].y - self.ball[s].y, self.ankle[s].z - self.ball[s].z
+                fwd += back * (1 - math.cos(up)) + tall * math.sin(up)
+                high += back * math.sin(up) - tall * (1 - math.cos(up))
+                th, kn = self.leg(s, (self.ankle[s].y - fwd, self.ankle[s].z + high), bob)
                 turns["thigh" + s], turns["calf" + s] = [(self.X, th)], [(self.X, kn)]
                 turns["foot" + s] = [(self.X, pitch - th - kn)]
             side = math.cos(t - 0.3)
@@ -242,10 +248,10 @@ def check_walk(rigged):
     s = bpy.context.scene
     worst, low = 0.0, 1.0
     first = None
-    for f in range(0, int(STAND * WALK * 0.75) + 1):
+    for f in range(0, int(STAND * WALK) + 1):
         s.frame_set(f)
         bpy.context.view_layer.update()
-        p = rigged.pose.bones["foot_l"].head
+        p = rigged.pose.bones["ball_l"].head
         ground = p.y - speed * f / FPS
         first = ground if first is None else first
         worst = max(worst, abs(ground - first))
@@ -253,7 +259,15 @@ def check_walk(rigged):
     print(f"rig: walk made for {speed:.2f} m/s, standing foot slides {worst * 1000:.1f} mm at most")
 
 
-def export(rigged, path):
+def clear(rigged):
+    """Takes a rigged character out of the scene, movements too."""
+    for o in [*rigged.children, rigged]:
+        bpy.data.objects.remove(o)
+    for act in list(bpy.data.actions):
+        bpy.data.actions.remove(act)
+
+
+def export(rigged, path, pictures):
     # Our models look along -Z in the game; the file format turns Blender's front to +Z.
     rigged.rotation_euler = (0, 0, math.pi)
     for o in bpy.context.selected_objects:
@@ -265,6 +279,6 @@ def export(rigged, path):
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_apply=False, export_animations=True,
         export_animation_mode="NLA_TRACKS", export_skins=True, export_all_influences=False, export_yup=True,
-        export_image_format="AUTO", export_tangents=False, export_force_sampling=True, export_optimize_animation_size=True,
+        export_image_format="AUTO" if pictures else "NONE", export_morph=True, export_morph_normal=True, export_tangents=False, export_force_sampling=True, export_optimize_animation_size=True,
     )
     rigged.rotation_euler = (0, 0, 0)

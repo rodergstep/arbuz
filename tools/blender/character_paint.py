@@ -60,7 +60,65 @@ class Texels:
         self.x, self.y, self.f = self.p[:, 0], ground - self.p[:, 2], -self.p[:, 1]
 
 
-def bake(ob, atlas_mats, folder):
+KINDS = {  # what to bake: source, factor, addition
+    "pos": ("Position", 0.25, 0.5), "nor": ("Normal", 0.5, 0.5), "tan": ("Tangent", 0.5, 0.5),
+    "hand": ("hand", 0.5, 0.5), "own": ("own", 1, 0), "ids": ("part", 1, 0),
+}
+
+
+def handed(ob):
+    """Per face: 1, or -1 where its piece of the texture is mirrored."""
+    me = ob.data
+    uv = np.empty(len(me.loops) * 2)
+    me.uv_layers["UVMap"].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    out = np.zeros((len(me.polygons), 3))
+    for i, p in enumerate(me.polygons):
+        c = uv[p.loop_start : p.loop_start + p.loop_total]
+        out[i, 0] = 1 if np.dot(c[:, 0], np.roll(c[:, 1], -1)) >= np.dot(c[:, 1], np.roll(c[:, 0], -1)) else -1
+    a = me.attributes.get("hand") or me.attributes.new("hand", "FLOAT_VECTOR", "FACE")
+    a.data.foreach_set("vector", out.ravel())
+
+
+def frames(maps):
+    """Normal, tangent and bitangent at every texel."""
+    n, t = (maps[k][:, :, :3] * 2 - 1 for k in ("nor", "tan"))
+    n = n / np.maximum(np.linalg.norm(n, axis=2), 1e-6)[:, :, None]
+    t = t - n * (t * n).sum(2)[:, :, None]
+    t = t / np.maximum(np.linalg.norm(t, axis=2), 1e-6)[:, :, None]
+    side = np.where(maps["hand"][:, :, 0] > 0.5, 1.0, -1.0)
+    return n, t, np.cross(n, t) * side[:, :, None]
+
+
+def carry_over(detail, full, thin, name, folder):
+    """The full model's surface, seen as relief on the thin one."""
+    n, t, b = frames(full)
+    world = t * detail[:, :, :1] + b * detail[:, :, 1:2] + n * detail[:, :, 2:]
+    n2, t2, b2 = frames(thin)
+    out = np.stack([(world * a).sum(2) for a in (t2, b2, n2)], 2)
+    ok = (full["nor"][:, :, 3] > 0.5) & (thin["nor"][:, :, 3] > 0.5)
+    lean = np.degrees(np.arccos(np.clip((n * n2).sum(2)[ok], -1, 1)))
+    print(f"normals of the thin model lean {np.median(lean):.1f} degrees, 95%: {np.percentile(lean, 95):.0f}")
+    # Where a piece folds over, no relief is better than a wrong one.
+    ok &= out[:, :, 2] > 0.15
+    out[~ok] = (0, 0, 1)
+    out /= np.linalg.norm(out, axis=2)[:, :, None]
+    return save(f"{name}_normal", spread(out, ok) * 0.5 + 0.5, "Non-Color", folder)
+
+
+def save(name, pic, space, folder, ext="png"):
+    img = bpy.data.images.new(name, SIZE, SIZE, alpha=False)
+    img.colorspace_settings.name = space
+    px = np.ones((SIZE, SIZE, 4), np.float32)
+    px[:, :, :3] = pic
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = f"{folder}/{name}.{ext}"
+    img.file_format = "PNG" if ext == "png" else "JPEG"
+    img.save() if ext == "png" else img.save(quality=93)
+    return img
+
+
+def bake(ob, atlas_mats, kinds):
     """Bakes position, normal, own uv and part number of the faces of each atlas."""
     s = bpy.context.scene
     s.render.engine = "CYCLES"
@@ -70,9 +128,8 @@ def bake(ob, atlas_mats, folder):
     s.render.bake.use_clear = True
     s.view_settings.view_transform = "Raw"
     out = [{} for _ in atlas_mats]
-    lo, hi = -2.0, 2.0
-    kinds = {"pos": "Position", "nor": "Normal", "own": "own", "ids": "part"}
-    for kind, source in kinds.items():
+    for kind in kinds:
+        source, scale, add = KINDS[kind]
         images = []
         for i, m in enumerate(atlas_mats):
             img = bpy.data.images.new(f"{kind}{i}", SIZE, SIZE, alpha=True, float_buffer=True)
@@ -87,13 +144,17 @@ def bake(ob, atlas_mats, folder):
             if source in ("Position", "Normal"):
                 g = t.nodes.new("ShaderNodeNewGeometry")
                 val = g.outputs[source]
+            elif source == "Tangent":
+                g = t.nodes.new("ShaderNodeTangent")
+                g.direction_type = "UV_MAP"
+                g.uv_map = "UVMap"
+                val = g.outputs[0]
             else:
                 g = t.nodes.new("ShaderNodeAttribute")
                 g.attribute_name = source
                 val = g.outputs["Vector"]
             vm = t.nodes.new("ShaderNodeVectorMath")
             vm.operation = "MULTIPLY_ADD"
-            scale, add = {"pos": (1 / (hi - lo), -lo / (hi - lo)), "nor": (0.5, 0.5), "own": (1, 0), "ids": (1, 0)}[kind]
             vm.inputs[1].default_value = (scale,) * 3
             vm.inputs[2].default_value = (add,) * 3
             t.links.new(val, vm.inputs[0])
@@ -111,7 +172,7 @@ def bake(ob, atlas_mats, folder):
             img.pixels.foreach_get(px)
             px = px.reshape(SIZE, SIZE, 4)
             if kind == "pos":
-                px[:, :, :3] = px[:, :, :3] * (hi - lo) + lo
+                px[:, :, :3] = px[:, :, :3] * 4 - 2
             out[i][kind] = px
             bpy.data.images.remove(img)
     return out
@@ -133,7 +194,7 @@ def spread(img, mask, rounds=14):
 
 
 def finish(tx, name, folder, metres):
-    """Writes the three pictures. metres: size of one texel, so relief keeps its real slope."""
+    """Writes colour and roughness, gives back the relief as normals. metres: size of one texel, so relief keeps its real slope."""
     m = tx.mask
     full = np.zeros((SIZE, SIZE, 1))
     full[m] = (tx.high * PX)[:, None]
@@ -147,19 +208,10 @@ def finish(tx, name, folder, metres):
     col[m] = np.clip(tx.colour, 0, 1)
     rough = np.zeros((SIZE, SIZE, 3))
     rough[m] = np.stack([np.ones_like(tx.rough), np.clip(tx.rough, 0.03, 1), np.zeros_like(tx.rough)], 1)
-    paths = {}
-    for kind, pic, space in (("albedo", spread(col, m), "sRGB"), ("normal", spread(nor, m) * 0.5 + 0.5, "Non-Color"), ("orm", spread(rough, m), "Non-Color")):
-        img = bpy.data.images.new(f"{name}_{kind}", SIZE, SIZE, alpha=False)
-        img.colorspace_settings.name = space
-        px = np.ones((SIZE, SIZE, 4), np.float32)
-        px[:, :, :3] = pic
-        img.pixels.foreach_set(px.ravel())
-        ext, form = ("png", "PNG") if kind != "orm" else ("jpg", "JPEG")
-        img.filepath_raw = f"{folder}/{name}_{kind}.{ext}"
-        img.file_format = form
-        img.save(quality=93) if form == "JPEG" else img.save()
-        paths[kind] = img
-    return paths
+    return {
+        "albedo": save(f"{name}_albedo", spread(col, m), "sRGB", folder),
+        "orm": save(f"{name}_orm", spread(rough, m), "Non-Color", folder, "jpg"),
+    }, nor
 
 
 # --- patterns -----------------------------------------------------------------------------------

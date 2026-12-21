@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3f192584f8a7d59f0c4da9d5829d2dd0"
+"md5": "aa4d10a902e4d94a8b1808c3a57253b5"
 }
 
 [deps]
@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/boy_boy_body_orm.jpg-ed9b7bc3bcdeb3a9acfb5ba0
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -5,13 +5,15 @@ import os
 
 import bmesh
 import bpy
+import character_face
 import character_paint as paint
+import character_rig
 import numpy as np
 from character_kit import PX, neighbours
 from mathutils import Matrix, Quaternion, Vector
 
 RIGID = {"Hair": "head", "Eye": "head", "iris": "head", "pupil": "head", "Brow": "head", "Lash": "head", "Lip": "head",
-         "Nose": "head", "Ear": "head", "EarIn": "head", "Fur": "head", "Ruff": "head", "Cornea": "head", "FurCollar": "neck_01"}
+         "Nose": "head", "Ear": "head", "EarIn": "head", "Fur": "head", "Ruff": "head", "Mouth": "head", "Cornea": "head", "FurCollar": "neck_01"}
 SIDED = {"Shoe": "foot", "Sole": "foot", "Lace": "foot", "Sock": "calf", "Paw": "hand", "PawFoot": "foot"}
 TAIL_BONES = 4
 
@@ -185,37 +187,153 @@ def look(folder, names, ground, size=1200):
     shoot(folder, names, "BLENDER_EEVEE", size, ground)
 
 
-def run(name, b, draw, colours, neck_y, folder, steps):
-    """steps: 'paint' stops after lit pictures; 'export' also rigs, animates and writes the .glb."""
+def pick(ob, faces):
+    """Only this object active, only these faces selected, in edit mode."""
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    ob.data.vertices.foreach_set("select", [False] * len(ob.data.vertices))
+    ob.data.edges.foreach_set("select", [False] * len(ob.data.edges))
+    ob.data.polygons.foreach_set("select", [bool(f) for f in faces])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+
+
+def split(ob, faces):
+    """Cuts the faces off as an object of their own."""
+    before = set(bpy.context.scene.objects)
+    pick(ob, faces)
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return next(o for o in bpy.context.scene.objects if o not in before)
+
+
+def count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def part_of(ob):
+    v = np.empty(len(ob.data.polygons) * 3)
+    ob.data.attributes["part"].data.foreach_get("vector", v)
+    return np.rint(v[::3] * 64).astype(int)
+
+
+def thin(ob, parts, budget, rest):
+    """A copy with few triangles: budget {part: triangles}, every other part keeps the share `rest`."""
+    copy = ob.copy()
+    copy.data = ob.data.copy()
+    bpy.context.scene.collection.objects.link(copy)
+    pieces = []
+    for k, kind in enumerate(parts):
+        ids = part_of(copy) == k + 1
+        piece = copy if ids.all() else split(copy, ids)
+        have = count(piece)
+        share = min(1.0, budget[kind] / have if kind in budget else rest)
+        bpy.context.view_layer.objects.active = piece
+        m = piece.modifiers.new("Thin", "DECIMATE")
+        m.ratio = share
+        m.use_collapse_triangulate = True
+        lids = np.linalg.norm(character_face.read(piece, "blink"), axis=1)
+        if kind in ("skin", "fur") and lids.max() > 0:
+            # The lids keep nearly all their points: they must lie close on the eyeball.
+            g = piece.vertex_groups.new(name="lids")
+            for v in np.where(lids <= 1e-6)[0]:
+                g.add([int(v)], 1.0, "REPLACE")
+            m.vertex_group, m.vertex_group_factor = "lids", 4.0
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        if "lids" in piece.vertex_groups:
+            kept = (np.linalg.norm(character_face.read(piece, "blink"), axis=1) > 1e-6).sum()
+            print("thin: points in the lids", int((lids > 1e-6).sum()), "->", int(kept))
+            piece.vertex_groups.remove(piece.vertex_groups["lids"])
+        print(f"thin {kind}: {have} -> {count(piece)}")
+        pieces.append(piece)
+        if piece is copy:
+            break
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    for o in pieces:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.join()
+    print("thin model", count(pieces[0]), "triangles")
+    return pieces[0]
+
+
+def face_apart(ob, parts):
+    """The skin of the head and the lashes, with the shape keys, apart from everything that never changes shape."""
+    ids = part_of(ob)
+    moving = [k + 1 for k, kind in enumerate(parts) if kind in ("skin", "fur", "lash")]
+    head = np.array([p.material_index == 0 for p in ob.data.polygons])
+    face = split(ob, np.isin(ids, moving) & head)
+    character_face.shape_keys(face)
+    for o in (ob, face):
+        for layer in ("own", "part", "hand", *character_face.KEYS):
+            if layer in o.data.attributes:
+                o.data.attributes.remove(o.data.attributes[layer])
+    return [ob, face]
+
+
+def run(name, b, draw, colours, neck_y, folder, steps, seam, budget, rest):
+    """steps: 'paint' lit pictures; 'move' pictures of the movements; 'export' writes <name>.glb (what the
+    game shows) and <name>_close.glb (every detail, for the big picture on a card)."""
     os.makedirs(folder, exist_ok=True)
     ob, mats, parts = merge(name, draw.ground, neck_y)
-    print("triangles", sum(len(p.vertices) - 2 for p in ob.data.polygons))
+    print("triangles", count(ob))
     metres = layout(ob)
+    light = thin(ob, parts, budget, rest)
+    light.hide_render = True
+    for o in (ob, light):
+        paint.handed(o)
+    full = paint.bake(ob, mats, ("pos", "nor", "own", "ids", "tan", "hand"))
+    ob.hide_render, light.hide_render = True, False
+    low = paint.bake(light, mats, ("nor", "tan", "hand"))
     pictures = []
-    for i, maps in enumerate(paint.bake(ob, mats, folder)):
+    for i, maps in enumerate(full):
         tx = paint.Texels(maps)
         colours(tx, parts)
-        pictures.append(paint.finish(tx, f"{name.lower()}_{'head' if i == 0 else 'body'}", folder, metres[i]))
+        inside = np.where(tx.id == parts.index("mouth") + 1)[0]
+        character_face.paint_mouth(tx, inside, seam)
+        label = f"{name.lower()}_{'head' if i == 0 else 'body'}"
+        pics, relief = paint.finish(tx, label, folder, metres[i])
+        paint.save(f"{label.replace('_', '_close_')}_normal", paint.spread(relief, tx.mask) * 0.5 + 0.5, "Non-Color", folder)
+        pics["normal"] = paint.carry_over(relief, maps, low[i], label, folder)
+        pictures.append(pics)
     dress_up(mats, pictures, name)
-    rigged = None
-    if "export" in steps or "move" in steps:
-        import character_rig
-
-        rigged = character_rig.rig(name, ob, b, draw, folder)
-        if "export" in steps:
-            character_rig.export(rigged, f"{folder}/{name.lower()}.glb")
+    if "export" in steps:
+        rigged = character_rig.rig(name, face_apart(ob, parts), b)
+        character_rig.export(rigged, f"{folder}/{name.lower()}_close.glb", False)
+        character_rig.clear(rigged)
+    else:
+        bpy.data.objects.remove(ob)
+    pieces = face_apart(light, parts)
+    rigged = character_rig.rig(name, pieces, b)
+    if "export" in steps:
+        character_rig.export(rigged, f"{folder}/{name.lower()}.glb", True)
     if "paint" in steps:
-        if rigged:
-            for t in rigged.animation_data.nla_tracks:
-                t.mute = t.name != "idle"
+        for t in rigged.animation_data.nla_tracks:
+            t.mute = t.name != "idle"
         look(folder, ["front", "side", "back", "three", "face", "face3", "hand", "feet"], draw.ground)
+        faces(folder, pieces[1], draw.ground)
     if "move" in steps:
         film(rigged, folder, draw.ground)
 
 
+def faces(folder, face, ground):
+    """Eyes half shut and shut, mouth half and wide open."""
+    import character_shots
+
+    for shot, blink, talk in (("blink5", 0.5, 0), ("blink", 1, 0), ("talk5", 0, 0.5), ("talk", 0, 1)):
+        keys = face.data.shape_keys.key_blocks
+        keys["blink"].value, keys["talk"].value = blink, talk
+        character_shots.shoot(folder, ["face3"], "BLENDER_EEVEE", 900, ground)
+        os.replace(f"{folder}/face3.png", f"{folder}/{shot}.png")
+        keys["blink"].value = keys["talk"].value = 0
+    character_shots.shoot(folder, ["face3"], "BLENDER_EEVEE", 900, ground)
+
+
 def film(rigged, folder, ground):
     """Frames of every movement, seen from the side or the front quarter."""
-    import character_rig
     import character_shots
 
     if not any(o.type == "LIGHT" for o in bpy.context.scene.objects):

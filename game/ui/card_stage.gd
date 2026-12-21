@@ -322,6 +322,13 @@ func _add_actor(parts: PackedStringArray) -> void:
 ## A thing facing +z (towards the camera): the models from assets/models face -z, so they are
 ## turned round inside a holder.
 func _make(thing: String) -> Node3D:
+	if thing == "tygrytsa" and PeopleModel.fresh:
+		var turned: Node3D = Node3D.new()
+		var person: Node3D = PeopleModel.make(thing, true)
+		person.rotation.y = PI
+		turned.add_child(person)
+		turned.set_meta("person", person)
+		return turned
 	var art: Node3D = Props.make(StringName(thing))
 	if not Props.is_model(StringName(thing)):
 		return art
@@ -336,6 +343,12 @@ func _make(thing: String) -> Node3D:
 func _animate(actor: Dictionary) -> void:
 	var node: Node3D = actor["node"]
 	var t: float = _time
+	var person: Node3D = node.get_meta("person") if node.has_meta("person") else null
+	if person != null and actor["action"] in ["wave", "say", "grow"]:
+		var player: AnimationPlayer = PeopleModel.player_of(person)
+		if player.current_animation != &"celebrate":
+			player.play(&"celebrate")
+		return
 	match actor["action"]:
 		"stand":
 			node.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.015)
@@ -418,7 +431,10 @@ func _move(actor: Dictionary, t: float) -> void:
 		"kick":
 			y += absf(sin(k * PI * 3.0)) * 0.6
 			node.rotation.x = k * TAU * 2.0
-	if actor["walker"] and actor["action"] != "swim":
+	if node.has_meta("person"):
+		var going: bool = k < 1.0 and actor["action"] in ["move", "arrive"]
+		PeopleModel.move(node.get_meta("person"), float(actor.get("speed", 1.6)) if going else 0.0)
+	elif actor["walker"] and actor["action"] != "swim":
 		y += absf(sin(t * 8.0)) * 0.08
 	node.position = Vector3(p.x, y, p.z)
 	var dir: Vector3 = to - from

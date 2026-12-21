@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a2cabafb565b2c3976a26edf2174c0af"
+"md5": "e99c2b9283968bf752c631434d6127d2"
 }
 
 [deps]
@@ -18,13 +18,13 @@ dest_files=["res://.godot/imported/boy_boy_head_normal.png-dea32bbd64a6ffe194ee1
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "ba951d660e3cb8c33f9f8456bd0bd8e2"
+"md5": "1cc81c6f10d1032b103a508dcb94461d"
 }
 
 [deps]
@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/tygrytsa_tygrytsa_head_albedo.png-a5f0f5df6b4
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

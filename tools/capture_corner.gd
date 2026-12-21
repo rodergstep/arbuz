@@ -47,7 +47,8 @@ func _initialize() -> void:
 		elif arg == "--drive":
 			_drives = true
 		elif arg == "--people=new":
-			PeopleModel.fresh = true
+			# Loaded here, not by name: that would compile it before the autoloads exist.
+			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 		elif arg == "--moves":
 			_moves = true
 		elif arg == "--cost":
@@ -179,6 +180,21 @@ func _film(hero: Node3D, friend: Node3D) -> void:
 	await create_timer(0.8).timeout
 	_save("point")
 	friend.set("hint_line", said)
+	camera.fov = 14.0
+	camera.look_at(at + Vector3(1.4, 1.2, 1.0))
+	var speech: Node = root.get_node("Speech")
+	speech.call("say", "Here is our car!", &"en", true)
+	var most: float = 0.0
+	var shown: MeshInstance3D = friend.find_child("Face", true, false) as MeshInstance3D
+	var began: int = Time.get_ticks_msec()
+	while shown != null and Time.get_ticks_msec() - began < 2500:
+		await process_frame
+		var open: float = shown.get_blend_shape_value(shown.find_blend_shape_by_name(&"talk"))
+		if open > most + 0.05:
+			most = open
+			_save("talk")
+	print("TALK mouth opens to %.2f" % most)
+	camera.fov = 32.0
 	camera.global_position = at + Vector3(0.6, 1.9, 3.6)
 	camera.look_at(at + Vector3(0, 1.35, 0))
 	for hat: StringName in [&"cap", &"sun_hat", &"crown"]:

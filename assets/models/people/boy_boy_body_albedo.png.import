@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3e067cded750a998825788b5d68a842f"
+"md5": "04bf2e319505ebc334d645ff58b51881"
 }
 
 [deps]
@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/boy_boy_body_albedo.png-2f9c4a029e7d658a76c4d
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

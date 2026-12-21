@@ -3,6 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import character_face  # noqa: E402
 from character_kit import *  # noqa: E402,F403
 
 D = Draw(1515)
@@ -85,6 +86,7 @@ def body():
     rim = np.sqrt(((x - EYE[0]) / 66) ** 2 + ((y - EYE[1]) / 66) ** 2)
     calm = smooth(0.95, 1.2, rim) * (y > 200) * (f > -20) * (x > 6) * (1 - smooth(507, 515, y) * (x < 72) * (y < 548)) * face
     b.co = relax(b.co, b.base.faces, calm * 0.8, 20)
+    character_face.learn(b, D, EYE, lip=30, seam=522)
     return b
 
 
@@ -300,6 +302,8 @@ def build():
     shirt(b)
     paws(b)
     tail(b)
+    character_face.follow(skin)
+    character_face.mouth(D, b, 522, 48)
     return b
 
 
@@ -385,4 +389,4 @@ if __name__ == "__main__":
     else:
         import character_finish
 
-        character_finish.run("Tygrytsa", b, D, colours, 700, args[0], args[1:])
+        character_finish.run("Tygrytsa", b, D, colours, 700, args[0], args[1:], 522, {"fur": 12500, "iris": 800, "pupil": 400, "eye_white": 1600, "fur_ruff": 8000, "linen": 7000, "fur_paw": 5000}, 0.45)
