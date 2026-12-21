@@ -38,6 +38,11 @@ static func make(thing: StringName) -> Node3D:
 		return ModelPainter.load_model(ALIASES.get(String(thing), String(thing)))
 	var root: Node3D = Node3D.new()
 	root.name = String(thing)
+	if PaintedMaterials.realistic and PeopleModel.fresh and RealMaterials.PROPS.has(String(thing)):
+		var real: MeshInstance3D = MeshInstance3D.new()
+		real.mesh = RealMaterials.mesh(String(thing))
+		root.add_child(real)
+		return root
 	var name: String = String(thing)
 	if name.begins_with("paint_pot_"):
 		_paint_pot(root, StringName(name.trim_prefix("paint_pot_")))

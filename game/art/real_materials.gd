@@ -32,6 +32,40 @@ const THINGS: Array[String] = [
 ]
 ## New models that wait, with the new characters (PeopleModel.fresh), for the parent's yes.
 const WAITING: Array[String] = ["car_own"]
+## Things of Props with a real model in the village folder; they wait too.
+const PROPS: Array[String] = [
+	"cap",
+	"sun_hat",
+	"crown",
+	"ball",
+	"bulb_horn",
+	"bell",
+	"paint_pot_red",
+	"paint_pot_blue",
+	"paint_pot_yellow",
+	"paint_pot_green",
+]
+## Smooth coloured surfaces: [colour, roughness, metal, lacquer].
+const COATS: Dictionary[String, Array] = {
+	"enamel_red": [Color(0.66, 0.035, 0.03), 0.3, 0.0, 0.8],
+	"enamel_blue": [Color(0.04, 0.17, 0.62), 0.3, 0.0, 0.8],
+	"enamel_yellow": [Color(0.93, 0.66, 0.0), 0.3, 0.0, 0.8],
+	"enamel_green": [Color(0.05, 0.38, 0.10), 0.3, 0.0, 0.8],
+	"enamel_white": [Color(0.90, 0.89, 0.85), 0.3, 0.0, 0.8],
+	"wet_red": [Color(0.74, 0.04, 0.035), 0.08, 0.0, 1.0],
+	"wet_blue": [Color(0.05, 0.22, 0.74), 0.08, 0.0, 1.0],
+	"wet_yellow": [Color(0.96, 0.72, 0.01), 0.08, 0.0, 1.0],
+	"wet_green": [Color(0.06, 0.46, 0.13), 0.08, 0.0, 1.0],
+	"ball_red": [Color(0.70, 0.045, 0.04), 0.42, 0.0, 0.25],
+	"ball_white": [Color(0.88, 0.86, 0.80), 0.42, 0.0, 0.25],
+	"varnish": [Color(0.36, 0.17, 0.06), 0.35, 0.0, 0.6],
+	"bristle": [Color(0.50, 0.38, 0.22), 0.9, 0.0, 0.0],
+	"tin": [Color(0.72, 0.73, 0.74), 0.32, 1.0, 0.0],
+	"gold": [Color(1.0, 0.72, 0.26), 0.2, 1.0, 0.0],
+	"pearl": [Color(0.93, 0.90, 0.85), 0.16, 0.0, 0.8],
+	"gem_red": [Color(0.55, 0.01, 0.03), 0.04, 0.2, 1.0],
+	"gem_blue": [Color(0.02, 0.10, 0.55), 0.04, 0.2, 1.0],
+}
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {
 	"whitewash": ["whitewash", Color(1.0, 0.99, 0.96), 1.6, 1.0],
@@ -45,6 +79,9 @@ const SURFACES: Dictionary[String, Array] = {
 	"log_end": ["wood", Color(1.35, 1.10, 0.78), 0.5, 0.8],
 	"painted": ["whitewash", Color(0.16, 0.40, 0.70), 0.5, 0.5],
 	"trim": ["whitewash", Color(0.97, 0.97, 0.94), 0.5, 0.4],
+	"cloth_blue": ["cloth", Color(0.10, 0.26, 0.66), 0.10, 0.8],
+	"cloth_navy": ["cloth", Color(0.04, 0.10, 0.30), 0.10, 0.8],
+	"ribbon_red": ["cloth", Color(0.66, 0.05, 0.05), 0.08, 0.5],
 	"bark": ["bark", Color(1.35, 1.30, 1.20), 1.0, 1.3],
 }
 ## Plants built as geometry: [root colour, tip colour, dry share, light through, bend, roughness].
@@ -88,6 +125,8 @@ static func _make(surface: String) -> Material:
 		leaves.set_shader_parameter(&"albedo_tex", texture("leaves", "albedo.png"))
 		leaves.set_shader_parameter(&"normal_tex", texture("leaves", "normal.png"))
 		return leaves
+	if COATS.has(surface):
+		return _coat(COATS[surface])
 	if SURFACES.has(surface):
 		return _scanned(SURFACES[surface])
 	return _plain(surface)
@@ -102,8 +141,21 @@ static func _scanned(row: Array) -> ORMMaterial3D:
 	mat.normal_texture = texture(row[0], "normal.jpg")
 	mat.normal_scale = row[3]
 	mat.uv1_scale = Vector3.ONE / float(row[2])
+	# Sewn things have no unwrapped seams.
+	mat.uv1_triplanar = row[0] == "cloth"
 	mat.vertex_color_use_as_albedo = true
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
+
+
+static func _coat(row: Array) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = row[0]
+	mat.roughness = row[1]
+	mat.metallic = row[2]
+	mat.clearcoat_enabled = row[3] > 0.0
+	mat.clearcoat = row[3]
+	mat.clearcoat_roughness = 0.1
 	return mat
 
 
@@ -136,6 +188,10 @@ static func _plain(surface: String) -> StandardMaterial3D:
 		"eye":
 			mat.albedo_color = Color(0.02, 0.015, 0.01)
 			mat.roughness = 0.08
+		"straw":
+			mat.vertex_color_use_as_albedo = true
+			mat.albedo_color = Color(0.86, 0.66, 0.34)
+			mat.roughness = 0.7
 		"rope":
 			mat.albedo_color = Color(0.62, 0.50, 0.32)
 			mat.roughness = 0.95

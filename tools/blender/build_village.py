@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import village_car  # noqa: E402
+import village_things  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "models", "village")
@@ -1189,6 +1190,8 @@ MODELS = {
     "daisies": lambda: wild_flowers("Daisies", 7, 9, 0.18, 0.34, daisy, 0.2),
     "cornflowers": lambda: wild_flowers("Cornflowers", 8, 7, 0.28, 0.46, cornflower),
 }
+
+MODELS.update({name: lambda name=name: village_things.make(Builder, name) for name in village_things.SHAPES})
 
 
 def export(name):

@@ -29,8 +29,9 @@ Scans and sky from Poly Haven, all CC0 1.0 (https://polyhaven.com/license), fetc
 | `models/village/wooden_bucket.glb` | Wooden Bucket 01, https://polyhaven.com/a/wooden_bucket_01 | James Ray Cock, CC0 1.0 |
 | `models/village/wicker_basket.glb` | Wicker Basket 01, https://polyhaven.com/a/wicker_basket_01 | Kuutti Siitonen, CC0 1.0 |
 
-The hata, trees, poplar, wattle fence, grass, flowers in `assets/models/village/` are our own work
-(`tools/blender/build_village.py`); the bucket and basket there are the scans listed above.
+The hata, trees, poplar, wattle fence, grass, flowers, the car, hats, paint pots, ball and horns in
+`assets/models/village/` are our own work (`tools/blender/build_village.py`), and so is the cloth texture
+(`tools/prepare_textures.py`); the bucket and basket there are the scans listed above.
 
 ## The boy and Tygrytsa, new models (2026-12-21)
 

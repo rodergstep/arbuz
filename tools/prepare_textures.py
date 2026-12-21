@@ -67,6 +67,26 @@ def save(array, path, normal=False, alpha=False):
             hq="false", alpha="true" if alpha else "false"))
 
 
+
+def cloth():
+    """Plain cotton twill, drawn here (no scan): 16 threads each way on a tile that repeats."""
+    n, threads = 512, 16
+    y, x = np.mgrid[0:n, 0:n] / n * threads
+    over = ((np.floor(x) + np.floor(y)) % 3) < 2  # the warp lies over two, under one
+    warp = 1 - (2 * (x % 1) - 1) ** 2
+    weft = 1 - (2 * (y % 1) - 1) ** 2
+    along = np.where(over, 0.75 + 0.25 * np.sin(np.pi * (y % 1)), 0.75 + 0.25 * np.sin(np.pi * (x % 1)))
+    height = np.where(over, warp, weft * 0.85) * along
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 3.0
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 3.0
+    normal = np.dstack([-dx, dy, np.ones_like(dx)])
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    folder = OUT / "cloth"
+    save(np.repeat((0.82 + 0.18 * height)[..., None], 3, 2), folder / "albedo.jpg")
+    save(normal * 0.5 + 0.5, folder / "normal.jpg", normal=True)
+    save(np.dstack([0.6 + 0.4 * height, np.full_like(height, 0.88), np.zeros_like(height)]), folder / "orm.jpg")
+
+
 def luma(a):
     return a @ np.array([0.3, 0.59, 0.11], np.float32)
 

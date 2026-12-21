@@ -8,7 +8,7 @@ extends SceneTree
 ## --drive drives his car down the village road past the corner and times every frame.
 ## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
-## --car takes pictures of his car from all round.
+## --car takes pictures of his car from all round, the paints and the hat stands.
 ## --cost prints what each part of the picture costs at the last shot.
 ## Shots land in build/look/<tag>_<shot>.png.
 
@@ -175,6 +175,15 @@ func _film_car() -> void:
 		for i: int in 40:
 			await _frame()
 		_save("car_" + view)
+	# The paint shop and the hat stand in the meadow (TownLife.add_dress_up).
+	camera.look_at_from_position(Vector3(-9.2, 2.6, 25.0), Vector3(-9.2, 0.5, 18.0))
+	for i: int in 40:
+		await _frame()
+	_save("paints")
+	camera.look_at_from_position(Vector3(-18.6, 2.0, 25.6), Vector3(-18.6, 0.9, 19.0))
+	for i: int in 40:
+		await _frame()
+	_save("stands")
 	camera.queue_free()
 
 

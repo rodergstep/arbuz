@@ -36,9 +36,16 @@ func _thing(model: StringName, word: StringName, at: Vector3, lift: float = 0.0)
 	var art: Node3D = Node3D.new()
 	if lift > 0.0:
 		# A hat sits on a little wooden stand.
-		art.add_child(
-			Blocks.box_mesh(Vector3(0.12, lift, 0.12), Color(0.55, 0.4, 0.3), Vector3(0, lift / 2.0, 0))
-		)
+		if PaintedMaterials.realistic and PeopleModel.fresh:
+			var stand: MeshInstance3D = MeshInstance3D.new()
+			stand.mesh = RealMaterials.mesh("hat_stand")
+			# Its round head fills a hat; a horn stands on top of it.
+			stand.scale.y = lift / (1.6 if lift > 1.0 else 1.78)
+			art.add_child(stand)
+		else:
+			art.add_child(
+				Blocks.box_mesh(Vector3(0.12, lift, 0.12), Color(0.55, 0.4, 0.3), Vector3(0, lift / 2.0, 0))
+			)
 	var thing_art: Node3D = Props.make(model)
 	thing_art.position.y = lift
 	art.add_child(thing_art)
