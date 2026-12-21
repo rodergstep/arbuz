@@ -58,8 +58,8 @@ JOINTS = {
 
 TORSO = [(690, 54, 42, -60), (715, 98, 58, -78), (760, 118, 82, -94), (850, 124, 96, -96),
          (950, 124, 104, -88), (1050, 130, 104, -96), (1110, 130, 96, -104)]
-SHIRT = [(652, 50, 40, -60), (664, 78, 60, -80), (674, 108, 74, -92), (694, 124, 84, -100), (720, 130, 93, -106), (780, 137, 106, -110), (850, 138, 112, -108),
-         (925, 139, 116, -105), (970, 143, 118, -105), (1030, 147, 118, -110), (1080, 153, 118, -118), (1130, 154, 116, -120)]
+SHIRT = [(656, 40, 34, -52), (670, 72, 58, -78), (682, 104, 72, -92), (700, 122, 84, -100), (720, 130, 93, -106), (780, 137, 106, -110), (840, 131, 112, -108),
+         (930, 131, 116, -105), (985, 142, 118, -105), (1030, 147, 118, -110), (1080, 153, 118, -118), (1130, 154, 116, -120)]
 SHORTS = [(1010, 134, 104, -108), (1080, 146, 106, -114), (1130, 146, 104, -116), (1180, 146, 100, -112)]
 HAIR = (np.array([0, 366, -14.0]), (220, 226, 202, 222))  # middle; half width, up, front, back
 
@@ -77,11 +77,13 @@ def body():
     b.co = relax(b.co, b.base.faces, leg, 40, 0.6)
     x, y, f = np.abs(b.co[:, 0]) / PX, 1520 - b.co[:, 2] / PX, -b.co[:, 1] / PX
     rim = np.sqrt(((x - 94) / 62) ** 2 + ((y - 431) / 60) ** 2)
-    calm = smooth(0.95, 1.2, rim) * (f > -20) * (x < 190) * (x > 34) * (1 - smooth(520, 535, y) * (x < 85)) * face
+    calm = smooth(0.8, 0.98, rim) * (f > -20) * (x < 190) * (x > 34) * (1 - smooth(520, 535, y) * (x < 85)) * face
     b.co = relax(b.co, b.base.faces, calm, 60, 0.62)
     front = face * (f > 20)
     b.co = swell(b.co, _normals(b.co, b.base.faces), D, [(128, 512, 48, 13), (92, 497, 24, 6), (60, 512, 20, 5)], front)
     b.co = relax(b.co, b.base.faces, calm * 0.7, 4)
+    low = smooth(0.8, 0.95, rim) * smooth(1.7, 1.3, rim) * (y > 452) * (f > 20)
+    b.co = relax(b.co, b.base.faces, low, 14)
     fat = _normals(b.co, b.base.faces) * hand[:, None]
     b.co += fat * 5.0 * PX
     b.co = relax(b.co, b.base.faces, hand * 0.7, 2)
@@ -126,24 +128,24 @@ def shirt(b):
     parts = [rows_tube(D, "trunk", SHIRT)]
     for s in (1, -1):
         path = [D.p(x * s, y, f) for x, y, f in SLEEVE]
-        parts.append(tube("sleeve", path, [(44, 54), (55, 60), (59, 62), (64, 63), (67, 64)]))
+        parts.append(tube("sleeve", path, [(44, 54), (55, 60), (59, 62), (62, 63), (63, 64)]))
     ob = melt("Shirt", parts)
-    well = tube("well", [D.p(0, 620, -9), D.p(0, 677, -9), D.p(0, 712, -9)], [(66, 60)] * 3, power=2.0)
+    well = tube("well", [D.p(0, 620, -9), D.p(0, 677, -9), D.p(0, 712, -9)], [(70, 64)] * 3, power=2.0)
     for v in well.data.vertices:
         v.co.z -= (-v.co.y / PX + 9) * 0.3 * PX
     carve(ob, well)
     ob.data.materials.clear()
     cut(ob, D.p(0, 1094), (0, 0, -1), lambda v: abs(v.x) < 172 * PX)
     for s in (1, -1):
-        cut(ob, D.p(188 * s, 851), (0.47 * s, 0, -0.88), lambda v, s=s: v.x * s > 140.5 * PX and v.z > D.p(0, 930)[2])
+        cut(ob, D.p(188 * s, 851), (0.47 * s, 0, -0.88), lambda v, s=s: v.x * s > 139.5 * PX and v.z > D.p(0, 930)[2])
     folds(ob, SHIRT_FOLDS, D)
     ob.data.materials.append(material("knit", "F2BE36", 0.85))
-    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True)
+    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True, use_rim_only=True)
     dress(ob, b)
     # The ribbed collar.
     a = np.linspace(0, 2 * math.pi, 64, endpoint=False)
-    line = [D.p(math.cos(t) * 70, 677 + math.sin(t) * 19, -9 + math.sin(t) * 63) for t in a]
-    collar = hoop("Collar", line, 9, 7)
+    line = [D.p(math.cos(t) * 74, 680 + math.sin(t) * 12, -13 + math.sin(t) * 71) for t in a]
+    collar = hoop("Collar", line, 11, 9)
     collar.data.materials.append(material("knit_rib", "DFA823", 0.9))
     star(ob, b)
     dress(collar, b, ["spine_03", "neck_01"])
@@ -173,12 +175,12 @@ def shorts(b):
     for s in (1, -1):
         path = [D.p(72 * s, y, -4) for y in (1120, 1180, 1225, 1262, 1285)]
         parts.append(tube("leg", path, [(58, 86), (65, 90), (67, 89), (63, 86), (52, 80)]))
-    ob = melt("Shorts", parts, 4.0, 5)
+    ob = melt("Shorts", parts, 5.5, 4)
     cut(ob, D.p(0, 1040), (0, 0, 1))
     cut(ob, D.p(0, 1254), (0, 0, -1))
     folds(ob, SHORTS_FOLDS, D)
     ob.data.materials.append(material("denim", "3E66AE", 0.8))
-    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True)
+    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True, use_rim_only=True)
     dress(ob, b)
     return ob
 
@@ -314,7 +316,8 @@ def hair(b):
     co = np.zeros_like(n)
     cap.data.vertices.foreach_get("co", co)
     cap.data.vertices.foreach_set("co", co + n * 9 * PX)
-    obs.append(cap)
+    cap.name = "Hair"
+    cap.data.materials.append(material("hair_cap", "3E210F", 0.6))
     ob = join("Hair", obs)
     ob.data.materials.clear()
     ob.data.materials.append(material("hair", "5B3216", 0.45))
@@ -339,9 +342,72 @@ def build():
     return b
 
 
+def colours(tx, parts):
+    import character_paint as paint
+
+    tx.place(1520)
+    for k, part in enumerate(parts):
+        q = np.where(tx.id == k + 1)[0]
+        if not len(q):
+            continue
+        if part == "skin":
+            paint.skin(tx, q, ("EFB78F", "F8CFAE"))
+        elif part == "hair":
+            paint.strands(tx, q, "3A1D0C", "66381A", "A5662F", 0.5)
+        elif part == "hair_cap":
+            paint.plain(tx, q, "46260F", 0.6, 0.25, 0.8)
+        elif part in ("brow", "lash"):
+            paint.strands(tx, q, "2A150B", "4A2A14", "5E381E", 0.6)
+        elif part == "knit":
+            paint.knit(tx, q, "F0B92E")
+            y, x = tx.y[q], tx.x[q]
+            paint.seam(tx, q, np.where(np.abs(x) < 160, y - 1080, 99), "B98312", 7, x + tx.f[q])
+            t = (np.abs(x) - 184) * 0.47 + (y - 849) * 0.88
+            paint.seam(tx, q, np.where(np.abs(x) > 141, t + 12, 99), "B98312", 7, x - y + tx.f[q])
+        elif part == "knit_rib":
+            paint.knit(tx, q, "DFA521", True)
+        elif part == "star":
+            paint.plain(tx, q, "2C6BC4", 0.62, 0.1, 0.5)
+            crack = paint.noise(tx.p[q] / 5, 21)
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("6FA0E0"), 0.35 * smooth(0.45, 0.8, crack))
+        elif part == "denim":
+            paint.denim(tx, q)
+        elif part == "sock":
+            paint.knit(tx, q, "F0F0F2")
+            th = np.arctan2(np.abs(tx.x[q]) - 63, tx.f[q] + 8)
+            rib = np.cos(th * 40)
+            y = tx.y[q]
+            tx.high[q] += 1.2 * rib
+            tx.colour[q] *= (1 + 0.05 * rib)[:, None]
+            for at in (1391, 1404):
+                tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("4C86C6"), smooth(4.2, 3.0, np.abs(y - at)))
+        elif part == "canvas":
+            paint.canvas(tx, q, "C62F2B")
+            y, f = tx.y[q], tx.f[q]
+            paint.seam(tx, q, y - 1476, "F0D9CF", 7, f + tx.x[q])
+            paint.seam(tx, q, np.where(y < 1476, f - 112, 99), "F0D9CF", 7, tx.x[q])
+            paint.seam(tx, q, np.where(y < 1476, f + 38, 99), "F0D9CF", 7, y)
+        elif part == "rubber":
+            paint.plain(tx, q, "E9E5DA", 0.55, 0.05, 0.25)
+            y = tx.y[q]
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("C62F2B"), smooth(2.6, 1.8, np.abs(y - 1497)))
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("B5A78C"), 0.5 * smooth(1510, 1520, y))
+            tx.high[q] += 1.2 * np.sin((tx.f[q] + tx.x[q]) * 0.9) * smooth(1502, 1505, y) * smooth(1518, 1514, y)
+        elif part == "lace":
+            paint.plain(tx, q, "F6F3EC", 0.8, 0.08, 0.6)
+        elif part in ("iris", "pupil", "eye_white"):
+            paint.eye(tx, q, "A8713A", "5A3216", part)
+
+
 if __name__ == "__main__":
     from character_shots import shoot
 
+    args = sys.argv[sys.argv.index("--") + 1 :]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    build()
-    shoot(sys.argv[sys.argv.index("--") + 1])
+    b = build()
+    if len(args) == 1:
+        shoot(args[0])
+    else:
+        import character_finish
+
+        character_finish.run("Boy", b, D, colours, 700, args[0], args[1:])

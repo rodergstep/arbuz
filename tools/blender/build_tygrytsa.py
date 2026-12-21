@@ -150,6 +150,7 @@ def ears():
         back = loft("Ear", rings[:8], (True, False))
         back.data.materials.append(material("fur", "E8842A", 0.85))
         bowl = loft("EarIn", rings[7:], (False, True))
+        bowl.data.flip_normals() if bowl.data.polygons[len(bowl.data.polygons) // 2].normal.y > 0 else None
         bowl.data.materials.append(material("fur_ear", "F2DFC2", 0.9))
         out += [back, bowl]
         for k, (dx, dy, tx, ty) in enumerate(((-30, -56, -8, 4), (-8, -64, 4, 16), (16, -62, 14, 12), (34, -50, 24, -6))):
@@ -194,8 +195,8 @@ def shirt(b):
     for s in (1, -1):
         cut(ob, D.p(247 * s, 921), (0.55 * s, 0, -0.84), lambda v, s=s: v.x * s > 170 * PX and v.z > D.p(0, 1000)[2])
     ob.data.materials.append(material("linen", "F3EEE2", 0.85))
-    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True)
-    dress(ob, b)
+    modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True, use_rim_only=True)
+    dress(ob, b, legs=0.45, rounds=60)
     a = np.linspace(0, 2 * math.pi, 72, endpoint=False)
     line = [D.p(math.cos(t) * 169, 980 + 20 * max(0, math.sin(t)) ** 2, 7 + math.sin(t) * 129) for t in a]
     belt = hoop("Belt", line, 27, 6)
@@ -216,14 +217,14 @@ def paws(b):
             parts.append(pod("finger", D, [(x * s, y, f) for x, y, f in ((m - dx * 0.2, 1060, 22), (m, 1094, 36), (m, y1, f1))], [(w - 1, w), (w, w + 3), (w, w)], 28, side))
         parts.append(pod("thumb", D, [(x * s, y, f) for x, y, f in ((286, 1034, 24), (258, 1050, 42), (247, 1074, 50), (250, 1102, 50))],
                          [(22, 22), (24, 25), (24, 25), (20, 21)], 28, (0.8 * s, -0.6, 0)))
-        hand = melt("Paw", parts, 3.4, 9)
+        hand = melt("Paw", parts, 5.0, 5)
         # Foot: a high, round cat's paw with three toes.
         parts = [pod("foot", D, [(x * s, y, f) for x, y, f in ((84, 1450, -92), (84, 1446, -30), (85, 1449, 40), (86, 1462, 122))],
                      [(52, 50), (62, 66), (72, 66), (70, 50)], 40, (0, 0, 1), 2.3, True)]
         parts.append(tube("ankle", [D.p(84 * s, y, -8) for y in (1376, 1390, 1420, 1450)], [(52, 56), (58, 62), (62, 66), (60, 62)], power=2.0))
         for dx, f1, w in ((-49, 156, 30), (1, 170, 32), (50, 156, 29)):
             parts.append(pod("toe", D, [((86 + dx * k) * s, y, f) for k, y, f in ((0.85, 1462, 74), (1.0, 1468, 116), (1.02, 1478, f1))], [(w, 40), (w, 42), (w, 34)], 28, (0, 0, 1)))
-        foot = melt("PawFoot", parts, 3.8, 9)
+        foot = melt("PawFoot", parts, 5.5, 5)
         for v in foot.data.vertices:  # flat where it stands
             v.co.z = max(v.co.z, 0.0) if v.co.z > 3 * PX else v.co.z * 0.1
         for ob in (hand, foot):
@@ -232,12 +233,13 @@ def paws(b):
     return out
 
 
-def tail():
+def tail(b):
     d = np.array(TAIL, float)
     t = np.linspace(0, len(d) - 1, 40)
     pts = [D.p(*[np.interp(k, range(len(d)), d[:, i]) for i in range(3)]) for k in t]
     for _ in range(6):
         pts = [pts[0]] + [(pts[i - 1] + 2 * pts[i] + pts[i + 1]) / 4 for i in range(1, len(pts) - 1)] + [pts[-1]]
+    b.tail_path = pts
     u = t / t[-1]
     size = 41 - 9 * u + 6 * np.exp(-(((u - 0.86) / 0.1) ** 2))
     size *= np.sqrt(np.clip((1.012 - u) / 0.07, 0.0, 1))
@@ -297,13 +299,90 @@ def build():
     nose_and_mouth(b)
     shirt(b)
     paws(b)
-    tail()
+    tail(b)
     return b
+
+
+def colours(tx, parts):
+    import character_paint as paint
+
+    tx.place(1515)
+    x, y, f = tx.x, tx.y, tx.f
+    for k, part in enumerate(parts):
+        q = np.where(tx.id == k + 1)[0]
+        if not len(q):
+            continue
+        ax, side = np.abs(x[q]), np.sign(x[q])
+        if part == "fur":
+            # Head and ears, arms, legs, tail: each with its own direction of hair.
+            is_tail = (f[q] < -55) & (y[q] > 1140) & (x[q] > -45) & ((x[q] > 146) | (f[q] < -66))
+            head = y[q] < 720
+            leg = (y[q] > 1100) & ~is_tail
+            arm = ~head & ~leg & ~is_tail
+            paint.fur_head(tx, q[head])
+            ear = q[head & (np.hypot(ax - 158, y[q] - 208) < 92) & (y[q] < 292) & (f[q] < 0)]
+            ey = y[ear]
+            tx.colour[ear] = paint.mix(tx.colour[ear], paint.rgb(paint.DARK), 0.85 * smooth(176, 158, ey + 6 * paint.cloud(tx.p[ear] / 12, 3)) * (f[ear] < -24))
+            r = q[leg]
+            turn = np.degrees(np.arctan2(np.abs(x[r]) - 82, f[r]))
+            paint.fur_limb(tx, r, y[r], np.stack([x[r], f[r]], 1) * 0.42, [(1206, 11, 100), (1270, 11, 100), (1334, 11, 100), (1240, 9, -90), (1303, 9, -90), (1385, 9, 100)], turn)
+            r = q[arm]
+            ex, ey, ef = np.abs(x[r]) - 218, y[r] - 885, f[r] + 6
+            u = np.array([81, 125.0]) / math.hypot(81, 125)
+            along, across = ex * u[0] + ey * u[1], ex * u[1] - ey * u[0]
+            paint.fur_limb(tx, r, along, np.stack([across, ef], 1) * 0.42, [(38, 9, 90), (82, 10, 90), (120, 9, 90), (60, 7, -90), (102, 7, -90)], np.degrees(np.arctan2(across, ef)))
+            r = q[is_tail]
+            v = tx.v[r] * 520
+            a = tx.u[r] * 2 * math.pi
+            paint.fur_limb(tx, r, v, np.stack([np.cos(a), np.sin(a)], 1) * 15, [(k2, 12, 90 * i) for i, k2 in enumerate((70, 130, 190, 250, 310, 370, 425))], np.degrees(a))
+            tx.colour[r] = paint.mix(tx.colour[r], paint.rgb(paint.DARK), 0.94 * smooth(462, 474, v + 6 * paint.cloud(tx.p[r] / 9, 3)))
+        elif part == "fur_ruff":
+            paint.strands(tx, q, "E3BE90", "F8E3C2", "FFF6E6", 0.8)
+            v = tx.v[q]
+            cheek = (ax > 100) & (y[q] < 625) & (y[q] > 370)
+            roots = np.clip(smooth(0.75, 0.1, v) * smooth(520, 420, y[q]) + smooth(0.32, 0.05, v) * smooth(590, 500, y[q]), 0, 1)
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb(paint.ORANGE) * (0.9 + 0.2 * tx.rnd[q])[:, None], roots * cheek * 0.95)
+            e = 4 * paint.cloud(tx.p[q] / 10, 5)
+            s = np.zeros(len(q))
+            for a, b2, w in (((272, 446), (176, 454), 9), ((270, 504), (164, 494), 9), ((236, 552), (136, 536), 8)):
+                s = np.maximum(s, paint.stroke(ax + e, y[q] + e, a, b2, w, w * 0.6))
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb(paint.DARK), 0.9 * s * cheek)
+        elif part == "fur_paw":
+            paint.fur_pale(tx, q)
+            foot = y[q] > 1300
+            mark = np.zeros(len(q))
+            for d in (-25, 25):
+                mark = np.maximum(mark, paint.stroke(ax, y[q], (86 + d, 1512), (86 + d, 1466), 3.0, 2.0) * foot * (f[q] > 60))
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("A9774C"), 0.7 * mark)
+        elif part == "fur_ear":
+            paint.fur_pale(tx, q, "F7DCC4")
+            tx.colour[q] = paint.mix(tx.colour[q], paint.rgb("E9A890"), 0.55 * smooth(60, 20, np.hypot(ax - 158, y[q] - 214)))
+        elif part == "linen":
+            sx, sy = ax - 247, y[q] - 921
+            up = -(sx * 0.548 + sy * 0.836)
+            across = sx * 0.836 - sy * 0.548
+            on = (ax > 132) & (sx * 0.836 * 0 + ax > 150 + (y[q] - 700) * 0.06) & (up > -12) & (y[q] < 985)
+            around = np.arctan2(across + 4, f[q] + 4) * 66
+            paint.linen(tx, q, (around, up, on))
+        elif part == "belt":
+            paint.belt(tx, q)
+        elif part == "nose":
+            paint.plain(tx, q, "D9707C", 0.28, 0.1, 0.8)
+        elif part in ("brow", "lash"):
+            paint.strands(tx, q, "1C100C", "3A2016", "4A2A1C", 0.55)
+        elif part in ("iris", "pupil", "eye_white"):
+            paint.eye(tx, q, "8CC04A", "2F6A24", part)
 
 
 if __name__ == "__main__":
     from character_shots import shoot
 
+    args = sys.argv[sys.argv.index("--") + 1 :]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    build()
-    shoot(sys.argv[sys.argv.index("--") + 1], ground=1515)
+    b = build()
+    if len(args) == 1:
+        shoot(args[0], ground=1515)
+    else:
+        import character_finish
+
+        character_finish.run("Tygrytsa", b, D, colours, 700, args[0], args[1:])

@@ -146,6 +146,11 @@ class Body:
                 best[hit], foot[hit] = d[hit], q[hit]
                 t[hit] = start[i] + (k[hit] / seg[i]) * (start[i + 1] - start[i])
             off = co - foot
+            # Straighten: the middle of every slice goes onto the path.
+            cuts = np.linspace(0, 1, 26)
+            mid = np.array([off[np.abs(t - g) < 0.05][:, :].mean(0) if (np.abs(t - g) < 0.05).sum() > 6 else [np.nan] * 3 for g in cuts])
+            mid = np.stack([np.interp(t, cuts, _fill(mid[:, i])) for i in range(3)], 1)
+            off = off - mid * smooth(0.12, 0.25, t)[:, None]
             ts, hx, hd = (np.array(c, float) for c in zip(*widths))
             side = np.linalg.norm(off[:, [0, 2]], axis=1)
             deep = off[:, 1]
@@ -254,7 +259,8 @@ def loft(name, rings, caps=(False, False), closed=True):
             for i in range(n):
                 j = (i + 1) % n
                 faces.append([mid, r * n + j, r * n + i] if r == 0 else [mid, r * n + i, r * n + j])
-                uvs += [[0.5, r and 1], [i / n, r and 1], [j / n, r and 1]]
+                ends = [[0.5 + 0.1 * math.cos(k / n * 2 * math.pi), 0.5 + 0.1 * math.sin(k / n * 2 * math.pi)] for k in (i, j)]
+                uvs += [[0.5, 0.5], ends[1], ends[0]] if r == 0 else [[0.5, 0.5], ends[0], ends[1]]
     ob = new_object(name, verts, faces, uvs)
     face_out(ob)
     return ob
@@ -379,7 +385,7 @@ def tube(name, path, sizes, n=48, power=2.3, across=None, caps=(True, True)):
     return loft(name, rings, caps)
 
 
-def melt(name, parts, voxel=5.0, rounds=12):
+def melt(name, parts, voxel=6.5, rounds=12):
     """Joins closed parts into one even surface (sleeves grow out of the shirt)."""
     ob = join(name, parts)
     modify(ob, "REMESH", mode="VOXEL", voxel_size=voxel * PX, use_smooth_shade=True)
@@ -387,7 +393,7 @@ def melt(name, parts, voxel=5.0, rounds=12):
     return ob
 
 
-def dress(ob, b, only=None):
+def dress(ob, b, only=None, legs=1.0, rounds=12):
     """Skin weights for a garment, taken from the nearest body points."""
     from mathutils.kdtree import KDTree
 
@@ -406,7 +412,12 @@ def dress(ob, b, only=None):
     faces = [list(p.vertices) for p in ob.data.polygons]
     e0, e1 = neighbours(len(co), faces)
     count = np.maximum(np.bincount(e0, minlength=len(co)), 1)
-    for _ in range(12):
+    # A skirt or long shirt follows the thighs only partly; the hips take the rest.
+    for j, n in enumerate(names):
+        if legs < 1 and n[:-2] in ("thigh", "calf"):
+            table[:, names.index("pelvis")] += table[:, j] * (1 - legs)
+            table[:, j] *= legs
+    for _ in range(rounds):
         table = 0.5 * table + 0.5 * np.stack([np.bincount(e0, table[e1, j], len(co)) / count for j in range(len(names))], 1)
     table /= np.maximum(table.sum(1), 1e-6)[:, None]
     ob.vertex_groups.clear()
