@@ -352,6 +352,26 @@ def bake_painted(obj, spec, size=256, painter=None):
     return obj
 
 
+def paint_scarf(nodes, links, spec):
+    """A headscarf: a colour with small flowers (soft round dots from a cell pattern)."""
+    coord = nodes.new("ShaderNodeTexCoord")
+    vor = nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = spec.get("scale", 26.0)
+    links.new(coord.outputs["Object"], vor.inputs["Vector"])
+    dots = _ramp(nodes, links, vor.outputs["Distance"], 0.14, 0.2, 1.0, 0.0)
+    col = _mix(nodes, links, dots, _rgb(nodes, spec["base"]), _rgb(nodes, spec["dot"]))
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 90.0
+    links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    return _mix(nodes, links, 1.0, col, _ramp(nodes, links, noise.outputs["Fac"], 0.3, 0.7, 0.9, 1.03), "MULTIPLY")
+
+
+def paint_torso(torso, base, overlay, mask):
+    """Bakes a clean, soft-edged overlay (apron, overalls, waistcoat) onto a torso as a texture."""
+    bake_painted(torso, dict(base=base, dark=base, cream=overlay, noise_scale=140.0, cream_mask=mask), 256)
+
+
 def export(name):
     bake_shading()
     os.makedirs(OUT, exist_ok=True)
@@ -1606,7 +1626,8 @@ def build_baker():
     reset()
     root = empty("Baker", (0, 0, 0))
     head, torso = person(root, {"name": "baker", "shirt": (0.98, 0.97, 0.94, 1), "trousers": (0.30, 0.30, 0.34, 1), "hair": (0.75, 0.45, 0.25, 1), "belly": 1.18, "hair_style": "bun"})
-    paint(torso, mat("apron", (0.95, 0.62, 0.42, 1)), lambda p: p.y > 0.1 and p.z < 1.2)
+    paint_torso(torso, (0.98, 0.97, 0.94, 1), (0.95, 0.62, 0.42, 1),
+                lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.1, 0.12, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.23, 1.19, 0.0, 1.0)))
     blob("Hat", [((0, -0.02, 1.9), 0.3, (1, 1, 0.7)), ((0.1, 0.05, 2.02), 0.26), ((-0.1, 0.0, 2.04), 0.26), ((0, -0.08, 2.08), 0.26)], mat("hat_white", (1, 1, 1, 1)), head)
     cylinder("HatBand", (0, -0.02, 1.84), 0.25, 0.1, mat("hat_white", (1, 1, 1, 1)), head, verts=20)
     export("baker")
@@ -1631,7 +1652,10 @@ def build_farmer():
     reset()
     root = empty("Farmer", (0, 0, 0))
     head, torso = person(root, {"name": "farmer", "shirt": (0.86, 0.30, 0.26, 1), "trousers": (0.28, 0.42, 0.66, 1), "hair": (0.55, 0.35, 0.2, 1), "beard": False})
-    paint(torso, mat("trousers_farmer", (0.28, 0.42, 0.66, 1)), lambda p: p.z < 1.12 or (abs(p.x) < 0.14 and p.y > 0.1 and p.z < 1.3))
+    paint_torso(torso, (0.86, 0.30, 0.26, 1), (0.28, 0.42, 0.66, 1),
+                lambda n, l, co: _math(n, l, "MAXIMUM", _ramp(n, l, _axis(n, l, co, "Z"), 1.13, 1.1, 0.0, 1.0),
+                                       _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.15, 0.13, 0.0, 1.0),
+                                             _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.1, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.33, 1.29, 0.0, 1.0)))))
     straw = mat("straw", (0.96, 0.84, 0.48, 1))
     cylinder("Brim", (0, 0, 1.84), 0.5, 0.04, straw, head, verts=28)
     blob("Crown", [((0, 0, 1.92), 0.28, (1, 1, 0.75))], straw, head)
@@ -1644,7 +1668,9 @@ def build_clock_maker():
     reset()
     root = empty("ClockMaker", (0, 0, 0))
     head, torso = person(root, {"name": "clock", "shirt": (0.95, 0.93, 0.88, 1), "trousers": (0.30, 0.28, 0.32, 1), "hair": (0.95, 0.95, 0.95, 1), "beard": True, "hair_style": "bald"})
-    paint(torso, mat("waistcoat", (0.50, 0.32, 0.20, 1)), lambda p: p.z < 1.3 and not (abs(p.x) < 0.07 and p.y > 0.1))
+    paint_torso(torso, (0.95, 0.93, 0.88, 1), (0.50, 0.32, 0.20, 1),
+                lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Z"), 1.33, 1.29, 0.0, 1.0),
+                                       _math(n, l, "SUBTRACT", 1.0, _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.08, 0.06, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.1, 0.0, 1.0)))))
     box("Chain", (0.08, 0.24, 1.08), (0.16, 0.01, 0.012), mat("brass", (0.95, 0.78, 0.3, 1)), torso, 0.0, (0, math.radians(15), 0))
     glasses(head)
     blob("FlatCap", [((0, 0.02, 1.82), 0.38, (1.08, 1.1, 0.35)), ((0, 0.2, 1.8), 0.2, (1.2, 0.8, 0.2))], mat("flatcap", (0.35, 0.40, 0.50, 1)), head)
@@ -1665,7 +1691,7 @@ def build_grandma():
     paint(torso, mat("embroidery", EMBROIDERY), lambda p: abs(p.z - 1.3) < 0.03 or (abs(p.x) < 0.04 and p.y > 0.1))
     skirt(root, (0.80, 0.22, 0.22, 1), 0.6)
     scarf = blob("Scarf", [((0, -0.03, 1.72), 0.44, (1.08, 1.05, 0.85)), ((0, -0.12, 1.5), 0.25, (1.2, 0.8, 0.8))], mat("scarf", (0.25, 0.45, 0.85, 1)), head)
-    paint(scarf, mat("scarf_flower", (0.98, 0.82, 0.2, 1)), lambda p: (int(p.x * 12) + int(p.z * 12)) % 3 == 0)
+    bake_painted(scarf, dict(base=(0.25, 0.45, 0.85, 1), dot=(0.98, 0.86, 0.35, 1), scale=22.0), 256, paint_scarf)
     blob("Basket", [((0.33, 0.12, 0.85), 0.2, (1.1, 0.8, 0.6))], mat("wicker", (0.70, 0.55, 0.36, 1)), root)
     export("grandma")
 
