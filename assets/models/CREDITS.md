@@ -37,7 +37,7 @@ The hata, trees, poplar, wattle fence, grass, flowers, the car, hats, paint pots
 
 | Files | Source | Licence |
 |---|---|---|
-| `assets/models/people/*` | our own work: `tools/blender/build_boy.py`, `build_tygrytsa.py`; shapes, clothes, textures and movements are made by those scripts from our own drawings | own work |
+| `assets/models/people/*` | our own work: `tools/blender/build_boy.py`, `build_tygrytsa.py`, `build_villager.py`; shapes, clothes, textures and movements are made by those scripts from our own drawings | own work |
 | the body underneath | MakeHuman base mesh, targets and default weights (data files of MPFB 2, https://github.com/makehumancommunity/mpfb2), reshaped; none of its code is used or shipped | CC0 1.0 |
 
 ## Interface (2026-12-21)

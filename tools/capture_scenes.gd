@@ -1,6 +1,7 @@
 extends SceneTree
 ## Dev helper: pictures of the learning card's sentence scenes (CardStage) without playing up to them. Run:
-## godot --audio-driver Dummy --path . --script res://tools/capture_scenes.gd -- [--painted] "It is day." ...
+## godot --audio-driver Dummy --path . --script res://tools/capture_scenes.gd --
+## [--painted] [--people=new] "It is day." ...
 ## Shots land in build/look/scene_<n>.png. --painted shows England's look.
 
 const SIZE: Vector2i = Vector2i(694, 504)
@@ -17,6 +18,7 @@ func _run() -> void:
 	var stage_script: GDScript = load("res://game/ui/card_stage.gd")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	(load("res://game/art/painted_materials.gd") as GDScript).set("realistic", not args.has("--painted"))
+	(load("res://game/art/people_model.gd") as GDScript).set("fresh", args.has("--people=new"))
 	var number: int = 0
 	for sentence: String in args:
 		if sentence.begins_with("--"):

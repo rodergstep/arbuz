@@ -11,6 +11,12 @@ FPS = 30
 STEP = 0.29  # metres one foot travels while it stands
 STAND = 0.32  # share of the walk a foot stands
 WALK = 16  # frames
+# A calm grown-up walk (build_villager.py) sets these: bob (depth, height, 1 = highest between two steps,
+# -1 = highest over the standing foot), lift of the foot, swing and bend of the arms, and the movements.
+BOB = (-0.047, 0.012, 1)
+LIFT = 0.085
+ARMS = (34, 38)
+MOVES = ("idle", "walk", "point", "celebrate", "sit")
 
 
 def rig(name, pieces, b):
@@ -121,11 +127,8 @@ class Moves:
         self.actions = getattr(self, "actions", []) + [act]
 
     def all(self):
-        self.idle()
-        self.walk()
-        self.point()
-        self.celebrate()
-        self.sit()
+        for name in MOVES:
+            getattr(self, name)()
         self.o.animation_data.action = None
         for act in self.actions:
             t = self.o.animation_data.nla_tracks.new()
@@ -162,7 +165,7 @@ class Moves:
             return STEP / 2 - STEP * k, 0.0, 0.0 if k < 0.75 else (k - 0.75) / 0.25 * 16
         k = (p - STAND) / (1 - STAND)
         ease = k * k * (3 - 2 * k)
-        return -STEP / 2 + STEP * ease, 0.085 * math.sin(math.pi * k) ** 1.0, 16 + 26 * math.sin(math.pi * min(1, k * 1.5)) * (k < 0.67) - 32 * k if k < 0.67 else -8 * (1 - (k - 0.67) / 0.33)
+        return -STEP / 2 + STEP * ease, LIFT * math.sin(math.pi * k), 16 + 26 * math.sin(math.pi * min(1, k * 1.5)) * (k < 0.67) - 32 * k if k < 0.67 else -8 * (1 - (k - 0.67) / 0.33)
 
     def walk(self):
         self.start("walk")
@@ -170,9 +173,9 @@ class Moves:
             ph = f / WALK
             t = ph * 2 * math.pi
             # Lowest over the standing foot, highest in the little flight between two steps.
-            bob = -0.047 - 0.012 * math.cos(2 * t - 2 * math.pi * STAND)
-            swing = 34 * math.cos(t - 0.4)
-            turns = self.arms((swing, -swing), 13, 38)
+            bob = BOB[0] - BOB[2] * BOB[1] * math.cos(2 * t - 2 * math.pi * STAND)
+            swing = ARMS[0] * math.cos(t - 0.4)
+            turns = self.arms((swing, -swing), 13, ARMS[1])
             for s, off in (("_l", 0.0), ("_r", 0.5)):
                 fwd, high, pitch = self.foot_at(ph + off)
                 # The heel comes up round the ball of the foot, which stays where it is.
@@ -203,6 +206,22 @@ class Moves:
                     turns[f"{finger}_0{i}_r"] = [(self.X, 0)]
             turns |= self.tail(f / 9, 12, 5 * k)
             self.pose(f, turns)
+
+    def wave(self):
+        """The right hand goes up beside the head and waves; loops."""
+        self.start("wave")
+        n = 48
+        for f in range(0, n + 1, 3):
+            t = f / n * 2 * math.pi
+            turns = self.arms((0, 0), 14, 14)
+            turns["upperarm_r"] = [(self.Y, 54), (self.X, -16)]
+            turns["lowerarm_r"] = [(self.Y, 68 + 17 * math.sin(t * 2))]
+            turns["hand_r"] = [(self.Y, 9 * math.sin(t * 2 - 0.7))]
+            turns |= {"head": [(self.Y, 3 * math.sin(t)), (self.X, -2)], "spine_03": [(self.Y, -2.5 + 1.2 * math.sin(t * 2))]}
+            for s in ("_l", "_r"):
+                th, kn = self.leg(s, (self.ankle[s].y, self.ankle[s].z), -0.003)
+                turns["thigh" + s], turns["calf" + s], turns["foot" + s] = [(self.X, th)], [(self.X, kn)], [(self.X, -th - kn)]
+            self.pose(f, turns, (0, 0, -0.003))
 
     def celebrate(self):
         self.start("celebrate")

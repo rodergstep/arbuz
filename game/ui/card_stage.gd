@@ -322,9 +322,10 @@ func _add_actor(parts: PackedStringArray) -> void:
 ## A thing facing +z (towards the camera): the models from assets/models face -z, so they are
 ## turned round inside a holder.
 func _make(thing: String) -> Node3D:
-	if thing == "tygrytsa" and PeopleModel.fresh:
+	var who: String = Props.ALIASES.get(thing, thing)
+	if PeopleModel.fresh and (thing == "tygrytsa" or PeopleModel.VILLAGERS.has(who)):
 		var turned: Node3D = Node3D.new()
-		var person: Node3D = PeopleModel.make(thing, true)
+		var person: Node3D = PeopleModel.make(who, true)
 		person.rotation.y = PI
 		turned.add_child(person)
 		turned.set_meta("person", person)
@@ -346,6 +347,9 @@ func _animate(actor: Dictionary) -> void:
 	var person: Node3D = node.get_meta("person") if node.has_meta("person") else null
 	if person != null and actor["action"] in ["wave", "say", "grow"]:
 		var player: AnimationPlayer = PeopleModel.player_of(person)
+		if player.has_animation(&"wave"):
+			player.play(&"wave")
+			return
 		if player.current_animation != &"celebrate":
 			player.play(&"celebrate")
 		return

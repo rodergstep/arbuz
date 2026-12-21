@@ -7,6 +7,7 @@ import numpy as np
 from character_kit import PX, smooth
 
 SIZE = 2048
+COLOUR_EXT = "png"
 
 
 def rgb(h):
@@ -115,7 +116,24 @@ def save(name, pic, space, folder, ext="png"):
     img.filepath_raw = f"{folder}/{name}.{ext}"
     img.file_format = "PNG" if ext == "png" else "JPEG"
     img.save() if ext == "png" else img.save(quality=93)
+    if ext == "jpg":
+        _without_profile(img.filepath_raw)
+        img.reload()
     return img
+
+
+def _without_profile(path):
+    """Takes the colour profile out of a JPEG: Godot cannot read a file that has one."""
+    with open(path, "rb") as f:
+        data = f.read()
+    out, at = data[:2], 2
+    while data[at + 1] != 0xDA:  # up to the picture itself
+        size = 2 + int.from_bytes(data[at + 2 : at + 4], "big")
+        if data[at + 1] != 0xE2:
+            out += data[at : at + size]
+        at += size
+    with open(path, "wb") as f:
+        f.write(out + data[at:])
 
 
 def bake(ob, atlas_mats, kinds):
@@ -209,7 +227,7 @@ def finish(tx, name, folder, metres):
     rough = np.zeros((SIZE, SIZE, 3))
     rough[m] = np.stack([np.ones_like(tx.rough), np.clip(tx.rough, 0.03, 1), np.zeros_like(tx.rough)], 1)
     return {
-        "albedo": save(f"{name}_albedo", spread(col, m), "sRGB", folder),
+        "albedo": save(f"{name}_albedo", spread(col, m), "sRGB", folder, COLOUR_EXT),
         "orm": save(f"{name}_orm", spread(rough, m), "Non-Color", folder, "jpg"),
     }, nor
 

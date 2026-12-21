@@ -16,6 +16,8 @@ RIGID = {"Hair": "head", "Eye": "head", "iris": "head", "pupil": "head", "Brow":
          "Nose": "head", "Ear": "head", "EarIn": "head", "Fur": "head", "Ruff": "head", "Mouth": "head", "Cornea": "head", "FurCollar": "neck_01"}
 SIDED = {"Shoe": "foot", "Sole": "foot", "Lace": "foot", "Sock": "calf", "Paw": "hand", "PawFoot": "foot"}
 TAIL_BONES = 4
+CLOTH = ()  # further materials of remeshed clothes, which need a layout of their own
+CLOSE = True  # also write <name>_close.glb
 
 
 def _islands(n, faces):
@@ -86,7 +88,7 @@ def merge(name, ground, neck_y):
             me.uv_layers.new(name="UVMap")
         me.uv_layers[0].name = "UVMap"
         # Cloth made by remeshing and other pieces without a usable layout get one here.
-        if kind in ("knit", "denim", "linen", "fur_paw", "eye_white", "star") and base != "Body":
+        if kind in ("knit", "denim", "linen", "fur_paw", "eye_white", "star") + CLOTH and base != "Body":
             bpy.ops.object.mode_set(mode="EDIT")
             bpy.ops.mesh.select_all(action="SELECT")
             bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.002)
@@ -296,11 +298,12 @@ def run(name, b, draw, colours, neck_y, folder, steps, seam, budget, rest):
         character_face.paint_mouth(tx, inside, seam)
         label = f"{name.lower()}_{'head' if i == 0 else 'body'}"
         pics, relief = paint.finish(tx, label, folder, metres[i])
-        paint.save(f"{label.replace('_', '_close_')}_normal", paint.spread(relief, tx.mask) * 0.5 + 0.5, "Non-Color", folder)
+        if CLOSE:
+            paint.save(f"{label.replace('_', '_close_')}_normal", paint.spread(relief, tx.mask) * 0.5 + 0.5, "Non-Color", folder)
         pics["normal"] = paint.carry_over(relief, maps, low[i], label, folder)
         pictures.append(pics)
     dress_up(mats, pictures, name)
-    if "export" in steps:
+    if "export" in steps and CLOSE:
         rigged = character_rig.rig(name, face_apart(ob, parts), b)
         character_rig.export(rigged, f"{folder}/{name.lower()}_close.glb", False)
         character_rig.clear(rigged)
@@ -340,7 +343,9 @@ def film(rigged, folder, ground):
         look(folder, [], ground)
     tracks = {t.name: t for t in rigged.animation_data.nla_tracks}
     character_shots.VIEWS |= {"back3": ((0.7, 1, 0.25), (0, 720, 0), 1600), "walk": ((-1, -0.35, 0.1), (0, 720, 0), 1600), "act": ((-0.55, -1, 0.15), (0, 620, 0), 1900)}
-    for move, frames, view in (("walk", (0, 2, 4, 6, 8, 10, 12, 14), "walk"), ("idle", (30,), "act"), ("point", (15,), "act"), ("celebrate", (6, 10), "act"), ("sit", (0,), "act")):
+    for move, frames, view in (("walk", (0, 2, 4, 6, 8, 10, 12, 14), "walk"), ("idle", (30,), "act"), ("point", (15,), "act"), ("wave", (12, 20), "act"), ("celebrate", (6, 10), "act"), ("sit", (0,), "act")):
+        if move not in tracks:
+            continue
         for n, t in tracks.items():
             t.mute = n != move
         if move == "walk":

@@ -28,6 +28,7 @@ var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "star
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
+var _folk: bool = false
 var _moves: bool = false
 var _car: bool = false
 var _drives: bool = false
@@ -51,6 +52,8 @@ func _initialize() -> void:
 		elif arg == "--people=new":
 			# Loaded here, not by name: that would compile it before the autoloads exist.
 			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
+		elif arg == "--folk":
+			_folk = true
 		elif arg == "--car":
 			_car = true
 		elif arg == "--moves":
@@ -140,6 +143,8 @@ func _run() -> void:
 		)
 	if _car:
 		await _film_car()
+	if _folk:
+		await _film_folk()
 	if _moves:
 		await _film(hero, friend)
 	if _drives:
@@ -149,6 +154,43 @@ func _run() -> void:
 	if _card != "":
 		await _show_card(hero.global_position)
 	quit()
+
+
+## --folk: every villager in a row in the meadow, standing, waving and walking, and the faces closer.
+func _film_folk() -> void:
+	var names: Array[String] = [
+		"postman", "grandma", "girl", "farmer", "baker", "toy_maker", "clock_maker", "man", "woman"
+	]
+	var row: Array[Node3D] = []
+	for i: int in names.size():
+		var person: Node3D = load("res://game/art/model_painter.gd").load_model(names[i])
+		_town.add_child(person)
+		person.global_position = Vector3(-13.6 + i * 1.15, 0, 21.0)
+		person.rotation.y = PI
+		row.append(person)
+	var camera: Camera3D = Camera3D.new()
+	_town.add_child(camera)
+	camera.make_current()
+	for part: int in [1, 2, 3]:
+		var middle: float = [0.0, -12.45, -9.0, -5.5][part]
+		camera.fov = 32.0
+		camera.look_at_from_position(Vector3(middle, 1.7, 24.4), Vector3(middle, 1.3, 21.0))
+		for i: int in 40:
+			await _frame()
+		_save("folk_%d" % part)
+	for i: int in row.size():
+		var player: AnimationPlayer = row[i].get_node_or_null(^"AnimationPlayer") as AnimationPlayer
+		if player != null:
+			player.play(&"wave" if i % 2 == 0 else &"walk")
+			row[i].rotation.y = PI if i % 2 == 0 else PI - 1.1
+	camera.fov = 40.0
+	camera.look_at_from_position(Vector3(-11.3, 1.7, 25.8), Vector3(-11.3, 1.0, 21.0))
+	for i: int in 50:
+		await _frame()
+	_save("folk_moves")
+	camera.queue_free()
+	for person: Node3D in row:
+		person.queue_free()
 
 
 ## --car: his car on the village road, from the front, the side, behind and the play camera's height.

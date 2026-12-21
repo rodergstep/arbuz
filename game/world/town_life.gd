@@ -146,6 +146,9 @@ func _blocked(pos: Vector3, dir: Vector3) -> bool:
 
 ## People (our own models with LegL/LegR/ArmL/ArmR joints) swing their arms and legs as they walk.
 func _swing_limbs(art: Node3D, m: Dictionary, delta: float, rest: bool = false) -> void:
+	if art.has_meta("walk_speed"):
+		PeopleModel.move(art, 0.0 if rest else float(m["speed"]))
+		return
 	m["phase"] = float(m.get("phase", 0.0)) + delta * 7.0
 	var swing: float = 0.0 if rest else sin(float(m["phase"])) * 0.5
 	for joint: String in ["LegL", "ArmR"]:

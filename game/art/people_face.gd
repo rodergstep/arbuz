@@ -10,8 +10,9 @@ const OPENING: float = 0.1
 ## How fast the mouth follows the voice (1/s): quick enough for syllables, too slow to flutter.
 const MOUTH_SPEED: float = 16.0
 
-## True for the one who says the game's lines.
+## True for those who say lines; speaker as in Speech ("" = Tygrytsa).
 var speaks: bool = false
+var speaker: String = ""
 
 var _face: MeshInstance3D
 var _blink: int = -1
@@ -42,7 +43,7 @@ func _process(delta: float) -> void:
 			_since = -1.0
 	if not speaks:
 		return
-	var goal: float = Speech.mouth_open()
+	var goal: float = Speech.mouth_open(speaker)
 	if goal == 0.0 and _open == 0.0:
 		return
 	_open = lerpf(_open, goal, minf(1.0, MOUTH_SPEED * delta))

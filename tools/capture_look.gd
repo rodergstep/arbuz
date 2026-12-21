@@ -26,6 +26,8 @@ func _initialize() -> void:
 		if arg.begins_with("--scene="):
 			_scene = arg.substr(8)
 			_relative = true
+		if arg == "--people=new":
+			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
 	var save: Node = root.get_node("SaveSystem")

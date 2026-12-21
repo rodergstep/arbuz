@@ -583,23 +583,23 @@ def surface(draw, b):
     return at
 
 
-def brows_and_lashes(draw, EYE, b, brow_y=351, brow_x=(52, 150), rim=47.5, flicks=()):
+def brows_and_lashes(draw, EYE, b, brow_y=351, brow_x=(52, 150), rim=47.5, flicks=(), bold=1.0, lash_wide=1.0, lash_from=168, lash_high=1.0):
     at = surface(draw, b)
     for s in (1, -1):
         rows = []
         for t in np.linspace(0, 1, 14):
             x, y = brow_x[0] + (brow_x[1] - brow_x[0]) * t, brow_y - 40 * t * (1 - t) * (1.15 - 0.3 * t) + 2 * t
             p, n = at(x * s, y, 1.0)
-            rows.append((p, n, (4.0 + 5.5 * math.sin(math.pi * min(1, t * 1.25 + 0.08)) ** 0.7 * (1 - 0.35 * t)) * PX))
+            rows.append((p, n, (4.0 + 5.5 * math.sin(math.pi * min(1, t * 1.25 + 0.08)) ** 0.7 * (1 - 0.35 * t)) * PX * bold))
         path, nor, wide = zip(*rows)
         brow = loft("Brow", clump(path, wide, [3.5 * PX] * len(path), nor), (True, True))
         brow.data.materials.append(material("brow", "4A2A14", 0.6))
         # Lashes: one dark, thickening edge on the upper lid, ending in a small flick.
         path, nor, wide = [], [], []
         for t in np.linspace(0, 1, 18):
-            a = math.radians(168 - 172 * t)
+            a = math.radians(lash_from - (lash_from + 4) * t)
             r = rim
-            x, y = EYE[0] - 3 + math.cos(a) * r, EYE[1] - math.sin(a) * r
+            x, y = EYE[0] - 3 + math.cos(a) * r, EYE[1] - math.sin(a) * r * lash_high
             if t > 0.9:
                 x, y = x + (t - 0.9) * 60, y - (t - 0.9) * 10
             d2 = (x - EYE[0]) ** 2 + (y - EYE[1]) ** 2
@@ -607,7 +607,7 @@ def brows_and_lashes(draw, EYE, b, brow_y=351, brow_x=(52, 150), rim=47.5, flick
             path.append(draw.p(x * s, y, f))
             v = path[-1] - draw.p(EYE[0] * s, EYE[1], EYE[2])
             nor.append(v / np.linalg.norm(v))
-            wide.append((1.2 + 5.6 * math.sin(math.pi * min(1, 0.1 + t * 0.95)) ** 0.8) * PX)
+            wide.append(lash_wide * (1.2 + 5.6 * math.sin(math.pi * min(1, 0.1 + t * 0.95)) ** 0.8) * PX)
         lash = loft("Lash", clump(path, wide, [5 * PX] * len(path), nor), (True, True))
         lash.data.materials.append(material("lash", "1E1210", 0.6))
         for a, long in flicks:

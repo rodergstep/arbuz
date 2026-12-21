@@ -19,6 +19,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if PeopleModel.player_of(_model) != null:
+		_waving = maxf(0.0, _waving - delta)
+		PeopleModel.wave(_model, _waving > 0.0)
+		return
 	if _arm == null:
 		return
 	if _waving > 0.0:
