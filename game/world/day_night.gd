@@ -104,6 +104,7 @@ func _blend(
 		tween.tween_property(_sun, "light_energy", float(_day["sun_energy"]) * sun_k, 8.0)
 	if _env != null:
 		tween.tween_property(_env, "ambient_light_color", ambient, 8.0)
+		tween.tween_property(_env, "fog_light_color", horizon, 8.0)
 		# The whole picture dims a little (the painted look keeps its colours): never truly dark.
 		_env.adjustment_enabled = true
 		_bright_target = bright

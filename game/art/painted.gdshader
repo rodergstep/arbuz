@@ -13,6 +13,8 @@ uniform float gradient = 0.22;
 uniform float gradient_scale = 0.35;
 // colour wash in world space for large surfaces such as the ground (0 = off)
 uniform float variation = 0.0;
+// meadow detail for the ground: deep-green and sun-bleached patches, fine mottling, tiny wild flowers
+uniform float detail = 0.0;
 uniform float rim_strength = 0.22;
 // wind sway for leaves and grass (0 = still); stronger higher up
 uniform float sway = 0.0;
@@ -49,6 +51,19 @@ void fragment() {
 	if (variation > 0.0) {
 		float n = noise(v_world.xz * 0.08) * 0.7 + noise(v_world.xz * 0.31) * 0.3;
 		col *= 1.0 + (n - 0.5) * variation;
+	}
+	if (detail > 0.0) {
+		vec2 w = v_world.xz;
+		float deep = smoothstep(0.45, 0.78, noise(w * 0.17 + 3.0));
+		float dry = smoothstep(0.55, 0.85, noise(w * 0.09 + 17.0));
+		col = mix(col, col * vec3(0.78, 0.90, 0.70), deep * detail);
+		col = mix(col, col * vec3(1.20, 1.08, 0.74), dry * detail);
+		col *= 1.0 + (noise(w * 3.7) - 0.5) * 0.22 * detail + (noise(w * 0.9) - 0.5) * 0.16 * detail;
+		vec2 cell = floor(w * 2.6);
+		vec2 f = fract(w * 2.6) - 0.5 - (vec2(hash(cell + 1.7), hash(cell + 2.9)) - 0.5) * 0.5;
+		float fl = smoothstep(0.13, 0.08, length(f)) * step(0.9, hash(cell));
+		vec3 petal = hash(cell + 5.3) > 0.5 ? vec3(1.0, 0.96, 0.72) : vec3(0.97, 0.62, 0.78);
+		col = mix(col, petal, fl * detail);
 	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;

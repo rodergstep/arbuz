@@ -1,6 +1,6 @@
 # arbuz: Tygrytsa's Journey
 
-An offline educational game for a three-year-old, built in **Godot 4.7** with **GDScript**. It is for home use, so development is fast and testing is light. Developed on a MacBook M4; must run well on an **Intel MacBook** with integrated graphics (the minimum play machine). Builds for macOS (universal) and Windows. The game's vision is [`docs/game-spec.md`](docs/game-spec.md); the phased plan is [`docs/development-plan.md`](docs/development-plan.md).
+An offline educational game for a three-year-old, built in **Godot 4.7** with **GDScript**. It is for home use, so development is fast and testing is light. Developed on a MacBook M4; targets the **M4 MacBook (Apple Silicon) and Windows** with the **Forward+** renderer (Intel Macs are no longer supported). Builds for macOS (universal) and Windows. The game's vision is [`docs/game-spec.md`](docs/game-spec.md); the phased plan is [`docs/development-plan.md`](docs/development-plan.md).
 
 ## Non-negotiable product rules
 
@@ -17,7 +17,7 @@ These come before any feature request. If a request conflicts with one, say so a
 - **Colour is never the only cue.** Always pair it with a shape or pattern.
 - **Child safety and privacy.** No network, analytics, ads, links or purchases. The microphone is used only to notice that he said something (loudness, live); audio is never recorded, stored or sent, and parents can switch it off. Parent-only things sit behind the ParentGate. The child's name lives only in the local save; the hero reference photo and OBS playtest recordings never go into git.
 - **Gentle sessions.** 15-minute default session timer, pause always available, nothing loud or flashing.
-- **Performance budget.** ≥30 fps and load ≤10 s on the Intel MacBook.
+- **Performance budget.** Smooth 60 fps on the M4 MacBook and load ≤10 s. Intel integrated graphics are out of scope.
 - **Saves are sacred.** The save format is versioned JSON with a migration chain; old saves must always load.
 
 ## How work is done here

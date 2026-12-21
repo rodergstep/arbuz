@@ -8,8 +8,10 @@ const SHADER: Shader = preload("res://game/art/painted.gdshader")
 static var _cache: Dictionary[String, ShaderMaterial] = {}
 
 
-static func make(color: Color, sway: float = 0.0, variation: float = 0.0) -> ShaderMaterial:
-	var key: String = "%s|%s|%s" % [color.to_html(), sway, variation]
+static func make(
+	color: Color, sway: float = 0.0, variation: float = 0.0, detail: float = 0.0
+) -> ShaderMaterial:
+	var key: String = "%s|%s|%s|%s" % [color.to_html(), sway, variation, detail]
 	if _cache.has(key):
 		return _cache[key]
 	var mat: ShaderMaterial = ShaderMaterial.new()
@@ -17,5 +19,6 @@ static func make(color: Color, sway: float = 0.0, variation: float = 0.0) -> Sha
 	mat.set_shader_parameter(&"base_color", color)
 	mat.set_shader_parameter(&"sway", sway)
 	mat.set_shader_parameter(&"variation", variation)
+	mat.set_shader_parameter(&"detail", detail)
 	_cache[key] = mat
 	return mat

@@ -16,8 +16,8 @@ const FERRY_TRIP: Vector3 = Vector3(0, 0, -18)
 
 const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
-const WALK_OFFSET: Vector3 = Vector3(0, 11, 9)
-const DRIVE_OFFSET: Vector3 = Vector3(0, 15, 12.5)
+const WALK_OFFSET: Vector3 = Vector3(0, 8.6, 7.4)
+const DRIVE_OFFSET: Vector3 = Vector3(0, 12.0, 10.0)
 const WELL_POS: Vector3 = Vector3(-19, 0, 5)
 const LEAF_COLOR: Color = Color(0.32, 0.60, 0.34)
 const PETAL_COLOR: Color = Color(1.0, 0.80, 0.18)
@@ -668,11 +668,8 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = look["ambient"]
 	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.92
 	env.adjustment_enabled = true
 	env.adjustment_saturation = look["saturation"]
-	env.adjustment_contrast = 1.04
 	var world_env: WorldEnvironment = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -683,6 +680,7 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
+	LookGrade.apply(world_env, sun, look["sky_horizon"])
 
 
 func _build_ground() -> void:
@@ -691,7 +689,7 @@ func _build_ground() -> void:
 	)
 	# A soft painted colour wash across the meadow.
 	(ground.get_child(1) as MeshInstance3D).material_override = PaintedMaterials.make(
-		look["ground"], 0.0, 0.35
+		look["ground"], 0.0, 0.5, 1.0
 	)
 	# Low fences at the edge so nobody leaves the village.
 	for side: Vector3 in [Vector3(0, 0.4, -40), Vector3(0, 0.4, 40)]:
@@ -866,8 +864,9 @@ func _build_scenery() -> void:
 	add_child(Scenery.scatter("pot_fence", yard))
 	# Wild poppies and cornflowers in the meadows, and soft bushes.
 	var meadow: Rect2 = Rect2(-37, -37, 74, 74)
-	add_child(Scenery.scatter("poppies", Scenery.loose(meadow, 170, _grass_blocked, 41), [], 0.0))
-	add_child(Scenery.scatter("bush", Scenery.loose(meadow, 26, _clear_of_things, 42)))
+	add_child(Scenery.scatter("poppies", Scenery.loose(meadow, 420, _grass_blocked, 41), [], 0.0))
+	add_child(Scenery.scatter("bush", Scenery.loose(meadow, 80, _clear_of_things, 42)))
+	Scenery.dress_meadow(self, meadow, _clear_of_things)
 
 
 ## The password door at door_pos (its house is built by the town).
@@ -973,7 +972,7 @@ func _art_for(id: StringName) -> Node3D:
 
 func _build_camera() -> void:
 	var camera: Camera3D = Camera3D.new()
-	camera.fov = 50.0
+	camera.fov = 46.0
 	add_child(camera)
 	camera.add_child(PhantomCameraHost.new())
 	_walk_cam = _make_pcam(hero, WALK_OFFSET, 10)

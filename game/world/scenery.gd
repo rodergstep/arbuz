@@ -109,3 +109,15 @@ static func backdrop(parent: Node3D, hill_colors: Array, field_colors: Array, se
 	var base: MeshInstance3D = Blocks.mesh(ground, (field_colors[0] as Color).darkened(0.05))
 	base.position = Vector3(0, -0.25, 0)
 	parent.add_child(base)
+
+
+## A denser meadow: trees of two kinds, flower beds, sunflower clumps and hedges, kept clear of
+## anything he clicks or walks to (clear_of(Vector2) is true where nothing may stand).
+static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> void:
+	var leaf: Array[Color] = [Color(0.30, 0.55, 0.28)]
+	var sun_colors: Array[Color] = [Color(1.0, 0.80, 0.18), Color(0.38, 0.62, 0.30)]
+	parent.add_child(scatter("tree", loose(meadow, 38, clear_of, 43), leaf, 0.04))
+	parent.add_child(scatter("oak", loose(meadow, 16, clear_of, 44), leaf, 0.03))
+	parent.add_child(scatter("flower_bed", loose(meadow, 40, clear_of, 46), [], 0.0))
+	parent.add_child(scatter("sunflower", loose(meadow, 70, clear_of, 47), sun_colors))
+	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
