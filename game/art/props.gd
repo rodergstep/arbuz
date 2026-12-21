@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Word ids whose model file has another name.
 const ALIASES: Dictionary[String, String] = {
-	"car": "car_hatchback",
+	"car": "car_own",
 	"house": "english_house",
 	"shop": "toy_shop",
 	"toymaker": "toy_maker",

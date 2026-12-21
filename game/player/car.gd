@@ -26,7 +26,7 @@ const ENGINE_FAST_DB: float = -17.0
 
 var driving: bool = false
 ## Which toy car: car_hatchback, car_jeep or car_van (assets/models).
-var model_name: String = "car_hatchback"
+var model_name: String = "car_own"
 
 var _speed: float = 0.0
 var _target: Vector3 = Vector3.ZERO

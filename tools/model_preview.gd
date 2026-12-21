@@ -47,7 +47,10 @@ func _initialize() -> void:
 	cam.fov = 50.0
 	world.add_child(cam)
 	var mid: float = x / 2.0 - 5.0
-	if names.size() <= 3:
+	if OS.get_environment("FACE") != "":
+		cam.fov = 30.0
+		cam.look_at_from_position(Vector3(mid, 1.55, 3.2), Vector3(mid, 1.5, 0))
+	elif names.size() <= 3:
 		# Few models: a close, low camera so faces and clothes can be judged.
 		cam.fov = 35.0
 		cam.look_at_from_position(Vector3(mid, 1.8, 6.0), Vector3(mid, 1.0, 0))

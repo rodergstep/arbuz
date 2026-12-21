@@ -175,6 +175,15 @@ def foliage(root, centres, light, mid, dark, seed, segs=14, sink=0.0):
             sphere("Sun%d" % i, (x + r * 0.28, y - r * 0.2, z + r * 0.42), (r * 0.55, r * 0.55, r * 0.42), light, root, 10)
         # underside shade clump
         sphere("Under%d" % i, (x - r * 0.1, y + r * 0.1, z - r * 0.5), (r * 0.7, r * 0.7, r * 0.4), dark, root, 10)
+        # Satellite puffs round the edge break the round silhouette into leaf clusters.
+        for k in range(5):
+            ang = rng.random() * math.tau
+            lift = rng.uniform(-0.2, 0.75)
+            flat = math.sqrt(1 - lift * lift)
+            px, py, pz = x + math.cos(ang) * r * 0.82 * flat, y + math.sin(ang) * r * 0.82 * flat, z + lift * r * 0.8
+            puff = r * rng.uniform(0.34, 0.5)
+            tone = light if lift > 0.4 else (mid if lift > -0.05 else dark)
+            sphere("Puff%d_%d" % (i, k), (px, py, pz), (puff, puff, puff * 0.85), tone, root, 8)
 
 
 def crown_centres(rng_seed, count, spread, base_z, height, r_min, r_max):
@@ -346,7 +355,7 @@ def bake_painted(obj, spec, size=256, painter=None):
 def export(name):
     bake_shading()
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, name + ".glb")
+    path = os.path.join(OUT, os.environ.get("EXPORT_AS", name) + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True, export_vertex_color="ACTIVE")
     print("wrote", path)
 
@@ -365,7 +374,7 @@ def build_tygrytsa():
     ed, pink = mat("embroidery_dark", EMBROIDERY_DARK), mat("nose", PINK)
     white = mat("eye_white", (1.0, 1.0, 1.0, 1))
     fur_mat = mat("fur", ORANGE)
-    stripes = dict(base=ORANGE, dark=(0.17, 0.10, 0.08, 1), cream=CREAM, noise_scale=90.0)
+    stripes = dict(base=ORANGE, dark=(0.17, 0.10, 0.08, 1), cream=(0.98, 0.88, 0.72, 1), noise_scale=90.0)
     root = empty("Tygrytsa", (0, 0, 0))
     # Legs: plump and soft, ringed with stripes, round cream paws with toe bumps.
     for side, x in (("L", -0.12), ("R", 0.12)):
@@ -404,7 +413,7 @@ def build_tygrytsa():
                            ((-0.25, 0.0, 0.9), 0.15), ((0.25, 0.0, 0.9), 0.15)], fur_mat, head, res=0.015, decimate=0.5)
     forehead = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 1.1, 1.2, 0.0, 1.0)
     sides = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "X", True), 0.24, 0.3, 0.0, 1.0)
-    cheeks = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.08, 0.16, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.0, 0.93, 0.0, 1.0))
+    cheeks = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.1, 0.22, 0.0, 0.85), _ramp(n, l, _axis(n, l, co, "Z"), 1.02, 0.9, 0.0, 1.0))
     bake_painted(skull, dict(stripes, dir="X", scale=5.0, cut=0.55, distortion=2.0,
                              stripe_mask=lambda n, l, co: _math(n, l, "MAXIMUM", forehead(n, l, co), sides(n, l, co)),
                              cream_mask=cheeks), 512)
@@ -1536,22 +1545,20 @@ def person(root, c):
     head = empty("Head", (0, 0, 1.42), root)
     blob("Neck", [((0, 0, 1.42), 0.14)], skin, head)
     face = blob("Face", [((0, 0, 1.62), 0.42, (1.0, 0.95, 1.0))], skin, head, decimate=0.6)
+    skin_c = c.get("skin", SKIN)
+    blush = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.06, 0.13, 0.0, 0.9), _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.16, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.66, 1.5, 0.0, 1.0)))
+    bake_painted(face, dict(base=skin_c, dark=skin_c, cream=(0.95, 0.56, 0.54, 1), noise_scale=130.0, cream_mask=blush), 256)
     blob("Nose", [((0, 0.25, 1.58), 0.08)], skin, head)
     for x in (-1, 1):
         blob("Ear%+d" % x, [((x * 0.25, 0, 1.6), 0.08, (0.6, 1, 1.2))], skin, head)
         shiny_eye("Eye%+d" % x, (x * 0.085, 0.235, 1.67), 0.034, head)
-        sphere("Cheek%+d" % x, (x * 0.15, 0.215, 1.56), (0.05, 0.015, 0.032), mat("cheek", (0.95, 0.52, 0.5, 1)), head, 8)
         box("Brow%+d" % x, (x * 0.085, 0.245, 1.735), (0.065, 0.015, 0.018), hair, head, 0.005)
-    bpy.ops.mesh.primitive_torus_add(location=(0, 0.25, 1.51), major_radius=0.055, minor_radius=0.013, rotation=(math.radians(90), 0, 0))
-    smile = bpy.context.active_object
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    for v in smile.data.vertices:
-        v.select = v.co.y > 0.0
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.delete(type="VERT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    finish(smile, "Smile", mat("mouth", (0.45, 0.2, 0.2, 1)), head)
+    # A smile: a short arc of small beads set on the face surface (robust against head shape).
+    for k, mx in enumerate((-0.06, -0.035, -0.012, 0.012, 0.035, 0.06)):
+        mz = 1.52 - 0.012 + 0.028 * (mx / 0.06) ** 2 * 1.0 - 0.0
+        inside = 1 - (mx / 0.241) ** 2 - ((mz - 1.62) / 0.24) ** 2
+        my = 0.229 * math.sqrt(max(inside, 0.01)) + 0.004
+        sphere("SmileBead%d" % k, (mx, my, mz), (0.012, 0.01, 0.012), mat("mouth", (0.45, 0.2, 0.2, 1)), head, 6)
     style = c.get("hair_style", "short")
     if style == "short":
         blob("Hair", [((0, -0.04, 1.74), 0.42, (1.02, 1.0, 0.7)), ((0, 0.12, 1.78), 0.22, (1.3, 0.6, 0.5))], hair, head)
@@ -1559,6 +1566,12 @@ def person(root, c):
         blob("Hair", [((0, -0.05, 1.72), 0.43, (1.02, 1.0, 0.75)), ((0, -0.2, 1.9), 0.2)], hair, head)
     elif style == "bald":
         blob("Hair", [((x, -0.05, 1.62), 0.16, (0.6, 1.2, 0.8)) for x in (-0.22, 0.22)], hair, head)
+    hair_obj = bpy.data.objects.get("Hair")
+    if hair_obj is not None:
+        hc = c["hair"]
+        light = tuple(min(1.0, v * 1.35 + 0.05) for v in hc[:3]) + (1,)
+        bake_painted(hair_obj, dict(base=hc, dark=light, cream=hc, dir="X", scale=9.0, cut=0.6, distortion=2.5, noise_scale=100.0,
+                                    stripe_mask=lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 1.6, 1.85, 0.25, 0.55)), 128)
     if c.get("beard"):
         blob("Beard", [((0, 0.12, 1.46), 0.3, (1.0, 0.7, 0.75)), ((0, 0.18, 1.4), 0.2)], hair, head)
         blob("Moustache", [((x, 0.25, 1.54), 0.07, (1.2, 0.6, 0.5)) for x in (-0.05, 0.05)], hair, head)
@@ -1704,6 +1717,7 @@ BUILDERS = {
     "well": build_well,
     "postman": build_postman,
     "ferry": build_ferry,
+    "car_own": build_hatchback,
     "english_house": build_english_house,
     "bakery": lambda: build_shop("bakery", (0.96, 0.66, 0.30, 1)),
     "cafe": lambda: build_shop("cafe", (0.45, 0.68, 0.55, 1)),

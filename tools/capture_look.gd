@@ -30,6 +30,11 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves")
+	# A fresh dev profile every run, so the first-meeting close-ups play out the same each time.
+	var dev_dir: DirAccess = DirAccess.open("user://dev_saves")
+	if dev_dir != null:
+		for file: String in dev_dir.get_files():
+			dev_dir.remove(file)
 	save.call("load_profile")
 	var scene: PackedScene = load(_scene)
 	_village = scene.instantiate()
