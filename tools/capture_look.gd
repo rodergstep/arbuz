@@ -7,8 +7,8 @@ extends SceneTree
 const SPOTS: Array[Vector3] = [
 	Vector3(-14, 0, 8), Vector3(-14, 0, -20), Vector3(10, 0, 4), Vector3(-14, 0, 8)
 ]
-const FRAMES_PER_SPOT: int = 150
-const SETTLE_FRAMES: int = 70
+const FRAMES_PER_SPOT: int = 420
+const SETTLE_FRAMES: int = 300
 
 var _tag: String = "shot"
 var _scene: String = "res://game/world/greybox/greybox_village.tscn"

@@ -8,6 +8,9 @@ extends RefCounted
 const TREE_LEAVES: Array[Color] = [Color(0.46, 0.72, 0.38), Color(0.32, 0.60, 0.34), Color(0.22, 0.46, 0.28)]
 const OAK_LEAVES: Array[Color] = [Color(0.38, 0.62, 0.32), Color(0.24, 0.48, 0.26), Color(0.16, 0.36, 0.22)]
 
+## Models that fade out where they stand between the camera and the hero (see painted.gdshader).
+const OCCLUDERS: Array[String] = ["tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "sunflower"]
+
 
 ## Many copies of a model, one MultiMesh (one draw call per colour, whatever the count).
 static func scatter(
@@ -21,6 +24,8 @@ static func scatter(
 		mm.set_instance_transform(i, spots[i])
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	inst.multimesh = mm
+	if OCCLUDERS.has(model_name):
+		inst.set_instance_shader_parameter(&"occlude", 1.0)
 	return inst
 
 

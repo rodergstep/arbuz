@@ -16,8 +16,6 @@ const FERRY_TRIP: Vector3 = Vector3(0, 0, -18)
 
 const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
-const WALK_OFFSET: Vector3 = Vector3(0, 8.6, 7.4)
-const DRIVE_OFFSET: Vector3 = Vector3(0, 12.0, 10.0)
 const WELL_POS: Vector3 = Vector3(-19, 0, 5)
 const PETAL_COLOR: Color = Color(1.0, 0.80, 0.18)
 ## The sunflower field west of the start, and the village edge for the wicker fence.
@@ -787,7 +785,10 @@ func _build_river() -> void:
 	for segment: Vector2 in [Vector2(-37, -25.5), Vector2(-18.5, 18.5), Vector2(25.5, 37)]:
 		var length: float = segment.y - segment.x
 		var center: float = (segment.x + segment.y) / 2.0
-		Blocks.solid_box(_nav, Vector3(12, 0.1, center), Vector3(4, 0.4, length), water)
+		var bed: StaticBody3D = Blocks.solid_box(
+			_nav, Vector3(12, 0.1, center), Vector3(4, 0.4, length), water
+		)
+		(bed.get_child(1) as MeshInstance3D).material_override = PaintedMaterials.water()
 	for z: float in [-22.0, 22.0]:
 		add_child(Blocks.box_mesh(Vector3(5, 0.25, 7), Color(0.65, 0.5, 0.35), Vector3(12, 0.12, z)))
 
@@ -971,13 +972,14 @@ func _art_for(id: StringName) -> Node3D:
 
 func _build_camera() -> void:
 	var camera: Camera3D = Camera3D.new()
-	camera.fov = 46.0
+	camera.fov = PlayCamera.fov()
 	add_child(camera)
 	camera.add_child(PhantomCameraHost.new())
-	_walk_cam = _make_pcam(hero, WALK_OFFSET, 10)
-	_drive_cam = _make_pcam(car, DRIVE_OFFSET, 0)
-	camera.global_position = hero.global_position + WALK_OFFSET
-	camera.look_at(hero.global_position)
+	_walk_cam = _make_pcam(hero, PlayCamera.walk_offset(), 10)
+	_drive_cam = _make_pcam(car, PlayCamera.drive_offset(), 0)
+	PlayCamera.attach_clear(self, hero, car, _drive_cam)
+	camera.global_position = hero.global_position + PlayCamera.walk_offset()
+	camera.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)
 
 
 func _make_pcam(target: Node3D, offset: Vector3, prio: int) -> PhantomCamera3D:
@@ -988,7 +990,7 @@ func _make_pcam(target: Node3D, offset: Vector3, prio: int) -> PhantomCamera3D:
 	pcam.follow_offset = offset
 	pcam.follow_damping = true
 	pcam.follow_damping_value = Vector3(0.3, 0.3, 0.3)
-	pcam.rotation = Vector3(-atan2(offset.y, offset.z), 0, 0)
+	pcam.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)
 	var tween: PhantomCameraTween = PhantomCameraTween.new()
 	tween.duration = 0.9
 	tween.transition = PhantomCameraTween.TransitionType.SINE
