@@ -216,6 +216,133 @@ def bake_shading(low=0.80, noise=0.05):
             attr.data[i].color = (k, k, k, 1.0)
 
 
+# --- Hand-painted textures: procedural paint baked to an image on a UV-unwrapped mesh ----------
+# The game's painted shader reads the image as the base colour (game/art/model_painter.gd), so a
+# character can carry real painted detail (fur stripes, cream cheeks, hair strands) instead of one
+# flat colour. Everything is generated here, so the models stay original and reproducible.
+
+def _rgb(nodes, colour):
+    n = nodes.new("ShaderNodeRGB")
+    n.outputs[0].default_value = to_linear(colour)
+    return n.outputs[0]
+
+
+def _axis(nodes, links, coord, axis, absolute=False):
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coord.outputs["Object"], sep.inputs[0])
+    out = sep.outputs["XYZ".index(axis)]
+    if absolute:
+        ab = nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        links.new(out, ab.inputs[0])
+        out = ab.outputs[0]
+    return out
+
+
+def _ramp(nodes, links, value, a, b, c, d):
+    """Maps value from [a, b] to [c, d] (clamped)."""
+    m = nodes.new("ShaderNodeMapRange")
+    m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = a, b
+    m.inputs["To Min"].default_value, m.inputs["To Max"].default_value = c, d
+    links.new(value, m.inputs["Value"])
+    return m.outputs["Result"]
+
+
+def _math(nodes, links, op, a, b=None):
+    m = nodes.new("ShaderNodeMath")
+    m.operation = op
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            m.inputs[i].default_value = v
+        else:
+            links.new(v, m.inputs[i])
+    return m.outputs[0]
+
+
+def _mix(nodes, links, fac, a, b, blend="MIX"):
+    m = nodes.new("ShaderNodeMix")
+    m.data_type = "RGBA"
+    m.blend_type = blend
+    if isinstance(fac, (int, float)):
+        m.inputs[0].default_value = fac
+    else:
+        links.new(fac, m.inputs[0])
+    links.new(a, m.inputs[6])
+    links.new(b, m.inputs[7])
+    return m.outputs[2]
+
+
+def paint_fur(nodes, links, spec):
+    """Fur: a base colour, optional cream area, wavy dark stripes with a mask, a soft fur noise.
+    spec keys: base, dark, cream, dir (stripe bands axis), scale, stripe_mask(coord)->socket,
+    cream_mask(coord)->socket, noise_scale."""
+    coord = nodes.new("ShaderNodeTexCoord")
+    col = _rgb(nodes, spec["base"])
+    if "cream_mask" in spec:
+        col = _mix(nodes, links, spec["cream_mask"](nodes, links, coord), col, _rgb(nodes, spec["cream"]))
+    if "dir" in spec:
+        wave = nodes.new("ShaderNodeTexWave")
+        wave.wave_type, wave.bands_direction, wave.wave_profile = "BANDS", spec["dir"], "SAW"
+        wave.inputs["Scale"].default_value = spec["scale"]
+        wave.inputs["Distortion"].default_value = spec.get("distortion", 4.0)
+        wave.inputs["Detail"].default_value = 2.0
+        wave.inputs["Detail Scale"].default_value = 1.6
+        links.new(coord.outputs["Object"], wave.inputs["Vector"])
+        stripe = _ramp(nodes, links, wave.outputs["Fac"], spec.get("cut", 0.7), spec.get("cut", 0.7) + 0.06, 0.0, 1.0)
+        if "stripe_mask" in spec:
+            stripe = _math(nodes, links, "MULTIPLY", stripe, spec["stripe_mask"](nodes, links, coord))
+        col = _mix(nodes, links, stripe, col, _rgb(nodes, spec["dark"]))
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = spec.get("noise_scale", 70.0)
+    noise.inputs["Detail"].default_value = 4.0
+    links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    grey = _ramp(nodes, links, noise.outputs["Fac"], 0.3, 0.7, 0.86, 1.04)
+    return _mix(nodes, links, 1.0, col, grey, "MULTIPLY")
+
+
+def bake_painted(obj, spec, size=256, painter=None):
+    """UV-unwraps obj, bakes the procedural paint to an image and leaves a material that uses the
+    image as its base colour (so glTF exports a real texture)."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.025)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    m = bpy.data.materials.new("paint_" + obj.name)
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs[0], out.inputs[0])
+    links.new((painter or paint_fur)(nodes, links, spec), bsdf.inputs["Base Color"])
+    img = bpy.data.images.new("tex_" + obj.name, size, size)
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nodes.active = tex
+    obj.data.materials.clear()
+    obj.data.materials.append(m)
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=8)
+    for n in list(nodes):
+        if n not in (out, bsdf, tex):
+            nodes.remove(n)
+    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    img.pack()
+    if os.environ.get("BOUNDS"):
+        ws = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        print("BOUNDS", obj.name, [(round(min(getattr(w, a) for w in ws), 3), round(max(getattr(w, a) for w in ws), 3)) for a in "xyz"])
+    return obj
+
+
 def export(name):
     bake_shading()
     os.makedirs(OUT, exist_ok=True)
@@ -227,85 +354,87 @@ def export(name):
 def build_tygrytsa():
     """Tygrytsa: an original, round, cheerful tigress in a vyshyvanka. About 1.25 m tall.
 
-    Toddler-friendly proportions: a big round head with large shiny eyes, fluffy white cheeks,
-    stripes on her head, back, arms and legs, a ringed tail, and an embroidered shirt with a
-    red-and-black diamond band at the hem, the collar and the cuffs. Joints: LegL/LegR (hips),
-    ArmL/ArmR (shoulders), Head (neck), Tail (tail base).
+    Soft, sculpted (metaball) head, body, limbs and tail with hand-painted fur: orange with
+    wavy dark stripes and cream cheeks/belly baked to image textures. Big shiny eyes, round ears,
+    whiskers, an embroidered shirt (red-and-black diamonds at hem, collar and cuffs).
+    Joints: LegL/LegR (hips), ArmL/ArmR (shoulders), Head (neck), Tail (tail base).
     """
     reset()
-    o, c, d = mat("fur", ORANGE), mat("cream", CREAM), mat("stripe", DARK)
+    c, d = mat("cream", CREAM), mat("stripe", DARK)
     s, e = mat("shirt", SHIRT), mat("embroidery", EMBROIDERY)
     ed, pink = mat("embroidery_dark", EMBROIDERY_DARK), mat("nose", PINK)
     white = mat("eye_white", (1.0, 1.0, 1.0, 1))
+    fur_mat = mat("fur", ORANGE)
+    stripes = dict(base=ORANGE, dark=(0.17, 0.10, 0.08, 1), cream=CREAM, noise_scale=90.0)
     root = empty("Tygrytsa", (0, 0, 0))
-    # Legs (hip joints): short and sturdy, a stripe each, round cream paws.
+    # Legs: plump and soft, ringed with stripes, round cream paws with toe bumps.
     for side, x in (("L", -0.12), ("R", 0.12)):
-        leg = limb("Leg" + side, (x, 0, 0.3), 0.2, 0.09, o, root, c)
-        box("LegStripe" + side, (x, 0.0, 0.2), (0.19, 0.19, 0.035), d, leg, 0.01)
-        sphere("Paw" + side, (x, 0.05, 0.06), (0.11, 0.14, 0.07), c, leg, 12)
+        leg = empty("Leg" + side, (x, 0, 0.3), root)
+        part = blob("LegFur" + side, [((x, 0, 0.2), 0.17, (1, 1, 1.3)), ((x, 0.01, 0.1), 0.15, (1, 1, 1.1))], fur_mat, leg, res=0.02, decimate=0.5)
+        bake_painted(part, dict(stripes, dir="Z", scale=7.0, cut=0.55, distortion=2.0), 256)
+        set_parent(part, leg)
+        blob("Paw" + side, [((x, 0.045, 0.06), 0.17, (1.0, 1.3, 0.62))], c, leg, res=0.02, decimate=0.5)
+        for k in range(3):
+            sphere("Toe%s%d" % (side, k), (x + (k - 1) * 0.05, 0.165, 0.05), (0.028, 0.03, 0.028), c, leg, 8)
     body = empty("Body", (0, 0, 0.3), root)
-    # A round tummy under the shirt.
-    sphere("Belly", (0, 0, 0.42), (0.27, 0.25, 0.22), o, body)
-    sphere("Shirt", (0, 0, 0.55), (0.28, 0.26, 0.24), s, body)
-    # Embroidered band at the hem: alternating red and black diamonds all the way round.
+    belly = blob("Belly", [((0, 0, 0.4), 0.3, (1.0, 0.95, 0.8)), ((0, 0.01, 0.36), 0.28, (1, 1, 0.8))], fur_mat, body, res=0.02, decimate=0.5)
+    bake_painted(belly, dict(stripes, dir="Z", scale=5.0, cut=0.55, distortion=2.0,
+                             cream_mask=lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Y"), 0.22, 0.28, 0.0, 1.0)), 256)
+    set_parent(belly, body)
+    blob("Shirt", [((0, 0, 0.5), 0.38, (1.0, 0.97, 0.8)), ((0, 0, 0.64), 0.3, (0.95, 0.9, 0.7))], s, body, res=0.02, decimate=0.5)
     for i in range(14):
         a = math.tau * i / 14
-        box("Hem%d" % i, (math.sin(a) * 0.27, math.cos(a) * 0.25, 0.42), (0.05, 0.02, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), -a))
+        box("Hem%d" % i, (math.sin(a) * 0.205, math.cos(a) * 0.195, 0.38), (0.05, 0.02, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), -a))
     bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.76), major_radius=0.14, minor_radius=0.03)
     finish(bpy.context.active_object, "Collar", e, body)
     for i, z in enumerate((0.71, 0.64, 0.57, 0.5)):
-        box("Diamond%d" % i, (0, 0.255, z), (0.05, 0.025, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), 0))
-    for i, z in enumerate((0.5, 0.62)):
-        box("BackStripe%d" % i, (0, -0.25, z), (0.16, 0.03, 0.035), d, body, 0.01)
-    # Arms (shoulder joints): shirt sleeves with embroidered cuffs, striped fur hands.
+        box("Diamond%d" % i, (0, 0.195 - 0.01 * i, z), (0.05, 0.025, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), 0))
+    # Arms: soft sleeves with embroidered cuffs and furry paws with finger bumps.
     for side, x in (("L", -0.27), ("R", 0.27)):
-        arm = limb("Arm" + side, (x, 0, 0.72), 0.27, 0.07, s, root, o)
-        bpy.ops.mesh.primitive_torus_add(location=(x, 0, 0.53), major_radius=0.072, minor_radius=0.022)
+        arm = empty("Arm" + side, (x, 0, 0.72), root)
+        blob("Sleeve" + side, [((x, 0, 0.66), 0.15), ((x * 1.03, 0, 0.58), 0.15, (1, 1, 1.2))], s, arm, res=0.02, decimate=0.5)
+        bpy.ops.mesh.primitive_torus_add(location=(x * 1.03, 0, 0.53), major_radius=0.072, minor_radius=0.022)
         finish(bpy.context.active_object, "Cuff" + side, e, arm)
-        box("HandStripe" + side, (x, 0.0, 0.47), (0.13, 0.13, 0.025), d, arm, 0.01)
-    # Head: big and round (toddler proportions).
+        hand = blob("HandFur" + side, [((x * 1.03, 0.0, 0.46), 0.13, (1, 1, 1.0)), ((x * 1.03 - 0.03 * (1 if x > 0 else -1), 0.05, 0.44), 0.06)], fur_mat, arm, res=0.02, decimate=0.5)
+        bake_painted(hand, dict(stripes, dir="Z", scale=9.0, cut=0.55, distortion=2.0), 128)
+        set_parent(hand, arm)
+    # Head: big, round and soft: skull blended with fluffy cheeks.
     head = empty("Head", (0, 0, 0.82), root)
-    sphere("Skull", (0, 0, 1.0), (0.34, 0.31, 0.3), o, head, 28)
-    for x in (-1, 1):
-        sphere("Cheek%+d" % x, (x * 0.16, 0.2, 0.9), (0.13, 0.1, 0.1), c, head, 16)
-        sphere("CheekTuft%+d" % x, (x * 0.31, 0.05, 0.9), (0.07, 0.06, 0.05), c, head, 10)
-    sphere("Muzzle", (0, 0.25, 0.92), (0.12, 0.08, 0.08), c, head, 16)
-    sphere("Nose", (0, 0.32, 0.96), (0.05, 0.03, 0.035), pink, head, 12)
-    sphere("Mouth", (0, 0.31, 0.87), (0.03, 0.01, 0.012), d, head, 8)
-    # Big eyes: white, a dark iris, two shines.
+    skull = blob("Skull", [((0, 0, 1.0), 0.52, (1.0, 0.95, 0.9)), ((-0.15, 0.08, 0.9), 0.25), ((0.15, 0.08, 0.9), 0.25),
+                           ((-0.25, 0.0, 0.9), 0.15), ((0.25, 0.0, 0.9), 0.15)], fur_mat, head, res=0.015, decimate=0.5)
+    forehead = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 1.1, 1.2, 0.0, 1.0)
+    sides = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "X", True), 0.24, 0.3, 0.0, 1.0)
+    cheeks = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.08, 0.16, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.0, 0.93, 0.0, 1.0))
+    bake_painted(skull, dict(stripes, dir="X", scale=5.0, cut=0.55, distortion=2.0,
+                             stripe_mask=lambda n, l, co: _math(n, l, "MAXIMUM", forehead(n, l, co), sides(n, l, co)),
+                             cream_mask=cheeks), 512)
+    set_parent(skull, head)
+    blob("Muzzle", [((0, 0.27, 0.92), 0.17, (1.0, 0.8, 0.7))], c, head, res=0.015, decimate=0.5)
+    sphere("Nose", (0, 0.35, 0.96), (0.05, 0.03, 0.035), pink, head, 12)
+    sphere("Mouth", (0, 0.34, 0.87), (0.03, 0.01, 0.012), d, head, 8)
     for x in (-0.12, 0.12):
-        sphere("EyeWhite%+.0f" % (x * 100), (x, 0.25, 1.05), (0.075, 0.04, 0.085), white, head, 16)
-        sphere("Eye%+.0f" % (x * 100), (x, 0.285, 1.04), (0.055, 0.02, 0.065), d, head, 14)
-        sphere("Shine%+.0f" % (x * 100), (x + 0.02, 0.305, 1.07), (0.018,) * 3, white, head, 8)
-        sphere("Shine2%+.0f" % (x * 100), (x - 0.015, 0.303, 1.02), (0.009,) * 3, white, head, 6)
-        box("Brow%+.0f" % (x * 100), (x, 0.27, 1.16), (0.07, 0.02, 0.018), d, head, 0.005, (0, math.radians(-12 if x < 0 else 12), 0))
-    # Round ears with pink inside.
+        sphere("EyeWhite%+.0f" % (x * 100), (x, 0.28, 1.05), (0.075, 0.04, 0.085), white, head, 16)
+        sphere("Eye%+.0f" % (x * 100), (x, 0.318, 1.04), (0.055, 0.02, 0.065), d, head, 14)
+        sphere("Shine%+.0f" % (x * 100), (x + 0.02, 0.338, 1.07), (0.018,) * 3, white, head, 8)
+        sphere("Shine2%+.0f" % (x * 100), (x - 0.015, 0.336, 1.02), (0.009,) * 3, white, head, 6)
+        box("Brow%+.0f" % (x * 100), (x, 0.29, 1.16), (0.07, 0.02, 0.018), d, head, 0.005, (0, math.radians(-12 if x < 0 else 12), 0))
     for x in (-0.22, 0.22):
-        ear = sphere("Ear%+.0f" % (x * 100), (x, 0.0, 1.27), (0.1, 0.06, 0.1), o, head, 16)
-        sphere("EarIn%+.0f" % (x * 100), (x, 0.035, 1.27), (0.06, 0.02, 0.06), pink, ear, 10)
-    # Forehead stripes and side stripes.
-    for i, x in enumerate((-0.08, 0.0, 0.08)):
-        box("HeadStripe%d" % i, (x, 0.2, 1.24), (0.028, 0.08, 0.1 if i == 1 else 0.07), d, head, 0.008, (math.radians(-35), 0, 0))
-    for x in (-1, 1):
-        for k in range(2):
-            box("SideStripe%+d%d" % (x, k), (x * 0.32, 0.0, 1.0 + k * 0.08), (0.03, 0.12, 0.03), d, head, 0.008, (0, 0, math.radians(20 * x)))
-    # Whiskers, a tuft of fur on the crown and extra stripes down the back of the head.
+        ear = blob("Ear%+.0f" % (x * 100), [((x, 0.0, 1.27), 0.22, (1.0, 0.6, 1.0))], fur_mat, head, res=0.015, decimate=0.5)
+        bake_painted(ear, dict(stripes, noise_scale=90.0), 64)
+        set_parent(ear, head)
+        sphere("EarIn%+.0f" % (x * 100), (x, 0.035, 1.27), (0.06, 0.02, 0.06), pink, head, 10)
+    for i, x in enumerate((-0.04, 0.0, 0.04)):
+        cone("Tuft%d" % i, (x, 0.04, 1.31), 0.035, 0.0, 0.1, fur_mat, head, rot=(math.radians(-10), math.radians(15 * (i - 1)), 0), verts=8)
     for x in (-1, 1):
         for k, dz in enumerate((-0.03, 0.0, 0.03)):
-            cylinder("Whisker%+d%d" % (x, k), (x * 0.2, 0.29, 0.93 + dz * 2.0), 0.004, 0.22, c, head,
-                     (math.radians(90 + 12 * (k - 1)), 0, math.radians(90 + 14 * (k - 1)) * x * -1 + math.radians(90) * x * 0), 6)
-    for i, x in enumerate((-0.04, 0.0, 0.04)):
-        cone("Tuft%d" % i, (x, 0.04, 1.31), 0.035, 0.0, 0.1, o, head, rot=(math.radians(-10), math.radians(15 * (i - 1)), 0), verts=8)
-    for side, x in (("L", -0.12), ("R", 0.12)):
-        for k in range(3):
-            sphere("Toe%s%d" % (side, k), (x + (k - 1) * 0.05, 0.16, 0.05), (0.028, 0.03, 0.028), c, root, 8)
-    # Tail: a curve of four pieces from the tail base, dark rings, dark tip.
+            cylinder("Whisker%+d%d" % (x, k), (x * 0.2, 0.32, 0.93 + dz * 2.0), 0.004, 0.22, c, head,
+                     (math.radians(90 + 12 * (k - 1)), 0, 0), 6)
+    # Tail: a thick, curling, ringed tail from the tail base with a dark tip.
     tail = empty("Tail", (0, -0.24, 0.4), root)
-    for i in range(4):
-        z = 0.4 + 0.08 * i
-        y = -0.28 - 0.09 * i
-        cylinder("Tail%d" % i, (0, y, z), 0.045, 0.14, o if i % 2 == 0 else d, tail, (math.radians(-60 + 18 * i), 0, 0), 12)
-    sphere("TailTip", (0, -0.62, 0.72), (0.055,) * 3, d, tail, 10)
+    tail_fur = blob("TailFur", [((0, -0.3, 0.42), 0.17), ((0, -0.4, 0.5), 0.16), ((0, -0.47, 0.62), 0.15), ((0, -0.5, 0.75), 0.14), ((0, -0.46, 0.86), 0.12)], fur_mat, tail, res=0.02, decimate=0.5)
+    bake_painted(tail_fur, dict(stripes, dir="Y", scale=5.0, cut=0.5, distortion=0.5), 128)
+    set_parent(tail_fur, tail)
+    blob("TailTip", [((0, -0.45, 0.93), 0.12)], d, tail, res=0.02, decimate=0.5)
     export("tygrytsa")
 
 
@@ -1144,6 +1273,9 @@ def blob(name, elements, material, parent=None, res=0.025, decimate=0.35, thresh
     o.name = name
     o.data.materials.append(material)
     bpy.ops.object.shade_smooth()
+    if os.environ.get("BOUNDS") and name in os.environ["BOUNDS"].split(","):
+        ws = [o.matrix_world @ v.co for v in o.data.vertices]
+        print("BOUNDS", name, [(round(min(getattr(w, a) for w in ws), 3), round(max(getattr(w, a) for w in ws), 3)) for a in "xyz"])
     if parent is not None:
         set_parent(o, parent)
     return o

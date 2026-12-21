@@ -22,3 +22,17 @@ static func make(
 	mat.set_shader_parameter(&"detail", detail)
 	_cache[key] = mat
 	return mat
+
+
+## The painted look with a hand-painted image instead of a flat colour (the characters' fur and skin).
+static func make_textured(texture: Texture2D, sway: float = 0.0) -> ShaderMaterial:
+	var key: String = "tex|%s|%s" % [texture.get_instance_id(), sway]
+	if _cache.has(key):
+		return _cache[key]
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"albedo_tex", texture)
+	mat.set_shader_parameter(&"tex_mix", 1.0)
+	mat.set_shader_parameter(&"sway", sway)
+	_cache[key] = mat
+	return mat

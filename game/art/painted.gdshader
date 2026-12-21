@@ -12,6 +12,9 @@ uniform vec4 shade_color : source_color = vec4(0.486, 0.525, 0.722, 1.0);
 uniform float gradient = 0.22;
 uniform float gradient_scale = 0.35;
 // colour wash in world space for large surfaces such as the ground (0 = off)
+// optional hand-painted image (UV-mapped, baked in Blender); replaces the flat base colour
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform float tex_mix = 0.0;
 uniform float variation = 0.0;
 // meadow detail for the ground: deep-green and sun-bleached patches, fine mottling, tiny wild flowers
 uniform float detail = 0.0;
@@ -49,7 +52,8 @@ void fragment() {
 	float g = clamp(v_height * gradient_scale + 0.5, 0.0, 1.0);
 	// COLOR is the model's baked vertex shading (ambient occlusion-like darkening low down, a
 	// little hand-painted noise); white for models without it.
-	vec3 col = base_color.rgb * COLOR.rgb * mix(1.0 - gradient, 1.0 + gradient * 0.4, g);
+	vec3 base = tex_mix > 0.5 ? texture(albedo_tex, UV).rgb : base_color.rgb;
+	vec3 col = base * COLOR.rgb * mix(1.0 - gradient, 1.0 + gradient * 0.4, g);
 	if (variation > 0.0) {
 		float n = noise(v_world.xz * 0.08) * 0.7 + noise(v_world.xz * 0.31) * 0.3;
 		col *= 1.0 + (n - 0.5) * variation;
