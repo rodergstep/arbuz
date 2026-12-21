@@ -15,7 +15,7 @@ areas: []                 # filled in §4 — subset of: core-system | scene | u
 
 <!-- 1 paragraph of intent (from spec §2) + the top-3 quality goals + stakeholders.
      Quality goals for this game are usually among: the child can do it alone; never loses progress;
-     ≥30 fps on the Intel MacBook; works fully offline; safe (no links, purchases, network); content is data, not code. -->
+     ≥60 fps on the M4 MacBook; works fully offline; safe (no links, purchases, network); content is data, not code. -->
 
 **Intent.** <What we are building and what it lets the child (or parent) do.>
 
@@ -23,7 +23,7 @@ areas: []                 # filled in §4 — subset of: core-system | scene | u
 
 1. <e.g. "He can finish the activity alone, with hints, no reading">
 2. <e.g. "No learning history is ever lost across updates">
-3. <e.g. "≥30 fps on the Intel MacBook during the activity">
+3. <e.g. "≥60 fps on the M4 MacBook during the activity">
 
 **Stakeholders.** Child (player, 3+) · Parent (co-player, settings, tester) · Developer (Claude + the parent)
 
@@ -35,7 +35,7 @@ areas: []                 # filled in §4 — subset of: core-system | scene | u
 
 - **Engine:** Godot 4.7.x standard, GDScript (typed), Compatibility renderer
 - **Addons:** <GUT, Dialogic 2, Phantom Camera, Beehave — the ones this feature uses>
-- **Targets:** macOS (M4 dev, Intel MacBook 8 GB integrated GPU = performance floor), Windows later
+- **Targets:** macOS (Apple Silicon = performance target), Windows later
 - **Inputs:** mouse/trackpad, touch, gamepad (Machenike G5 Pro: USB, 2.4G, Bluetooth)
 - **Conventions:** `docs/architecture-map.md` §Conventions
 - **Safety:** offline only; no external links, ads, purchases, analytics; parent-only areas behind the parent gate
@@ -153,7 +153,7 @@ ADR files: `docs/features/<slug>/adr/NNNN-<title>.md` (promoted to `docs/adr/` b
 
 | Goal | When | Then | How verified |
 |---|---|---|---|
-| <e.g. performance> | <the bakery activity runs with 3 cards animating> | <≥30 fps> | <perf check on the Intel MacBook at the gate> |
+| <e.g. performance> | <the bakery activity runs with 3 cards animating> | <≥30 fps> | <perf check on the M4 MacBook at the gate> |
 
 ## 11. Risks and technical debt
 

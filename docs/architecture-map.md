@@ -48,7 +48,7 @@ flowchart TB
 | Piece | Version | Where | Notes |
 |---|---|---|---|
 | Godot | 4.7.2.stable (standard, not .NET) | `/Applications/Godot.app` · `project.godot` | stay on 4.7.x; upgrade only between phases (development plan, risks) |
-| Renderer | Compatibility (OpenGL 3.3) | `project.godot` | the Intel MacBook iGPU is the floor (ADR-0001) |
+| Renderer | Forward+ (Metal / Vulkan), from the `graphics-upgrade` branch | `project.godot` | Apple Silicon and Windows only (ADR-0005) |
 | GUT | 9.7.1 | `addons/gut/` | the 9.7 line is the one built for Godot 4.7's stricter return types |
 | Dialogic | 2.0-alpha-20 | `addons/dialogic/` | dialogue timelines; alpha, pinned; don't upgrade mid-phase (its saves break across alphas) |
 | Phantom Camera | 0.12 | `addons/phantom_camera/` | follow camera, walk ↔ drive blend |
@@ -224,12 +224,12 @@ Not built yet. `/design-system` writes `docs/design-system.md`; the code lands i
 
 ## Performance budget
 
-- Floor machine: Intel MacBook, 8 GB, integrated GPU, Compatibility renderer → ≥30 fps, load ≤10 s.
-- Art (Miyazaki-inspired, original): toon shading with coloured shadows and rim light, hand-painted gradient textures shared across models, painted sky with drifting cloud layers, wind sway as a vertex shader on instanced grass at low density. All shader-based; no SSAO, SSR, glow-heavy or other post-processing chains; few real-time shadows (one directional light, short distance).
+- Target machine: M4 MacBook, Forward+ → ≥60 fps (16.6 ms), load ≤10 s.
+- Art: realistic world, friendly characters; see `docs/design-system.md` §Art direction and the `game-look` skill. The painted-look notes below describe the older code that is being replaced.
 - Implemented look (Phase 3 start): one shared toon shader `game/art/painted.gdshader` via `PaintedMaterials.make(color, sway, variation)` (materials cached per colour); painted sky `game/art/painted_sky.gdshader` with radiance computed rarely (`Sky.PROCESS_MODE_QUALITY`, 32 px) because ambient light comes from a colour; grass is one `MultiMeshInstance3D` (`WindGrass`, ~2,500 tufts × 18 vertices, no shadows); trees and flowers sway with the same shader. Markers, glows and cards keep `StandardMaterial3D` (`Blocks.flat_mesh`).
 - Models: `tools/blender/build_models.py` builds Tygrytsa and the three toy cars from primitives in Blender (original designs; moving parts are joint-origin nodes: `ArmL/ArmR/LegL/LegR/Tail/Head`) and exports `assets/models/*.glb` (Git LFS). `ModelPainter.load_model(name)` swaps every material for the painted shader keeping its colour (Blender colours are entered as sRGB and converted to linear for glTF). The companion animates its joints procedurally (walk, tail, pointing during hints). Preview: `tools/model_preview.gd`.
 - Towns: `GreyboxVillage` is the shared town scene (hero, car, Tygrytsa, learning moments, doors, finds, quests); a town sets its layout in `_configure()` and overrides `_build_*` (`EnglandTown` in `game/world/england/`). `game/boot.tscn` (main scene) opens the village until the prologue is done, then England; the prologue's ferry switches scenes.
-- `PerfMonitor` logs `perf {fps_avg, fps_min}` to the playtest log every 30 s; F3 shows an fps counter. Gate check: run on the Intel MacBook and read the log.
+- `PerfMonitor` logs `perf {fps_avg, fps_min}` to the playtest log every 30 s; F3 shows an fps counter. Gate check: run on the M4 MacBook and read the log.
 - Concrete numbers (draw calls, texture memory, triangle counts) are set at Gate 3 on the prologue village and recorded here.
 
 ## Constraints & known debt
@@ -238,7 +238,7 @@ Not built yet. `/design-system` writes `docs/design-system.md`; the code lands i
 - Dialogic 2 is still alpha; alpha 20 broke subsystem save state versus 19. Pin it and keep Dialogic state out of our save format (our save stores only our own data).
 - GUT 9.7: doubles return typed defaults, not `null` (Godot 4.7 return-type checks).
 - macOS gamepad over Bluetooth may differ from USB and the 2.4G dongle; Gate 0 tests all three with the Machenike G5 Pro, USB is the guaranteed fallback.
-- macOS export is unsigned and not notarized (local play only); first launch on the Intel MacBook needs right-click → Open.
+- macOS export is unsigned and not notarized (local play only); first launch needs right-click → Open.
 - Phase 0: the main scene is the gamepad check (`game/dev/gamepad_check/`), so Gate 0 builds show it; it moves to the title screen when one exists, and `game/dev/` is then excluded from release exports.
 - Exports exclude `tests/`, `tools/`, `audio_gen/`, `docs/`, `addons/gut/` and `addons/phantom_camera/examples/` (the examples produce export errors and are dead weight).
 - Format with `gdformat -l 110` so it agrees with `gdlintrc`'s `max-line-length: 110`.

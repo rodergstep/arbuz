@@ -29,7 +29,7 @@ cheaper than checking by hand, but tests are not part of the gate. No per-folder
 
 ## Owner
 
-The parent (who also runs the build on the Intel MacBook for Gate 0); Claude materializes.
+The parent (who also runs the build on the M4 MacBook for Gate 0); Claude materializes.
 
 ## Inputs
 
@@ -89,7 +89,7 @@ The parent (who also runs the build on the Intel MacBook for Gate 0); Claude mat
 - Every S-task from `docs/features/_scaffold/tasks.json` is materialized (or explicitly dropped
   with a reason), to the conventions the map fixes.
 - The skeleton smoke test is **green**: headless import with no script errors, a macOS export builds.
-- Gate 0 is the human's: the build opens on the Intel MacBook and the gamepad check scene registers every button.
+- Gate 0 is the human's: the build opens on the M4 MacBook and the gamepad check scene registers every button.
 - The map's machine keys reflect the commands that actually work; the skeleton is committed.
 
 ## Anti-patterns

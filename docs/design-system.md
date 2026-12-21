@@ -22,20 +22,23 @@ status: draft              # draft | confirmed-at-gate-1 | …
 
 ## Art direction (summary)
 
-Original, soft, hand-painted look inspired by Miyazaki films: painted skies, warm light, wind in the
-grass, cozy houses. Toon shading with coloured shadows, hand-painted gradient textures, warm
-grading per time of day. Budget: ≥30 fps on the Intel MacBook. Judged at Gate 3.
-
-How the look is made cheaply (Compatibility renderer, see `docs/architecture-map.md` §Performance budget):
+Grounded storybook: a **realistic world** with friendly characters. Physically based materials
+(scanned CC0 bark, soil, plaster, thatch, stone, cloth), natural light, dense vegetation, depth to
+the horizon; characters with animated-film proportions and believable fur, skin and cloth. Warm,
+calm, bright, original. The rules, order of work and quality gate live in the `game-look` skill
+(`.claude/skills/game-look/SKILL.md`); assets in `game-assets`; screens in `game-ui`. Replaces the
+flat toon look (2026-12-21, the parent: "much richer, realistic").
 
 | Element | Technique | Cost rule |
 |---|---|---|
-| Characters and props | one shared toon `ShaderMaterial`: 2–3 light bands, shadow tinted cool blue-violet (`shade.cool`), soft rim light | one material family; per-object colour comes from a gradient texture, not a new shader |
-| Textures | hand-painted gradient atlases (256–512 px), shared across models | no unique 2K textures on props |
-| Sky | painted panorama + 2–3 scrolling cloud layers in a sky shader | no volumetrics |
-| Grass and flowers | `MultiMeshInstance3D` with a vertex-shader wind sway | low density, fades out with distance |
-| Light | one directional light, short shadow distance; warm grading via `Environment` adjustments per time-of-day preset | no SSAO/SSR/SDFGI; glow off or minimal |
-| UI | flat painted shapes, soft drop shadow baked into the texture | no blur shaders |
+| Materials | `ORMMaterial3D` / `StandardMaterial3D` with normal and ORM maps; imported materials are kept | 2K shared tiling sets, 1K for props |
+| Ground | blended tiling sets by mask, blended road edges | one terrain shader |
+| Vegetation | leaf-card trees, grass clumps, wind from world position | MultiMesh chunks, LOD, no grass shadows |
+| Sky and light | HDRI or sky shader for background, ambient and reflections; one sun; SDFGI, SSAO, light fog | 16.6 ms frame on the M4 |
+| Camera | low follow camera with the horizon in view | hero and goal never hidden |
+| UI | crafted materials (paper, wood, cloth) through one Theme | blur once, not per control |
+
+The painted toon shader (`game/art/painted.gdshader`) stays only for things not yet converted.
 
 Time-of-day presets (*start*): golden morning `#F6D7A7` key / `#8FA3C9` shade; bright midday `#FFF3D6` / `#9DB4D6`; amber evening `#F2A65A` / `#7E7BB0`; soft blue night `#AFC3E8` / `#4B5A8C`.
 

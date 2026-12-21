@@ -22,7 +22,7 @@ Each gets the raw idea, the accepted decisions and the open unknowns, never a pe
 - **strategist** → three genuinely different approaches (not one idea and two strawmen), each with
   what the child experiences, the cost in sessions, and the risk.
 - **analyst** → the approaches through three lenses: engineer (build and content cost, frame
-  budget on the Intel MacBook, save impact), parent (learning value, plan fit, co-play), child
+  budget on the M4 MacBook, save impact), parent (learning value, plan fit, co-play), child
   (fun on the fifth play, frustration, motor demands). A 3×3 matrix.
 - **devils-advocate** → at most five cited failure modes; in toddler mode: dead ends, reading,
   punishment, overstimulation, too-long rounds, unsafe reach.

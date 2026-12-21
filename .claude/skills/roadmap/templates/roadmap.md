@@ -105,7 +105,7 @@ flowchart LR
 
 <!-- instruction: the steps in a dependency-respecting order, grouped under the phases of
 docs/development-plan.md. Each phase ends with an exit GATE: something checkable that must be
-true before the next phase starts (tests, fps on the Intel MacBook, a playtest outcome with the
+true before the next phase starts (tests, fps on the M4 MacBook, a playtest outcome with the
 child). Work is solo and sequential: no parallel lanes. A `fog` step enters no phase until its
 recon pass gives it a size. -->
 
@@ -114,7 +114,7 @@ recon pass gives it a size. -->
 1. <step name> (#<id>)
 2. <step name> (#<id>)
 
-**Exit gate:** <e.g. "GUT green, 30 fps on the Intel MacBook, the child finishes the chapter twice without help">
+**Exit gate:** <e.g. "GUT green, 60 fps on the M4 MacBook, the child finishes the chapter twice without help">
 
 ## Shipped
 
