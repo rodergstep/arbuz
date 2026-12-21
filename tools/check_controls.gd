@@ -17,6 +17,8 @@ var _fails: int = 0
 
 
 func _initialize() -> void:
+	# The window must not take the keyboard from whoever is using the Mac.
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--case="):
 			_case = arg.substr(7)

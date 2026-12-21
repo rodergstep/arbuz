@@ -322,9 +322,9 @@ def hata_roof(root):
                    [(u0, slope * j / rows), (u1, slope * j / rows), (u1, slope * (j + 1) / rows), (u0, slope * (j + 1) / rows)], "thatch")
     # The thick cut edge under the eaves and the shaded underside.
     ragged = [0.02 * fbm((outer[i % count][3] * 9, 0.0, 3.0)) for i in range(count + 1)]
-    edge_top = [b.vert(b.verts[grid[0][i]], (0.72, 0.66, 0.56)) for i in range(count + 1)]
-    edge_low = [b.vert((x - n[0] * (0.13 + ragged[i]), y - n[1] * (0.13 + ragged[i]), eave + ragged[i]), (0.50, 0.44, 0.35)) for i, (x, y, n, _) in enumerate(outer)]
-    under = [b.vert((x - n[0] * 0.75, y - n[1] * 0.75, eave + 0.34), (0.25, 0.21, 0.17)) for x, y, n, _ in outer]
+    edge_top = [b.vert(b.verts[grid[0][i]], (0.74, 0.72, 0.69)) for i in range(count + 1)]
+    edge_low = [b.vert((x - n[0] * (0.13 + ragged[i]), y - n[1] * (0.13 + ragged[i]), eave + ragged[i]), (0.52, 0.50, 0.47)) for i, (x, y, n, _) in enumerate(outer)]
+    under = [b.vert((x - n[0] * 0.75, y - n[1] * 0.75, eave + 0.34), (0.26, 0.25, 0.23)) for x, y, n, _ in outer]
     for i in range(count):
         u0, u1 = outer[i][3], outer[i + 1][3]
         b.face((edge_low[i], edge_low[i + 1], edge_top[i + 1], edge_top[i]), [(u0, 0), (u1, 0), (u1, 0.3), (u0, 0.3)], "thatch")
@@ -346,7 +346,7 @@ def hata_roof(root):
     r = Builder("Ridge")
     top = eave + 0.26 + rise
     path = [(-1.22 + 2.44 * i / 12, 0.0, top - 0.06 + 0.035 * math.sin(i * 1.3) - (0.12 if i in (0, 12) else 0)) for i in range(13)]
-    r.tube(path, [0.10] + [0.215 + 0.018 * math.sin(i * 2.1) for i in range(1, 12)] + [0.10], "thatch", 14, (0.92, 0.9, 0.86), "thatch", 1.3, 0.12)
+    r.tube(path, [0.03] + [0.215 + 0.018 * math.sin(i * 2.1) for i in range(1, 12)] + [0.03], "thatch", 14, (0.86, 0.85, 0.83), None, 1.3, 0.12)
     for i in range(6):
         x = -0.95 + 0.38 * i
         for s in (-1, 1):
@@ -581,6 +581,43 @@ def build_wattle():
     jug.build(root, recalc=True)
 
 
+def haystack():
+    """A copna: hay heaped round a pole, slumped and shaggy, wider than it is tall."""
+    b = Builder("Haystack")
+    rows, around = 22, 64
+    profile = [(1.02, 0.0), (1.16, 0.22), (1.18, 0.55), (1.08, 0.95), (0.88, 1.35), (0.60, 1.70), (0.30, 1.95), (0.07, 2.08)]
+    grid = []
+    for j in range(rows + 1):
+        f = j / rows * (len(profile) - 1)
+        i = min(int(f), len(profile) - 2)
+        r = profile[i][0] + (profile[i + 1][0] - profile[i][0]) * (f - i)
+        z = profile[i][1] + (profile[i + 1][1] - profile[i][1]) * (f - i)
+        line = []
+        for k in range(around + 1):
+            a = math.tau * (k % around) / around
+            x, y = math.cos(a), math.sin(a)
+            shag = 0.12 * fbm((x * 1.6, y * 1.6, z * 1.4)) + 0.05 * fbm((x * 6, y * 6, z * 5))
+            tone = 0.86 + 0.25 * fbm((x * 3, y * 3, z * 4 + 2)) - 0.22 * max(0, 1 - z / 0.35)
+            reach = r + shag * min(1, r * 2)
+            line.append(b.vert((x * reach, y * reach, z + shag * 0.4 * (z > 0.1)), (tone, tone, tone * 0.96)))
+        grid.append(line)
+    for j in range(rows):
+        for k in range(around):
+            u0, u1, v0, v1 = k / around * 7, (k + 1) / around * 7, j * 0.11, (j + 1) * 0.11
+            b.face((grid[j][k], grid[j][k + 1], grid[j + 1][k + 1], grid[j + 1][k]), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "thatch")
+    for _ in range(700):
+        k, j = random.randrange(around), random.randrange(rows - 1)
+        p = Vector(b.verts[grid[j][k]])
+        out = Vector((p.x, p.y, 0.25)).normalized()
+        side = Vector((-out.y, out.x, 0)) * 0.008
+        droop = Vector((random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08), random.uniform(-0.14, 0.02)))
+        tone = random.uniform(0.8, 1.2)
+        ids = [b.vert(q, (tone,) * 3) for q in (p - side, p + side, p + out * random.uniform(0.05, 0.16) + droop)]
+        b.face(ids, [(0, 0), (0.02, 0), (0, 0.2)], "thatch", False)
+    b.tube([(0, 0, 1.8), (0.02, 0.01, 2.55)], [0.035, 0.028], "wood", 7, (0.8, 0.78, 0.74), "wood", 0.25)
+    b.build()
+
+
 def build_wattle_far():
     """The same fence for the village edge: fewer, flatter rods."""
     b = Builder("FenceFar")
@@ -718,7 +755,7 @@ def wild_flowers(name, seed, heads, low, high, draw, spread=0.24, leaves=16):
         base = Vector((math.cos(a) * r, math.sin(a) * r, -0.01))
         lean = Vector((math.cos(a), math.sin(a), 0)) * random.uniform(0.02, 0.10)
         top = base + lean + Vector((0, 0, random.uniform(low, high)))
-        stem(b, base, top, 0.0045)
+        stem(b, base, top, 0.006)
         facing = Vector((random.uniform(-0.5, 0.5), random.uniform(-0.2, 0.7), 1.0))
         draw(b, top, facing)
     b.build()
@@ -755,10 +792,11 @@ MODELS = {
     "wooden_bucket": lambda: scan("wooden_bucket_01"),
     "wicker_basket": lambda: scan("wicker_basket_01"),
     "hata": build_hata,
-    "tree_a": lambda: tree("TreeA", 5, 6.0, 1250, 0.62),
-    "tree_b": lambda: tree("TreeB", 23, 6.6, 1250, 0.62),
+    "tree_a": lambda: tree("TreeA", 5, 6.0, 1650, 0.52),
+    "tree_b": lambda: tree("TreeB", 23, 6.6, 1650, 0.52),
     "tree_far": lambda: tree("TreeFar", 5, 6.0, 130, 1.9, True),
     "poplar": poplar,
+    "haystack": haystack,
     "wattle": build_wattle,
     "wattle_far": build_wattle_far,
     "grass_near": lambda: grass_patch("GrassNear", 3, 100, 0.09, 0.25, 0.0145, 0.38, 2),

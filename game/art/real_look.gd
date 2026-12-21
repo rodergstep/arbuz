@@ -11,6 +11,9 @@ const SUN_HEIGHT: float = 36.0
 ## From the play camera (looking north) the sun is on the left, a little behind: shadows fall to the
 ## right and away, and show the shape of things.
 const SUN_YAW: float = -58.0
+## The 3D picture is drawn at most this many pixels high and upscaled: a full-screen Retina window
+## would otherwise cost several times as much for a difference nobody sees. The interface stays sharp.
+const MAX_3D_HEIGHT: float = 1080.0
 
 
 static func build(town: Node3D, look: Dictionary) -> void:
@@ -30,8 +33,8 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	env.ssao_light_affect = 0.08
 	env.sdfgi_enabled = true
 	env.sdfgi_use_occlusion = true
-	env.sdfgi_cascades = 4
-	env.sdfgi_min_cell_size = 0.2
+	env.sdfgi_cascades = 3
+	env.sdfgi_min_cell_size = 0.3
 	env.sdfgi_energy = 1.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -56,11 +59,17 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	sun.rotation_degrees = Vector3(-SUN_HEIGHT, SUN_YAW, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_max_distance = 52.0
 	sun.directional_shadow_blend_splits = true
 	sun.light_angular_distance = 0.5
 	sun.shadow_blur = 1.0
 	town.add_child(sun)
+	RenderingServer.gi_set_use_half_resolution(true)
+	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_8)
+	_fit_resolution(town.get_window())
+	var fit: Callable = _fit_resolution.bind(town.get_window())
+	if not town.get_window().size_changed.is_connected(fit):
+		town.get_window().size_changed.connect(fit)
 
 
 static func _sky(look: Dictionary) -> Sky:
@@ -79,3 +88,8 @@ static func _sky(look: Dictionary) -> Sky:
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	return sky
+
+
+static func _fit_resolution(window: Window) -> void:
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	window.scaling_3d_scale = clampf(MAX_3D_HEIGHT / maxf(window.size.y, 1.0), 0.4, 1.0)

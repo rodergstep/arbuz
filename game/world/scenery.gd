@@ -8,29 +8,43 @@ extends RefCounted
 const TREE_LEAVES: Array[Color] = [Color(0.46, 0.72, 0.38), Color(0.32, 0.60, 0.34), Color(0.22, 0.46, 0.28)]
 const OAK_LEAVES: Array[Color] = [Color(0.38, 0.62, 0.32), Color(0.24, 0.48, 0.26), Color(0.16, 0.36, 0.22)]
 
+const CHUNK: float = 16.0
+
 ## Low, thin plants: hundreds of tiny shadows cost more than all the houses and add nothing.
 const NO_SHADOW: Array[String] = ["poppies", "wheat", "flower_bed"]
 ## Models that fade out where they stand between the camera and the hero (see painted.gdshader).
 const OCCLUDERS: Array[String] = ["tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "sunflower"]
 
 
-## Many copies of a model, one MultiMesh (one draw call per colour, whatever the count).
+## Many copies of a model as MultiMeshes (a few draw calls, whatever the count), one for each square
+## of CHUNK metres, so the parts of the town he doesn't see cost nothing.
 static func scatter(
 	model_name: String, spots: Array[Transform3D], sway_colors: Array[Color] = [], sway: float = 0.06
-) -> MultiMeshInstance3D:
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = ModelPainter.merged_mesh(model_name, sway_colors, sway)
-	mm.instance_count = spots.size()
-	for i: int in spots.size():
-		mm.set_instance_transform(i, spots[i])
-	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = mm
-	if NO_SHADOW.has(model_name):
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if OCCLUDERS.has(model_name):
-		inst.set_instance_shader_parameter(&"occlude", 1.0)
-	return inst
+) -> Node3D:
+	var chunks: Dictionary[Vector2i, Array] = {}
+	for spot: Transform3D in spots:
+		var cell: Vector2i = Vector2i(floori(spot.origin.x / CHUNK), floori(spot.origin.z / CHUNK))
+		if not chunks.has(cell):
+			chunks[cell] = []
+		chunks[cell].append(spot)
+	var root: Node3D = Node3D.new()
+	var mesh: Mesh = ModelPainter.merged_mesh(model_name, sway_colors, sway)
+	for cell: Vector2i in chunks:
+		var here: Array = chunks[cell]
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = here.size()
+		for i: int in here.size():
+			mm.set_instance_transform(i, here[i])
+		var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		if NO_SHADOW.has(model_name):
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if OCCLUDERS.has(model_name):
+			inst.set_instance_shader_parameter(&"occlude", 1.0)
+		root.add_child(inst)
+	return root
 
 
 ## A transform at pos, turned yaw degrees, scaled.

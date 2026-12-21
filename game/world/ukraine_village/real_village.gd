@@ -216,11 +216,25 @@ func _spots(cell: Rect2, per_metre: float, margin: float, low: float, high: floa
 		var p: Vector2 = cell.position + Vector2(_rng.randf(), _rng.randf()) * cell.size
 		var edge: float = road_distance(p)
 		# The verge is trodden: grass gets shorter and sparser towards the road.
-		if _bare(p, margin) or _rng.randf() > 0.35 + edge * 0.9:
+		if not _on_strip(p) and (_bare(p, margin) or _rng.randf() > 0.6 + edge * 0.8):
 			continue
-		var size: float = _rng.randf_range(low, high) * lerpf(0.55, 1.0, clampf(edge / 1.6, 0.0, 1.0))
+		var size: float = _rng.randf_range(low, high) * lerpf(0.5, 1.0, clampf(edge / 1.4, 0.0, 1.0))
 		out.append(Scenery.at(Vector3(p.x, 0, p.y), _rng.randf() * 360.0, size))
 	return out
+
+
+## The turf left between the wheel ruts of a cart road (the same wave as in ground.gdshader).
+func _on_strip(p: Vector2) -> bool:
+	if 0.5 + 0.25 * (sin(p.x * 0.9) + sin(p.y * 0.9)) < 0.45 or _rng.randf() > 0.8:
+		return false
+	for path: Array in PATHS:
+		var line: Vector4 = path[0]
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(
+			p, Vector2(line.x, line.y), Vector2(line.z, line.w)
+		)
+		if float(path[1]) > 1.0 and p.distance_to(near) < 0.24:
+			return true
+	return false
 
 
 ## Uncut grass where no scythe reaches: along walls and fences, round trunks, and in loose drifts.

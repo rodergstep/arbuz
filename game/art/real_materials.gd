@@ -17,6 +17,7 @@ const REPLACES: Dictionary[String, String] = {
 	"fence": "wattle_far",
 	"pot_fence": "wattle",
 	"poppies": "poppies",
+	"haystack": "haystack",
 }
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {

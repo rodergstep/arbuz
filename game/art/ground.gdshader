@@ -95,7 +95,7 @@ void fragment() {
 	// Grass wins where the scan is light (blades) and in the strip between the wheels.
 	float blades = dot(meadow, vec3(0.8, 1.6, 0.4));
 	float grass = smoothstep(-0.35, 0.25, edge + (blades - 0.35) * 0.8);
-	float strip = road.z * smoothstep(0.42, 0.12, road.y + (patchy - 0.5) * 0.5) * smoothstep(0.30, 0.55, noise(w * 0.9 + 21.0));
+	float strip = road.z * smoothstep(0.42, 0.12, road.y + (patchy - 0.5) * 0.5) * smoothstep(0.34, 0.50, 0.5 + 0.25 * (sin(w.x * 0.9) + sin(w.y * 0.9)));
 	grass = max(grass, strip * 0.85);
 	// A damp dark seam where soil meets turf.
 	float seam = grass * (1.0 - grass) * 4.0;
