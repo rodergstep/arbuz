@@ -31,6 +31,10 @@ const FAR_CELLS: int = 92
 ## Rich grass up to here (metres from the camera), broad-bladed grass beyond.
 const GRASS_NEAR: float = 15.0
 
+static var _dice: PackedByteArray = PackedByteArray()
+
+## Says where no grass grows outside VIEW: water, houses, fields (the roads are known here).
+var taken: Callable = func(_p: Vector2) -> bool: return false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -52,6 +56,7 @@ static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> Mesh
 	for path: Array in roads:
 		ends.append(path[0])
 		widths.append(path[1])
+	mat.set_shader_parameter(&"dice", _dice_image())
 	mat.set_shader_parameter(&"path_count", roads.size())
 	ends.resize(16)
 	widths.resize(16)
@@ -202,14 +207,15 @@ func _grass() -> void:
 	var far: Mesh = RealMaterials.mesh("grass_far")
 	var tall: Mesh = RealMaterials.mesh("grass_tall")
 	var x: float = VIEW.position.x
-	while x < VIEW.end.x:
+	while x < 39.0:
 		var z: float = VIEW.position.y
-		while z < 14.0:
+		while z < 39.0:
 			var cell: Rect2 = Rect2(x, z, CHUNK, CHUNK)
 			var spots: Array[Transform3D] = _spots(cell, 5.0, 0.06, 0.85, 1.25)
 			_chunk(near, spots, 0.0, GRASS_NEAR)
-			_chunk(far, spots, GRASS_NEAR, 55.0)
-			_chunk(tall, _edge_spots(cell), 0.0, 38.0)
+			_chunk(far, spots, GRASS_NEAR, 40.0)
+			if VIEW.encloses(cell):
+				_chunk(tall, _edge_spots(cell), 0.0, 38.0)
 			z += CHUNK
 		x += CHUNK
 
@@ -220,7 +226,7 @@ func _spots(cell: Rect2, per_metre: float, margin: float, low: float, high: floa
 		var p: Vector2 = cell.position + Vector2(_rng.randf(), _rng.randf()) * cell.size
 		var edge: float = road_distance(p)
 		# Blades stand wherever the ground is painted green, shorter on the trodden verge.
-		if _in_house(p) or turf(p) < 0.42 + margin:
+		if _in_house(p) or turf(p) < 0.32 + margin or (not VIEW.has_point(p) and taken.call(p)):
 			continue
 		var size: float = _rng.randf_range(low, high) * lerpf(0.5, 1.0, clampf(edge / 1.4, 0.0, 1.0))
 		out.append(Scenery.at(Vector3(p.x, 0, p.y), _rng.randf() * 360.0, size))
@@ -256,9 +262,22 @@ static func turf(p: Vector2, roads: Array[Array] = PATHS) -> float:
 
 
 static func _hash(p: Vector2) -> float:
-	var q: Vector2 = Vector2(fposmod(p.x * 123.34, 1.0), fposmod(p.y * 456.21, 1.0))
-	q += Vector2.ONE * q.dot(q + Vector2.ONE * 45.32)
-	return fposmod(q.x * q.y, 1.0)
+	return _throws()[(int(p.y) & 255) * 256 + (int(p.x) & 255)] / 255.0
+
+
+## One table of random numbers for the ground shader and for the plants that stand on it.
+static func _throws() -> PackedByteArray:
+	if _dice.is_empty():
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 3
+		_dice.resize(256 * 256)
+		for i: int in _dice.size():
+			_dice[i] = rng.randi() & 255
+	return _dice
+
+
+static func _dice_image() -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_L8, _throws()))
 
 
 static func _noise(p: Vector2) -> float:

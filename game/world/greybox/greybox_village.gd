@@ -716,30 +716,12 @@ func _build_grass() -> void:
 	grass.color = look["grass"]
 	add_child(grass)
 	grass.scatter(Rect2(-38, -38, 76, 76), 2500, _grass_blocked)
-	add_child(RealVillage.new())
-	_build_sunflower_field()
+	var village: RealVillage = RealVillage.new()
+	village.taken = _taken
+	add_child(village)
+	add_child(Scenery.sunflowers(SUNFLOWER_FIELD, [PETAL_COLOR, Color(0.38, 0.62, 0.30)]))
 	_build_fence_ring()
 	add_child(PerfMonitor.new())
-
-
-## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them).
-func _build_sunflower_field() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 11
-	var spots: Array[Transform3D] = []
-	var step: float = 1.4
-	var x: float = SUNFLOWER_FIELD.position.x
-	while x < SUNFLOWER_FIELD.end.x:
-		var z: float = SUNFLOWER_FIELD.position.y
-		while z < SUNFLOWER_FIELD.end.y:
-			var jitter: Vector3 = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
-			var basis: Basis = Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)).scaled(
-				Vector3.ONE * rng.randf_range(0.85, 1.15)
-			)
-			spots.append(Transform3D(basis, Vector3(x, 0, z) + jitter))
-			z += step
-		x += step
-	add_child(Scenery.scatter("sunflower", spots, [PETAL_COLOR, Color(0.38, 0.62, 0.30)]))
 
 
 ## The wicker fence (tyn) all around the village edge, one MultiMesh.
@@ -779,6 +761,11 @@ func _grass_blocked(p: Vector2) -> bool:
 		return true
 	var road: bool = (absf(p.y + 22) < 3.2 or absf(p.y - 22) < 3.2) and absf(p.x) < 27.0
 	road = road or ((absf(p.x + 24) < 3.2 or absf(p.x - 24) < 3.2) and absf(p.y) < 25.0)
+	return road or _taken(p)
+
+
+## Water, fields and houses.
+func _taken(p: Vector2) -> bool:
 	var river: bool = absf(p.x - 12) < 2.6
 	if SUNFLOWER_FIELD.grow(0.5).has_point(p) or p.distance_to(Vector2(WELL_POS.x, WELL_POS.z)) < 1.4:
 		return true
@@ -786,7 +773,7 @@ func _grass_blocked(p: Vector2) -> bool:
 	for h: Vector2 in [Vector2(2, -4), Vector2(4, 8), Vector2(-30, -8), Vector2(30, 6), Vector2(-4, 30)]:
 		if absf(p.x - h.x) < 3.3 and absf(p.y - h.y) < 3.0:
 			return true
-	return road or river or door_house
+	return river or door_house
 
 
 func _build_road() -> void:

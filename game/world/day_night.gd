@@ -8,7 +8,9 @@ extends Node
 const EVENING_AT: float = 420.0
 const NIGHT_AT: float = 470.0
 ## How much the night sky lights the ground (1 = the day's share).
-const NIGHT_GLOW: float = 4.4
+const NIGHT_GLOW: float = 5.6
+## By moonlight the eye sees little colour (1 = the day's colours).
+const NIGHT_COLOUR: float = 0.8
 const MORNING_AT: float = 590.0
 
 var town: GreyboxVillage
@@ -118,6 +120,7 @@ func _read() -> Dictionary:
 		d["sun_energy"] = _sun.light_energy
 	if _env != null:
 		d["ambient"] = _env.ambient_light_color
+		d["colour"] = _env.adjustment_saturation
 	if _sky != null:
 		d["horizon"] = _sky.get_shader_parameter(&"horizon_color")
 		d["top"] = _sky.get_shader_parameter(&"top_color")
@@ -170,6 +173,7 @@ func _set_moonlight(k: float) -> void:
 		_sky.set_shader_parameter(&"night", k)
 	if _env != null:
 		_env.ambient_light_energy = lerpf(1.0, NIGHT_GLOW, k)
+		_env.adjustment_saturation = float(_day.get("colour", 1.0)) * lerpf(1.0, NIGHT_COLOUR, k)
 		_env.fog_light_energy = lerpf(0.9, 0.55, k)
 		_env.fog_sun_scatter = lerpf(0.12, 0.0, k)
 	if _sun != null:

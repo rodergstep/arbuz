@@ -21,10 +21,12 @@ uniform vec3 dust_tint : source_color = vec3(0.80, 0.84, 0.86);
 
 varying vec3 v_world;
 
+// Random numbers from a table that RealVillage reads too: worked out here, they would come out different
+// from the script's, and the blades would not stand where the ground is green.
+uniform sampler2D dice : filter_nearest, repeat_enable;
+
 float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	return texelFetch(dice, ivec2(p) & ivec2(255), 0).r;
 }
 
 float noise(vec2 p) {

@@ -149,3 +149,25 @@ static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> v
 	parent.add_child(scatter("flower_bed", loose(meadow, 40, clear_of, 46), [], 0.0))
 	parent.add_child(scatter("sunflower", loose(meadow, 70, clear_of, 47), sun_colors))
 	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
+
+
+## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them).
+static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var spots: Array[Transform3D] = []
+	var step: float = 1.4
+	var x: float = area.position.x
+	while x < area.end.x:
+		var z: float = area.position.y
+		while z < area.end.y:
+			var jitter: Vector3 = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+			var turned: Basis = Basis(Vector3.UP, rng.randf_range(-0.5, 0.5))
+			spots.append(
+				Transform3D(
+					turned.scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), Vector3(x, 0, z) + jitter
+				)
+			)
+			z += step
+		x += step
+	return scatter("sunflower", spots, colors)

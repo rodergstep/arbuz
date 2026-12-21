@@ -9,7 +9,7 @@ signal reached(body: Node3D)
 const RADIUS: float = 1.6
 const LIGHT: Texture2D = preload("res://assets/ui/goal_light.png")
 const FRAME: Texture2D = preload("res://assets/ui/goal_frame.png")
-const BASE_ENERGY: float = 0.6
+const BASE_ENERGY: float = 0.42
 ## Heroes stand on the light, they are not painted with it.
 const PEOPLE_LAYER: int = 12
 const FRAME_HEIGHT: float = 2.9
@@ -49,7 +49,7 @@ static func ground_light(image: Texture2D, size: Vector2) -> Decal:
 	decal.size = Vector3(size.x, 1.2, size.y)
 	decal.texture_albedo = image
 	decal.texture_emission = image
-	decal.albedo_mix = 0.6
+	decal.albedo_mix = 0.3
 	decal.upper_fade = 0.6
 	decal.lower_fade = 0.6
 	decal.cull_mask &= ~(1 << (PEOPLE_LAYER - 1))

@@ -14,7 +14,7 @@ def smooth(lo, hi, v):
     return t * t * (3 - 2 * t)
 
 
-def save(name, alpha, size, soft=2.0, colour=(255, 200, 84)):
+def save(name, alpha, size, soft=2.0, colour=(255, 184, 52)):
     img = np.zeros((N, N, 4), np.uint8)
     img[..., :3] = colour
     img[..., 3] = np.clip(alpha, 0, 1) * 255
@@ -24,11 +24,11 @@ def save(name, alpha, size, soft=2.0, colour=(255, 200, 84)):
 # The goal: a sun drawn in light. A ring, sixteen petals round it and a soft pool in the middle,
 # so it reads by its shape in grey too.
 petal = np.abs(np.cos(a * 8)) ** 0.8
-long = 0.70 + 0.20 * petal
-rays = smooth(0.66, 0.69, r) * (1 - smooth(long - 0.02, long + 0.02, r)) * smooth(0.45, 0.62, petal)
-ring = smooth(0.42, 0.45, r) * (1 - smooth(0.55, 0.58, r))
+long = 0.72 + 0.22 * petal
+rays = smooth(0.66, 0.69, r) * (1 - smooth(long - 0.02, long + 0.02, r)) * smooth(0.68, 0.86, petal)
+ring = smooth(0.46, 0.49, r) * (1 - smooth(0.55, 0.58, r))
 pool = 0.10 * (1 - smooth(0.0, 0.95, r))
-save("goal_light.png", np.maximum(np.maximum(rays, ring), pool), 512, 3.0)
+save("goal_light.png", np.maximum(np.maximum(rays * 0.85, ring), pool) * (0.72 + 0.28 * smooth(0.95, 0.4, r)), 512, 7.0)
 
 # The way there: three arrowheads, the furthest the clearest (up in the picture is forwards).
 trail = np.zeros((N, N))
@@ -37,7 +37,7 @@ for k, power in enumerate((0.55, 0.78, 1.0)):
     d = y - tip - np.abs(x) * 0.62
     band = smooth(-0.02, 0.02, d) * (1 - smooth(0.20, 0.24, d)) * (1 - smooth(0.50, 0.56, np.abs(x)))
     trail = np.maximum(trail, band * power)
-save("way_light.png", trail, 512, 3.0)
+save("way_light.png", trail, 512, 9.0)
 
 # The frame of the floating picture: cream linen in a wooden ring with a small point below.
 wood = Image.open("assets/materials/wood/albedo.jpg").convert("RGB").resize((N, N))
