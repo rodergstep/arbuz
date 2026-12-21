@@ -8,6 +8,8 @@ extends RefCounted
 const TREE_LEAVES: Array[Color] = [Color(0.46, 0.72, 0.38), Color(0.32, 0.60, 0.34), Color(0.22, 0.46, 0.28)]
 const OAK_LEAVES: Array[Color] = [Color(0.38, 0.62, 0.32), Color(0.24, 0.48, 0.26), Color(0.16, 0.36, 0.22)]
 
+## Low, thin plants: hundreds of tiny shadows cost more than all the houses and add nothing.
+const NO_SHADOW: Array[String] = ["poppies", "wheat", "flower_bed"]
 ## Models that fade out where they stand between the camera and the hero (see painted.gdshader).
 const OCCLUDERS: Array[String] = ["tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "sunflower"]
 
@@ -24,6 +26,8 @@ static func scatter(
 		mm.set_instance_transform(i, spots[i])
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	inst.multimesh = mm
+	if NO_SHADOW.has(model_name):
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if OCCLUDERS.has(model_name):
 		inst.set_instance_shader_parameter(&"occlude", 1.0)
 	return inst

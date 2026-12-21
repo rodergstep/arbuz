@@ -1,0 +1,173 @@
+class_name RealMaterials
+extends RefCounted
+## The realistic look's materials: scanned CC0 sets (albedo, normal, ORM) shared by every model in
+## assets/models/village. Those files carry only material names; bind() puts the real ones on.
+
+const MATERIALS_DIR: String = "res://assets/materials"
+const MODELS_DIR: String = "res://assets/models/village"
+## Older models that have a realistic version: where a realistic town asks for the left one, it gets
+## the right one (same place, same collision).
+const REPLACES: Dictionary[String, String] = {
+	"hata": "hata",
+	"tree": "tree_a",
+	"oak": "tree_b",
+	"cherry_tree": "tree_a",
+	"willow": "tree_b",
+	"poplar": "poplar",
+	"fence": "wattle_far",
+	"pot_fence": "wattle",
+	"poppies": "poppies",
+}
+## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
+const SURFACES: Dictionary[String, Array] = {
+	"whitewash": ["whitewash", Color(1.0, 0.99, 0.96), 1.6, 1.0],
+	"band": ["whitewash", Color(0.20, 0.42, 0.72), 1.6, 1.0],
+	"clay": ["whitewash", Color(0.62, 0.46, 0.32), 1.2, 1.4],
+	"terracotta": ["whitewash", Color(0.66, 0.34, 0.20), 0.8, 0.6],
+	"stone": ["whitewash", Color(0.62, 0.60, 0.56), 0.9, 1.6],
+	"thatch": ["thatch", Color(1.0, 0.98, 0.92), 1.7, 1.5],
+	"wood": ["wood", Color(1.25, 1.20, 1.10), 1.1, 1.0],
+	"wattle": ["wood", Color(1.55, 1.42, 1.16), 0.6, 0.8],
+	"log_end": ["wood", Color(1.35, 1.10, 0.78), 0.5, 0.8],
+	"painted": ["whitewash", Color(0.16, 0.40, 0.70), 0.5, 0.5],
+	"trim": ["whitewash", Color(0.97, 0.97, 0.94), 0.5, 0.4],
+	"bark": ["bark", Color(1.35, 1.30, 1.20), 1.0, 1.3],
+}
+## Plants built as geometry: [root colour, tip colour, dry share, light through, bend, roughness].
+const PLANTS: Dictionary[String, Array] = {
+	"grass": [Color(0.20, 0.29, 0.08), Color(0.52, 0.62, 0.22), 0.13, 0.55, 0.07, 0.6],
+	"stem": [Color(0.22, 0.32, 0.10), Color(0.42, 0.54, 0.20), 0.0, 0.3, 0.07, 0.6],
+	"poppy": [Color(0.74, 0.05, 0.03), Color(0.80, 0.07, 0.03), 0.0, 0.35, 0.07, 0.5],
+	"daisy": [Color(0.96, 0.95, 0.90), Color(0.97, 0.96, 0.92), 0.0, 0.5, 0.07, 0.6],
+	"cornflower": [Color(0.18, 0.28, 0.86), Color(0.22, 0.34, 0.92), 0.0, 0.6, 0.07, 0.6],
+	"pollen": [Color(0.95, 0.70, 0.10), Color(0.98, 0.76, 0.14), 0.0, 0.1, 0.07, 0.8],
+	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
+}
+
+static var _cache: Dictionary[String, Material] = {}
+static var _meshes: Dictionary[String, ArrayMesh] = {}
+
+
+static func texture(set_name: String, map: String) -> Texture2D:
+	return load("%s/%s/%s" % [MATERIALS_DIR, set_name, map])
+
+
+## The material for a surface name used in tools/blender/build_village.py.
+static func get_material(surface: String) -> Material:
+	if not _cache.has(surface):
+		_cache[surface] = _make(surface)
+	return _cache[surface]
+
+
+static func _make(surface: String) -> Material:
+	if PLANTS.has(surface):
+		return _plant(PLANTS[surface])
+	if surface == "leaves":
+		var leaves: ShaderMaterial = ShaderMaterial.new()
+		leaves.shader = preload("res://game/art/leaves.gdshader")
+		leaves.set_shader_parameter(&"albedo_tex", texture("leaves", "albedo.png"))
+		leaves.set_shader_parameter(&"normal_tex", texture("leaves", "normal.png"))
+		return leaves
+	if SURFACES.has(surface):
+		return _scanned(SURFACES[surface])
+	return _plain(surface)
+
+
+static func _scanned(row: Array) -> ORMMaterial3D:
+	var mat: ORMMaterial3D = ORMMaterial3D.new()
+	mat.albedo_texture = texture(row[0], "albedo.jpg")
+	mat.albedo_color = row[1]
+	mat.orm_texture = texture(row[0], "orm.jpg")
+	mat.normal_enabled = true
+	mat.normal_texture = texture(row[0], "normal.jpg")
+	mat.normal_scale = row[3]
+	mat.uv1_scale = Vector3.ONE / float(row[2])
+	mat.vertex_color_use_as_albedo = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
+
+
+## Glass, iron, curtains and soot need no scan.
+static func _plain(surface: String) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.roughness = 0.8
+	match surface:
+		"glass":
+			mat.albedo_color = Color(0.05, 0.07, 0.09)
+			mat.roughness = 0.06
+			mat.metallic_specular = 0.8
+		"iron":
+			mat.albedo_color = Color(0.22, 0.21, 0.20)
+			mat.metallic = 1.0
+			mat.roughness = 0.55
+		"curtain":
+			mat.albedo_color = Color(0.86, 0.84, 0.78)
+		"soot":
+			mat.albedo_color = Color(0.05, 0.045, 0.04)
+		_:
+			push_warning("RealMaterials: no material called %s" % surface)
+	return mat
+
+
+static func _plant(row: Array) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/plants.gdshader")
+	mat.set_shader_parameter(&"root_color", row[0])
+	mat.set_shader_parameter(&"tip_color", row[1])
+	mat.set_shader_parameter(&"dryness", row[2])
+	mat.set_shader_parameter(&"through", row[3])
+	mat.set_shader_parameter(&"bend", row[4])
+	mat.set_shader_parameter(&"rough", row[5])
+	return mat
+
+
+## Bark on a living tree fades with its leaves where the tree hides the hero.
+static func _trunk() -> Material:
+	if not _cache.has("trunk"):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = preload("res://game/art/real_surface.gdshader")
+		mat.set_shader_parameter(&"albedo_tex", texture("bark", "albedo.jpg"))
+		mat.set_shader_parameter(&"normal_tex", texture("bark", "normal.jpg"))
+		mat.set_shader_parameter(&"orm_tex", texture("bark", "orm.jpg"))
+		mat.set_shader_parameter(&"tint", Color(1.5, 1.42, 1.30))
+		_cache["trunk"] = mat
+	return _cache["trunk"]
+
+
+static func has_model(model_name: String) -> bool:
+	return ResourceLoader.exists("%s/%s.glb" % [MODELS_DIR, model_name])
+
+
+## A village model as one mesh with its real materials on, ready for a MultiMesh or a single prop.
+## Parts named in `exclude` are left out.
+static func mesh(model_name: String, exclude: Array[String] = []) -> ArrayMesh:
+	var key: String = "%s|%s" % [model_name, exclude]
+	if _meshes.has(key):
+		return _meshes[key]
+	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])
+	var model: Node3D = scene.instantiate()
+	var groups: Dictionary[String, SurfaceTool] = {}
+	var order: Array[String] = []
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node
+		if exclude.has(String(part.name)):
+			continue
+		for i: int in part.mesh.get_surface_count():
+			var surface: String = part.mesh.surface_get_material(i).resource_name
+			if not groups.has(surface):
+				var st: SurfaceTool = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				groups[surface] = st
+				order.append(surface)
+			groups[surface].append_from(part.mesh, i, part.transform)
+	model.free()
+	var is_tree: bool = groups.has("leaves")
+	var out: ArrayMesh = ArrayMesh.new()
+	for surface: String in order:
+		var mat: Material = _trunk() if is_tree and surface == "bark" else get_material(surface)
+		if not mat is ShaderMaterial or is_tree:
+			groups[surface].generate_tangents()
+		groups[surface].commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	_meshes[key] = out
+	return out

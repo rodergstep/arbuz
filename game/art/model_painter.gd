@@ -67,6 +67,8 @@ static func paint(root: Node) -> void:
 			var color: Color = Color.WHITE
 			if original is BaseMaterial3D:
 				var base: BaseMaterial3D = original
+				if has_own_maps(base):
+					continue
 				color = base.albedo_color
 				if base.albedo_texture != null:
 					mesh_inst.set_surface_override_material(
@@ -76,6 +78,11 @@ static func paint(root: Node) -> void:
 			mesh_inst.set_surface_override_material(i, PaintedMaterials.make(color))
 
 
+## A model that brings normal or roughness maps is finished: its materials stay as they are.
+static func has_own_maps(mat: BaseMaterial3D) -> bool:
+	return mat.normal_texture != null or mat.roughness_texture != null or mat is ORMMaterial3D
+
+
 ## A static prop as one mesh: all parts merged, one surface per colour, painted. Far fewer draw
 ## calls than the imported node tree (important for many props on the Intel MacBook).
 ## Surfaces whose colour is in `sway_colors` sway in the wind (leaves, petals).
@@ -83,7 +90,9 @@ static func paint(root: Node) -> void:
 static func merged_mesh(
 	model_name: String, sway_colors: Array[Color] = [], sway: float = 0.06, exclude: Array[String] = []
 ) -> ArrayMesh:
-	var key: String = "%s|%s|%s|%s" % [model_name, sway_colors, sway, exclude]
+	if PaintedMaterials.realistic and RealMaterials.REPLACES.has(model_name):
+		return RealMaterials.mesh(RealMaterials.REPLACES[model_name], exclude)
+	var key: String = "%s|%s|%s|%s|%s" % [model_name, sway_colors, sway, exclude, PaintedMaterials.realistic]
 	if _merged.has(key):
 		return _merged[key]
 	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])

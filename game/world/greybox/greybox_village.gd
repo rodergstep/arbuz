@@ -25,6 +25,7 @@ const DOOR_OPTIONS: int = 3
 ## How the country looks: its light, sky, ground, grass and roads. Ukraine: a warm golden summer,
 ## a deep blue sky, yellow-green meadows and earth roads. England sets its own in _configure().
 const UKRAINE_LOOK: Dictionary = {
+	"realistic": true,
 	"sky_top": Color(0.30, 0.55, 0.92),
 	"sky_horizon": Color(1.0, 0.88, 0.66),
 	"cloud_cover": 0.42,
@@ -114,6 +115,7 @@ func _first_chapter_path() -> String:
 
 func _ready() -> void:
 	_configure()
+	PaintedMaterials.realistic = look.has("realistic")
 	_build_environment()
 	_nav = NavigationRegion3D.new()
 	add_child(_nav)
@@ -647,6 +649,9 @@ func _on_learning_spot(spot: LearningSpot) -> void:
 
 
 func _build_environment() -> void:
+	if PaintedMaterials.realistic:
+		RealLook.build(self, look)
+		return
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	# Painted sky with drifting clouds; its radiance isn't used for light, so it is computed
@@ -688,6 +693,9 @@ func _build_ground() -> void:
 	(ground.get_child(1) as MeshInstance3D).material_override = PaintedMaterials.make(
 		look["ground"], 0.0, 0.5, 1.0
 	)
+	if PaintedMaterials.realistic:
+		(ground.get_child(1) as MeshInstance3D).visible = false
+		add_child(RealVillage.ground_mesh())
 	# Low fences at the edge so nobody leaves the village.
 	for side: Vector3 in [Vector3(0, 0.4, -40), Vector3(0, 0.4, 40)]:
 		Blocks.solid_box(_nav, side, Vector3(80, 0.8, 0.4), Color(0.85, 0.75, 0.55))
@@ -700,6 +708,7 @@ func _build_grass() -> void:
 	grass.color = look["grass"]
 	add_child(grass)
 	grass.scatter(Rect2(-38, -38, 76, 76), 2500, _grass_blocked)
+	add_child(RealVillage.new())
 	_build_sunflower_field()
 	_build_fence_ring()
 	add_child(PerfMonitor.new())
@@ -759,6 +768,8 @@ func _clear_of_things(p: Vector2) -> bool:
 
 ## Where no grass grows: roads, the river and bridges, houses, the door house.
 func _grass_blocked(p: Vector2) -> bool:
+	if PaintedMaterials.realistic and RealVillage.VIEW.has_point(p):
+		return true
 	var road: bool = (absf(p.y + 22) < 3.2 or absf(p.y - 22) < 3.2) and absf(p.x) < 27.0
 	road = road or ((absf(p.x + 24) < 3.2 or absf(p.x - 24) < 3.2) and absf(p.y) < 25.0)
 	var river: bool = absf(p.x - 12) < 2.6
@@ -772,6 +783,8 @@ func _grass_blocked(p: Vector2) -> bool:
 
 
 func _build_road() -> void:
+	if PaintedMaterials.realistic:
+		return
 	var road: Color = look["road"]
 	add_child(Blocks.box_mesh(Vector3(52, 0.04, 5), road, Vector3(0, 0.02, -22)))
 	add_child(Blocks.box_mesh(Vector3(52, 0.04, 5), road, Vector3(0, 0.02, 22)))
@@ -812,6 +825,7 @@ func _build_houses() -> void:
 	door_house.rotation_degrees.y = 180.0
 	door_house.scale = Vector3(1.4, 1.3, 1.58)
 	add_child(door_house)
+	RealVillage.add_solids(_nav)
 	# A well by the path.
 	Blocks.hidden_solid(_nav, WELL_POS + Vector3(0, 0.6, 0), Vector3(1.5, 1.2, 1.5))
 	add_child(Blocks.prop("well", WELL_POS, 30.0))
@@ -830,7 +844,10 @@ func _build_houses() -> void:
 ## the river, haystacks, a stork on its nest, a well sweep, pumpkins, yard fences with clay pots
 ## and painted gates, and the golden fields and hills beyond the edge.
 func _build_scenery() -> void:
-	Scenery.backdrop(self, look["hills"], look["fields"], 3)
+	if PaintedMaterials.realistic:
+		add_child(RealVillage.backdrop())
+	else:
+		Scenery.backdrop(self, look["hills"], look["fields"], 3)
 	var wheat: Array[Transform3D] = Scenery.field(Rect2(27, -37, 10, 10), 0.75, 21, 0.25)
 	wheat.append_array(Scenery.field(Rect2(-37, -37, 9, 6), 0.75, 22, 0.25))
 	add_child(Scenery.scatter("wheat", wheat, [Color(0.93, 0.76, 0.36)], 0.1))
@@ -857,7 +874,7 @@ func _build_scenery() -> void:
 	add_child(Scenery.scatter("pumpkin", pumpkins))
 	# Each hata's front yard: a wicker fence with clay pots and a painted gate in the middle.
 	var yard: Array[Transform3D] = []
-	for spot: Vector3 in [Vector3(4, 0, 8), Vector3(-30, 0, -8), Vector3(30, 0, 6), Vector3(-4, 0, 30)]:
+	for spot: Vector3 in [Vector3(4, 0, 8), Vector3(30, 0, 6), Vector3(-4, 0, 30)]:
 		yard.append(Scenery.at(spot + Vector3(-2.3, 0, 3.6)))
 		yard.append(Scenery.at(spot + Vector3(2.3, 0, 3.6)))
 		add_child(Blocks.prop("gate", spot + Vector3(0, 0, 3.6)))
