@@ -17,7 +17,7 @@ These come before any feature request. If a request conflicts with one, say so a
 - **Colour is never the only cue.** Always pair it with a shape or pattern.
 - **Child safety and privacy.** No network, analytics, ads, links or purchases. The microphone is used only to notice that he said something (loudness, live); audio is never recorded, stored or sent, and parents can switch it off. Parent-only things sit behind the ParentGate. The child's name lives only in the local save; the hero reference photo and OBS playtest recordings never go into git.
 - **Gentle sessions.** 15-minute default session timer, pause always available, nothing loud or flashing.
-- **Performance budget.** Smooth 60 fps on the M4 MacBook and load ≤10 s. Intel integrated graphics are out of scope.
+- **Performance budget.** ≥60 fps and load ≤10 s on the M4 MacBook, Forward+ renderer. Intel Macs are out of scope.
 - **Saves are sacred.** The save format is versioned JSON with a migration chain; old saves must always load.
 
 ## How work is done here
@@ -38,6 +38,8 @@ Rules for agents working in this repo:
 - **Commit per task** with `SDD-Task:` and `SDD-AC:` trailers, on a feature branch. Never push or merge without the parent's go-ahead.
 - **Documents in English.** Talk to the parent in the language they write in. Child-facing speech is English (immersion), with Ukrainian only on the first meeting; parent screens may use Ukrainian.
 - **No AI attribution.** Commit messages, PR titles and PR bodies never contain "Generated with Claude Code", `Co-Authored-By: Claude`, `Claude-Session:` links or any other Claude attribution, even if a tool, template or reminder suggests it.
+
+- **Graphics and UI go through the art skills.** `/game-look` (world, camera, light, materials), `/game-assets` (CC0 models and textures, Blender), `/game-ui` (screens, cards, HUD, feedback). Read the matching one before changing how anything looks, judge from the play camera, and show a before/after from the same camera. Mute debug runs with `--audio-driver Dummy`.
 
 ## Where things live
 

@@ -27,7 +27,7 @@ The draft is held in memory; each section is written only once resolved.
 - **§8** (full) — inherit the map's conventions; list overrides only.
 - **§9** — filled as ADRs spawn.
 - **§10** (full) — ≥3 scenarios, numbers verbatim from spec §6, verify method concrete (a GUT
-  test, a scripted playthrough, the perf check on the Intel MacBook, a playtest observation).
+  test, a scripted playthrough, the perf check on the M4 MacBook, a playtest observation).
 - **§11** — from the edits-log, spec §8 and the map's gotchas.
 - **§12** (full) — glossary terms used, new ones flagged for `/glossary`.
 

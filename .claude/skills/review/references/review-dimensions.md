@@ -16,7 +16,7 @@ A story or AC that dropped out of the chain is a stage-1 finding even if no line
 
 - **Conventions and patterns.** Typed GDScript, signal naming, scene/script layout and the pattern few-shots from `docs/architecture-map.md`. Autoloads only for cross-scene state. No new autoload without an ADR.
 - **Toddler UX.** Every instruction is voiced; no reading needed; no fail state (a wrong answer gives a soft response and another try); touch and click targets ≥ the design-system minimum; colour is always paired with a shape or pattern; the hint ladder runs (repeat → glow → HintHand → auto-help) on the documented timings; UI uses design-system components and tokens, and any NEW component is registered and approved in `docs/design-system.md`.
-- **Performance.** Nothing that obviously threatens 30 fps on the Intel MacBook: per-frame allocations in `_process`, unbounded particles, large textures without import limits, synchronous loads of big resources on the main thread during play, audio streams not preloaded for instant feedback. Load time stays within the budget.
+- **Performance.** Nothing that obviously threatens 60 fps on the M4 MacBook: per-frame allocations in `_process`, unbounded particles, large textures without import limits, synchronous loads of big resources on the main thread during play, audio streams not preloaded for instant feedback. Load time stays within the budget.
 - **Content.** Ukrainian and English word entries are correct and age-appropriate; audio exists for every word the code can pick; no placeholder text or sounds reachable in a release build.
 - **Error and edge handling.** Missing audio file, corrupt or newer-version save, empty word set, rapid repeated taps, window focus lost mid-animation, quitting mid-save.
 

@@ -21,7 +21,7 @@ each approach from three independent lenses and synthesize a matrix.
 
 ## The three lenses (each sees all the approaches)
 
-- **Engineer** — cost to build and keep running, in the **abstract**: frame budget on the Intel
+- **Engineer** — cost to build and keep running, in the **abstract**: frame budget on the M4
   MacBook, complexity, content cost (art, voice lines, words to record), save-format impact, failure
   modes. **No addon or library names**; the tech choice is `design`, not yours.
 - **Parent** — learning value against the chapter's objective, fit with the development plan,

@@ -82,7 +82,7 @@ The human may switch mode at the depth question.
 - `sad.md` written in the announced mode; `areas` frontmatter non-empty; §3/§5 real C4 blocks;
   §6 sequences cover every AC (flow, branch or N/A).
 - ADRs: lite 1–3, full 3–8 typical; each `Accepted`, decision-form title, no strawman options.
-- §10 (full) cites spec NFR numbers verbatim (e.g. «≥30 fps on the Intel MacBook»).
+- §10 (full) cites spec NFR numbers verbatim (e.g. «≥60 fps on the M4 MacBook»).
 - §11 has a row with owner + due for every deferred decision.
 
 ## Anti-patterns
