@@ -3,11 +3,15 @@ usage: python compare_outline.py drawing.png front.png out.png"""
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 drawing, render, out = sys.argv[1:4]
 a = np.array(Image.open(drawing).convert("RGB")).astype(int)
 want = np.abs(a - a[4, 4]).max(2) > 14
+# Pale cloth looks like the background: everything the background can't reach is the figure.
+gap = Image.fromarray(np.where(want, 0, 255).astype(np.uint8)).copy()
+ImageDraw.floodfill(gap, (0, 0), 128)
+want = np.array(gap) != 128
 r = Image.open(render).convert("RGBA").resize((1200, 1600))
 have = np.array(r)[:, :, 3] > 110
 print(f"overlap {100 * (want & have).sum() / (want | have).sum():.1f}%  area {100 * have.sum() / want.sum() - 100:+.1f}%")
