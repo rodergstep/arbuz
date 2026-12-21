@@ -4,7 +4,7 @@ extends SceneTree
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
 ## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive
+##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/greybox/greybox_village.tscn",
@@ -34,9 +34,11 @@ func _initialize() -> void:
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/controls_%s_%s" % [_town, _case])
 	save.call("load_profile")
-	(save.get("settings") as Dictionary)["microphone"] = false
+	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	_village = (load(TOWNS[_town]) as PackedScene).instantiate()
 	root.add_child(_village)
+	# After the town has loaded the settings.
+	(save.get("settings") as Dictionary)["microphone"] = false
 	_run.call_deferred()
 
 
@@ -65,7 +67,11 @@ func _run() -> void:
 			await _hold()
 		"drive":
 			await _drive()
-	if not ["map", "walk", "hold", "drive"].has(_case):
+		"cards":
+			await _cards()
+		"keyboard":
+			await _keyboard()
+	if not ["map", "walk", "hold", "drive", "cards", "keyboard"].has(_case):
 		_judge("unknown case", false)
 	print("CONTROLS %s fails=%d" % [_case, _fails])
 	quit(mini(_fails, 1))
@@ -132,11 +138,13 @@ func _hold() -> void:
 			await process_frame
 		var way: Vector3 = _hero.global_position - from
 		_mouse(at, false)
+		# Let the release arrive before the next place is set.
+		await _wait(0.1)
 		# He must go where the pointer is: left, right, or straight ahead.
 		var side: float = signf(at.x - SCREEN.x / 2.0)
 		var right_way: bool = way.x * side > 2.0 if side != 0.0 else way.z < -4.0
 		_judge(
-			"hold %s, moved %.1f m to %s" % [at, way.length(), _hero.global_position],
+			"hold %s, moved %.1f m from %s to %s" % [at, way.length(), from, _hero.global_position],
 			way.length() > 6.0 and right_way and _seen(_hero)
 		)
 
@@ -159,6 +167,84 @@ func _drive() -> void:
 		var moved: float = from.distance_to(_car.global_position)
 		var answered: bool = moved > 3.0 or _heard.begins_with("thing")
 		_judge("drive click %s -> %s, moved %.1f m" % [at, _heard, moved], answered and _seen(_car))
+
+
+## Every thing he can click opens its own card, and the card's picture shows that thing.
+func _cards() -> void:
+	var learning: Node = _village.get("learning")
+	learning.set("is_busy", func() -> bool: return false)
+	var card: Node = learning.get("card")
+	var view: GDScript = load("res://game/ui/card_view.gd")
+	for thing: Node in _village.find_children("*", "Area3D", true, false):
+		if not thing.has_method("picture_view") or not (thing as Node3D).is_visible_in_tree():
+			continue
+		_village.call("_on_pickable_clicked", thing)
+		await _wait(0.4)
+		var camera: Camera3D = card.get("_camera")
+		var middle: Vector3 = (thing.call("picture_focus") as Vector3) + Vector3(0, 0.8, 0)
+		var word: String = (
+			String((card.get("_entry") as Object).get("id")) if card.get("_entry") != null else ""
+		)
+		var clear: bool = view.call(
+			"sees", self, root.world_3d.direct_space_state, middle, camera.global_position
+		)
+		_judge(
+			"card of %s says %s, seen %s" % [thing.get("word_id"), word, clear],
+			(
+				bool(card.get("is_open"))
+				and word == String(thing.get("word_id"))
+				and camera.is_position_in_frustum(middle)
+				and clear
+			)
+		)
+		card.call("close")
+		await _wait(0.1)
+
+
+## Only keys: he opens the card of the thing beside him, keys do no harm on it, it ends by itself and he
+## walks on. Without --fixed-fps, so the voices keep their time.
+func _keyboard() -> void:
+	var learning: Node = _village.get("learning")
+	learning.set("is_busy", func() -> bool: return false)
+	var card: Node = learning.get("card")
+	var thing: Node3D = null
+	for node: Node in _village.find_children("*", "Area3D", true, false):
+		if thing == null and node.has_method("picture_view") and node.get("word_id") in [&"hen", &"dog"]:
+			thing = node
+	_hero.global_position = thing.global_position + Vector3(1.3, 0, 0.6)
+	await create_timer(0.3).timeout
+	# Let Tygrytsa finish her welcome, or the card waits for her.
+	while bool(root.get_node("Speech").call("is_speaking")):
+		await create_timer(0.2).timeout
+	await _press(&"use")
+	_judge("the big button opens the card of the %s" % thing.get("word_id"), bool(card.get("is_open")))
+	var place: Vector3 = _hero.global_position
+	var began: int = Time.get_ticks_msec()
+	while bool(card.get("is_open")) and Time.get_ticks_msec() - began < 60000:
+		for action: StringName in [&"use", &"move_left", &"move_up", &"horn"]:
+			await _press(action)
+		await create_timer(0.4).timeout
+	var seconds: float = (Time.get_ticks_msec() - began) / 1000.0
+	_judge(
+		"card ends by itself after %.0f s, keys don't break it" % seconds, seconds > 5.0 and seconds < 60.0
+	)
+	_judge("he stayed where he was", _hero.global_position.distance_to(place) < 1.5)
+	_judge("the game goes on", not paused)
+	learning.set("is_busy", func() -> bool: return true)
+	Input.action_press(&"move_down")
+	await create_timer(1.5).timeout
+	Input.action_release(&"move_down")
+	_judge("arrows walk again", _hero.global_position.distance_to(place) > 1.5)
+
+
+func _press(action: StringName) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
 
 
 func _label(area: Area3D) -> String:

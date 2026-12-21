@@ -53,10 +53,12 @@ func _initialize() -> void:
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)
 	save.call("load_profile")
-	(save.get("settings") as Dictionary)["microphone"] = false
+	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	var began: int = Time.get_ticks_msec()
 	_town = (load("res://game/world/greybox/greybox_village.tscn") as PackedScene).instantiate()
 	root.add_child(_town)
+	# After the town has loaded the settings.
+	(save.get("settings") as Dictionary)["microphone"] = false
 	print("LOAD ms ", Time.get_ticks_msec() - began)
 	_run.call_deferred()
 

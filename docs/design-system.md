@@ -129,6 +129,8 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 | `PictureCard` | a choice (word, object) | idle, focus, pressed, success, wrong | its word on tap | `game/ui/components/picture_card.tscn` | planned |
 | `ChoiceRow` | lays out 2–3 cards with safe spacing | 2/3 items | — | `game/ui/components/choice_row.tscn` | planned |
 | `HintHand` | hint level 3 pointer | hidden, pointing, tapping | — | `game/ui/components/hint_hand.tscn` | planned |
+| `GoalMarker` | where to go: a sun of light on the ground (ring and petals) and a framed picture of the goal above it | calm, brighter (hint 1), brightest (hint 2) | — | `game/interaction/goal_marker.gd` | built |
+| ground arrows | three arrowheads of light ahead of him, pointing to the goal; replace the yellow cone over Tygrytsa. Shape, not colour, gives the direction | shown, faded near the goal | — | `game/companion/companion.gd` | built |
 | `DialogueBubble` | character speech (Dialogic) | showing, done | the line | via Dialogic theme | planned |
 | `ProgressStars` | progress without numbers | 0..N filled | soft chime on fill | `game/ui/components/progress_stars.tscn` | planned |
 | `ParentGate` | blocks parent-only areas | locked, challenge, open | none for the child | `game/ui/components/parent_gate.tscn` | planned |
