@@ -581,6 +581,29 @@ def english_windows(root, front_y, xs, zs):
             box("Pane%+.0f%+.0f" % (x * 10, z * 10), (x, front_y + 0.02, z), (0.62, 0.05, 0.76), mat("glass", GLASS), root, 0.01)
 
 
+def brick_courses(root, width, depth, height, z0=0.45, step=0.32):
+    """Thin pale mortar lines round the walls so plain brick reads as laid brick."""
+    mortar = mat("mortar", (0.80, 0.72, 0.62, 1))
+    z = z0
+    while z < height - 0.2:
+        for sy in (-1, 1):
+            box("CourseF%+d_%.0f" % (sy, z * 100), (0, sy * (depth / 2 + 0.004), z), (width - 0.1, 0.012, 0.025), mortar, root, 0.0)
+        for sx in (-1, 1):
+            box("CourseS%+d_%.0f" % (sx, z * 100), (sx * (width / 2 + 0.004), 0, z), (0.012, depth - 0.1, 0.025), mortar, root, 0.0)
+        z += step
+
+
+def slate_rows(root, a_deg, y0, z0, width, rows, dark, light):
+    """Overlapping rows of slate tiles down a roof slope (a_deg: the slope's tilt about X)."""
+    a = math.radians(a_deg)
+    for i in range(rows):
+        sl = (-1.2 + 2.4 * i / (rows - 1))
+        y = y0 + sl * math.cos(a)
+        z = z0 + sl * math.sin(a)
+        n = (-math.sin(a) * 0.1, math.cos(a) * 0.1)
+        box("Slate%d_%.0f" % (i, a_deg), (0, y + n[0], z + n[1]), (width, 0.34, 0.04), light if i % 2 else dark, root, 0.01, (a, 0, 0))
+
+
 def build_english_house():
     """A red-brick English house: two storeys, slate roof, white window frames, a chimney. 5 x 4.5 m."""
     reset()
@@ -593,7 +616,19 @@ def build_english_house():
     finish(roof, "RoofBase", mat("slate", SLATE), root, smooth=False)
     for sy in (-1, 1):
         box("RoofSide%+d" % sy, (0, sy * 1.15, 5.05), (5.5, 2.6, 0.18), mat("slate", SLATE), root, 0.04, (math.radians(-35 * sy), 0, 0))
+    brick_courses(root, 5.0, 4.4, 4.2)
+    dark_slate, light_slate = mat("slate_dark", (0.20, 0.22, 0.28, 1)), mat("slate_light", (0.34, 0.37, 0.44, 1))
+    for sy in (-1, 1):
+        slate_rows(root, -35 * sy, sy * 1.15, 5.05, 5.4, 8, dark_slate, light_slate)
+    box("Ridge", (0, 0, 5.58), (5.5, 0.22, 0.14), dark_slate, root, 0.03)
     box("Chimney", (1.6, -0.6, 5.7), (0.6, 0.6, 1.4), mat("brick", BRICK), root, 0.04)
+    box("ChimneyCap", (1.6, -0.6, 6.45), (0.78, 0.78, 0.12), mat("trim", TRIM), root, 0.02)
+    for px in (-0.15, 0.15):
+        cylinder("Pot%+.0f" % (px * 100), (1.6 + px, -0.6, 6.7), 0.1, 0.4, mat("clay", (0.74, 0.38, 0.26, 1)), root, verts=10)
+    for x in (-1.6, 1.6):
+        box("Lintel%+.0f" % x, (x, 2.24, 1.9), (1.05, 0.1, 0.14), mat("trim", TRIM), root, 0.02)
+        box("Sill%+.0f" % x, (x, 2.27, 0.78), (1.0, 0.16, 0.08), mat("trim", TRIM), root, 0.02)
+    sphere("Knocker", (0.3, 2.3, 1.2), (0.045,) * 3, mat("brass", (0.85, 0.7, 0.3, 1)), root, 8)
     box("Door", (0, 2.22, 1.0), (0.95, 0.08, 2.0), mat("door_blue", (0.22, 0.36, 0.62, 1)), root, 0.04)
     box("Step", (0, 2.45, 0.08), (1.4, 0.5, 0.16), mat("trim", TRIM), root, 0.02)
     english_windows(root, 2.21, (-1.6, 1.6), (1.3,))
@@ -610,6 +645,8 @@ def build_shop(name, awning):
     box("ShopWindow", (-1.6, 2.51, 1.3), (2.2, 0.06, 1.6), mat("glass", GLASS), root, 0.03)
     box("WindowFrame", (-1.6, 2.5, 1.3), (2.4, 0.04, 1.8), mat("trim", TRIM), root, 0.02)
     box("Door", (1.4, 2.52, 1.05), (1.0, 0.08, 2.1), mat("trim", TRIM), root, 0.04)
+    brick_courses(root, 6.0, 5.0, 4.0)
+    box("Cornice", (0, 0, 3.92), (6.2, 5.2, 0.14), mat("trim", TRIM), root, 0.03)
     box("Sign", (0, 2.55, 3.1), (4.0, 0.12, 0.7), mat("sign", awning), root, 0.06)
     for i in range(6):
         colour = awning if i % 2 == 0 else TRIM

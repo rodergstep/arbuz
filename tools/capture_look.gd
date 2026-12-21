@@ -11,6 +11,9 @@ const FRAMES_PER_SPOT: int = 150
 const SETTLE_FRAMES: int = 70
 
 var _tag: String = "shot"
+var _scene: String = "res://game/world/greybox/greybox_village.tscn"
+var _origin: Vector3 = Vector3.ZERO
+var _relative: bool = false
 var _frame: int = 0
 var _village: Node
 var _frame_ms: Array[float] = []
@@ -20,12 +23,15 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--tag="):
 			_tag = arg.substr(6)
+		if arg.begins_with("--scene="):
+			_scene = arg.substr(8)
+			_relative = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves")
 	save.call("load_profile")
-	var scene: PackedScene = load("res://game/world/greybox/greybox_village.tscn")
+	var scene: PackedScene = load(_scene)
 	_village = scene.instantiate()
 	root.add_child(_village)
 
@@ -63,7 +69,12 @@ func _process(delta: float) -> bool:
 		cam.make_current()
 	if local == 0 and spot < 3:
 		var hero: Node3D = _village.get("hero")
-		hero.global_position = SPOTS[spot]
+		if _relative:
+			if spot == 0:
+				_origin = hero.global_position
+			hero.global_position = _origin + SPOTS[spot] - SPOTS[0]
+		else:
+			hero.global_position = SPOTS[spot]
 	if local >= SETTLE_FRAMES:
 		_frame_ms.append(delta * 1000.0)
 	if local == FRAMES_PER_SPOT - 1:
