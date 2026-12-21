@@ -23,12 +23,15 @@ const REPLACES: Dictionary[String, String] = {
 	"hen": "hen",
 	"well": "well",
 	"tractor": "tractor",
+	"car_own": "car",
 	"sunflower": "sunflower",
 }
 ## Those that also stand alone or move about (one mesh, no joints).
 const THINGS: Array[String] = [
-	"hata", "tree", "fence", "hen", "well", "tractor", "sunflower", "bush", "haystack"
+	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
 ]
+## New models that wait, with the new characters (PeopleModel.fresh), for the parent's yes.
+const WAITING: Array[String] = ["car_own"]
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {
 	"whitewash": ["whitewash", Color(1.0, 0.99, 0.96), 1.6, 1.0],
@@ -57,6 +60,9 @@ const PLANTS: Dictionary[String, Array] = {
 	"broadleaf": [Color(0.16, 0.27, 0.07), Color(0.26, 0.40, 0.11), 0.0, 0.5, 0.07, 0.55],
 	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
 }
+
+## His own car, until he paints it another colour.
+const CAR_RED: Color = Color(0.70, 0.035, 0.03)
 
 static var _cache: Dictionary[String, Material] = {}
 static var _meshes: Dictionary[String, ArrayMesh] = {}
@@ -155,6 +161,24 @@ static func _plain(surface: String) -> StandardMaterial3D:
 			mat.clearcoat_enabled = true
 			mat.clearcoat = 0.5
 			mat.clearcoat_roughness = 0.25
+		"car_paint":
+			mat.albedo_color = CAR_RED
+			mat.roughness = 0.34
+			mat.metallic_specular = 0.5
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 1.0
+			mat.clearcoat_roughness = 0.06
+		"chrome", "wheel":
+			mat.albedo_color = Color(0.86, 0.87, 0.88) if surface == "chrome" else Color(0.80, 0.78, 0.72)
+			mat.metallic = 1.0 if surface == "chrome" else 0.0
+			mat.roughness = 0.14 if surface == "chrome" else 0.35
+		"lamp_red", "lamp_amber":
+			mat.albedo_color = Color(0.55, 0.01, 0.01) if surface == "lamp_red" else Color(0.90, 0.36, 0.02)
+			mat.roughness = 0.12
+		"headlamp":
+			mat.albedo_color = Color(0.74, 0.78, 0.80)
+			mat.metallic = 0.55
+			mat.roughness = 0.12
 		"lamp":
 			mat.albedo_color = Color(0.92, 0.92, 0.88)
 			mat.roughness = 0.1
@@ -188,6 +212,11 @@ static func _trunk() -> Material:
 		mat.set_shader_parameter(&"tint", Color(1.5, 1.42, 1.30))
 		_cache["trunk"] = mat
 	return _cache["trunk"]
+
+
+## True when the realistic look has its own model for this thing, and shows it.
+static func stands_in(model_name: String) -> bool:
+	return THINGS.has(model_name) and (PeopleModel.fresh or not WAITING.has(model_name))
 
 
 static func has_model(model_name: String) -> bool:

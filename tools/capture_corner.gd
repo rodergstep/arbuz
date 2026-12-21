@@ -8,6 +8,7 @@ extends SceneTree
 ## --drive drives his car down the village road past the corner and times every frame.
 ## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
+## --car takes pictures of his car from all round.
 ## --cost prints what each part of the picture costs at the last shot.
 ## Shots land in build/look/<tag>_<shot>.png.
 
@@ -28,6 +29,7 @@ var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
 var _moves: bool = false
+var _car: bool = false
 var _drives: bool = false
 var _time_of_day: String = ""
 var _town: Node
@@ -49,6 +51,8 @@ func _initialize() -> void:
 		elif arg == "--people=new":
 			# Loaded here, not by name: that would compile it before the autoloads exist.
 			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
+		elif arg == "--car":
+			_car = true
 		elif arg == "--moves":
 			_moves = true
 		elif arg == "--cost":
@@ -134,6 +138,8 @@ func _run() -> void:
 				]
 			)
 		)
+	if _car:
+		await _film_car()
 	if _moves:
 		await _film(hero, friend)
 	if _drives:
@@ -143,6 +149,33 @@ func _run() -> void:
 	if _card != "":
 		await _show_card(hero.global_position)
 	quit()
+
+
+## --car: his car on the village road, from the front, the side, behind and the play camera's height.
+func _film_car() -> void:
+	var car: Node3D = _town.get("car")
+	car.global_position = Vector3(-24.4, 0, 2.0)
+	car.rotation.y = PI - 0.5
+	(_town.get("hero") as Node3D).global_position = Vector3(-27.5, 0, -2.0)
+	(_town.get("companion") as Node3D).global_position = Vector3(-28.8, 0, -2.0)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 32.0
+	_town.add_child(camera)
+	camera.make_current()
+	var views: Dictionary[String, Vector3] = {
+		"front": Vector3(1.0, 1.5, 7.2),
+		"side": Vector3(7.0, 1.6, 2.4),
+		"back": Vector3(3.4, 1.9, -6.6),
+		"above": Vector3(0.5, 6.5, 10.0),
+	}
+	for view: String in views:
+		camera.look_at_from_position(
+			car.global_position + views[view], car.global_position + Vector3(0, 0.62, 0)
+		)
+		for i: int in 40:
+			await _frame()
+		_save("car_" + view)
+	camera.queue_free()
 
 
 ## A camera close to the two of them, a little below their eyes.

@@ -14,6 +14,9 @@ import sys
 import bpy
 from mathutils import Matrix, Vector, noise
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import village_car  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "models", "village")
 WHITE = (1.0, 1.0, 1.0)
@@ -1175,6 +1178,7 @@ MODELS = {
     "hen": hen,
     "well": well,
     "tractor": tractor,
+    "car": lambda: village_car.car(Builder),
     "sunflower": sunflower,
     "wattle": build_wattle,
     "wattle_far": build_wattle_far,

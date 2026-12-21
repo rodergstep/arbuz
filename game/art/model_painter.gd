@@ -20,7 +20,7 @@ static var _merged: Dictionary[String, ArrayMesh] = {}
 
 
 static func load_model(model_name: String) -> Node3D:
-	if PaintedMaterials.realistic and RealMaterials.THINGS.has(model_name):
+	if PaintedMaterials.realistic and RealMaterials.stands_in(model_name):
 		var real: Node3D = Node3D.new()
 		real.name = model_name
 		var part: MeshInstance3D = MeshInstance3D.new()

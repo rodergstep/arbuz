@@ -37,6 +37,8 @@ var _body: Node3D
 var _moving: bool = false
 ## Body paint: [mesh, surface, original colour] for every surface in the body's colour family.
 var _paint_parts: Array[Array] = []
+## The realistic car has one glossy coat instead.
+var _lacquer: StandardMaterial3D
 ## The engine: a real recorded petrol engine idling (CC0, see audio/sfx/CREDITS.md) while he
 ## sits in the car, higher and a little louder as it speeds up; always well under the voices.
 var _engine: AudioStreamPlayer
@@ -81,6 +83,9 @@ func _ready() -> void:
 
 ## Repaints the car's body (all shades of its main colour), keeping each shade's lightness.
 func repaint(color: Color) -> void:
+	if _lacquer != null:
+		_lacquer.albedo_color = color
+		return
 	for part: Array in _paint_parts:
 		var mesh_inst: MeshInstance3D = part[0]
 		var original: Color = part[2]
@@ -91,6 +96,14 @@ func repaint(color: Color) -> void:
 
 ## The body colour is the most-used colourful colour of the model (by triangles).
 func _find_body_paint() -> void:
+	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var shell: MeshInstance3D = node
+		for i: int in shell.mesh.get_surface_count():
+			if shell.mesh.surface_get_material(i) == RealMaterials.get_material("car_paint"):
+				# A coat of its own: the car on a learning card stays red.
+				_lacquer = RealMaterials.get_material("car_paint").duplicate()
+				shell.set_surface_override_material(i, _lacquer)
+				return
 	var weight: Dictionary[String, int] = {}
 	var colors: Dictionary[String, Color] = {}
 	var parts: Array[Array] = []
