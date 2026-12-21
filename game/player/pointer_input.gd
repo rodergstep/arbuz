@@ -13,6 +13,14 @@ signal any_input
 const HOLD_DELAY: float = 0.25
 const HOLD_REPEAT: float = 0.1
 const RAY_LENGTH: float = 200.0
+## The low camera shows sky and far hills: a click there means "that way", this many metres on.
+const FAR_CLICK: float = 14.0
+## A thing this much further away than the wall in front of it is hidden, so it isn't picked.
+const HIDDEN_BEHIND: float = 1.5
+const MAX_OVERLAP: int = 6
+
+## Where he may be sent (x/z), a little inside the fence.
+var walk_area: Rect2 = Rect2(-38.0, -38.0, 76.0, 76.0)
 
 var _pressed: bool = false
 var _press_time: float = 0.0
@@ -44,43 +52,104 @@ func _process(delta: float) -> void:
 	_repeat -= delta
 	if _press_time >= HOLD_DELAY and _repeat <= 0.0:
 		_repeat = HOLD_REPEAT
-		var hit: Dictionary = _raycast(get_viewport().get_mouse_position(), Blocks.LAYER_WORLD, false)
-		if not hit.is_empty():
-			ground_held.emit(hit["position"])
+		ground_held.emit(_ground_point(get_viewport().get_mouse_position()))
 
 
 func _click(screen_pos: Vector2) -> void:
-	var pick: Dictionary = _raycast(screen_pos, Blocks.LAYER_PICKABLE, true)
-	if not pick.is_empty() and pick["collider"] is Area3D:
-		var area: Area3D = pick["collider"]
+	var area: Area3D = _pick(screen_pos)
+	if area != null:
 		EventLog.log_event(&"click", {"on": String(area.name), "kind": area.get_class()})
 		pickable_clicked.emit(area)
 		return
+	var p: Vector3 = _ground_point(screen_pos)
+	EventLog.log_event(&"click", {"on": "ground", "x": snappedf(p.x, 0.1), "z": snappedf(p.z, 0.1)})
+	ground_clicked.emit(p)
+
+
+## Where a click sends him. Every click answers: past the edge of the village or in the sky it
+## means "that way", kept inside walk_area.
+func _ground_point(screen_pos: Vector2) -> Vector3:
 	var hit: Dictionary = _raycast(screen_pos, Blocks.LAYER_WORLD, false)
+	var point: Vector3 = Vector3.ZERO
 	if not hit.is_empty():
-		var p: Vector3 = hit["position"]
-		EventLog.log_event(&"click", {"on": "ground", "x": snappedf(p.x, 0.1), "z": snappedf(p.z, 0.1)})
-		ground_clicked.emit(p)
+		point = hit["position"]
+	else:
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera == null:
+			return point
+		var ahead: Vector3 = camera.project_ray_normal(screen_pos)
+		ahead.y = 0.0
+		# Measured from about where he stands, not from the camera behind him.
+		var reach: float = FAR_CLICK + PlayCamera.walk_offset().z
+		point = camera.global_position + ahead.normalized() * reach
+	return Vector3(
+		clampf(point.x, walk_area.position.x, walk_area.end.x),
+		maxf(hit["position"].y, 0.0) if not hit.is_empty() else 0.0,
+		clampf(point.z, walk_area.position.y, walk_area.end.y)
+	)
+
+
+## The thing he means. Seen from low down, pick boxes overlap (a paint pot in front of the car),
+## so among everything under the pointer it is the one he pointed at most squarely.
+func _pick(screen_pos: Vector2) -> Area3D:
+	var best: Area3D = null
+	var best_score: float = INF
+	var passed: Array[RID] = []
+	for i: int in MAX_OVERLAP:
+		var hit: Dictionary = _raycast(screen_pos, Blocks.LAYER_PICKABLE, true, passed)
+		if hit.is_empty():
+			break
+		passed.append(hit["rid"])
+		var area: Area3D = hit["collider"] as Area3D
+		if area == null or _hidden(screen_pos, hit["position"]):
+			continue
+		var score: float = _off_centre(screen_pos, area)
+		if score < best_score:
+			best_score = score
+			best = area
+	return best
+
+
+## How far from the middle of the thing's pick shape the pointer is: 0 centre, about 1 its edge.
+func _off_centre(screen_pos: Vector2, area: Area3D) -> float:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var from: Vector3 = camera.global_position
+	var along: Vector3 = camera.project_ray_normal(screen_pos)
+	for child: Node in area.get_children():
+		var shape: CollisionShape3D = child as CollisionShape3D
+		if shape != null and shape.shape != null:
+			var to: Vector3 = shape.global_position - from
+			var miss: float = (to - along * to.dot(along)).length()
+			return miss / maxf(shape.shape.get_debug_mesh().get_aabb().size.length() / 2.0, 0.1)
+	return 1.0
+
+
+## True when a wall stands well in front of the picked thing.
+func _hidden(screen_pos: Vector2, thing: Vector3) -> bool:
+	var wall: Dictionary = _raycast(screen_pos, Blocks.LAYER_WORLD, false)
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if wall.is_empty() or camera == null:
+		return false
+	var from: Vector3 = camera.global_position
+	return from.distance_to(wall["position"]) + HIDDEN_BEHIND < from.distance_to(thing)
 
 
 func _hover(screen_pos: Vector2) -> void:
-	var pick: Dictionary = _raycast(screen_pos, Blocks.LAYER_PICKABLE, true)
-	var card: PasswordCard = null
-	if not pick.is_empty():
-		card = pick["collider"] as PasswordCard
+	var card: PasswordCard = _pick(screen_pos) as PasswordCard
 	if card != _hovered:
 		_hovered = card
 		if card != null:
 			card_hovered.emit(card)
 
 
-func _raycast(screen_pos: Vector2, mask: int, areas: bool) -> Dictionary:
+func _raycast(screen_pos: Vector2, mask: int, areas: bool, skip: Array[RID] = []) -> Dictionary:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return {}
 	var from: Vector3 = camera.project_ray_origin(screen_pos)
 	var to: Vector3 = from + camera.project_ray_normal(screen_pos) * RAY_LENGTH
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, mask)
+	query.exclude = skip
 	query.collide_with_areas = areas
 	query.collide_with_bodies = not areas
 	return get_viewport().get_world_3d().direct_space_state.intersect_ray(query)

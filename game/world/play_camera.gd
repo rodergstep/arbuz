@@ -36,6 +36,28 @@ static func fov() -> float:
 	return PRESETS[name_in_use()]["fov"]
 
 
+## A damped follow camera that starts at its target.
+static func make_follow(parent: Node, target: Node3D, offset: Vector3, prio: int) -> PhantomCamera3D:
+	var pcam: PhantomCamera3D = PhantomCamera3D.new()
+	# Start at the target, or the damped follow glides over the whole map from its centre.
+	pcam.position = target.global_position + offset
+	pcam.tween_on_load = false
+	parent.add_child(pcam)
+	pcam.follow_mode = PhantomCamera3D.FollowMode.SIMPLE
+	pcam.follow_target = target
+	pcam.follow_offset = offset
+	pcam.follow_damping = true
+	pcam.follow_damping_value = Vector3(0.3, 0.3, 0.3)
+	pcam.rotation = Vector3(-deg_to_rad(pitch_deg()), 0, 0)
+	var tween: PhantomCameraTween = PhantomCameraTween.new()
+	tween.duration = 0.9
+	tween.transition = PhantomCameraTween.TransitionType.SINE
+	tween.ease = PhantomCameraTween.EaseType.EASE_IN_OUT
+	pcam.tween_resource = tween
+	pcam.priority = prio
+	return pcam
+
+
 static func attach_clear(parent: Node, hero: Node3D, car: Node3D, drive_cam: PhantomCamera3D) -> void:
 	var clear: ViewClear = ViewClear.new()
 	clear.hero = hero

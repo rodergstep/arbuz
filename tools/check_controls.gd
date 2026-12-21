@@ -1,0 +1,181 @@
+extends SceneTree
+## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
+## events through the input system and prints what each one did. It needs a window (headless has a
+## 64x64 screen). Scenarios run on their own, so several can go at once:
+## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
+##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive
+
+const VILLAGE: String = "res://game/world/greybox/greybox_village.tscn"
+const SCREEN: Vector2 = Vector2(1280, 720)
+
+var _case: String = "map"
+var _village: Node
+var _hero: Node3D
+var _car: Node3D
+var _heard: String = ""
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--case="):
+			_case = arg.substr(7)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var save: Node = root.get_node("SaveSystem")
+	save.set("save_dir", "user://dev_saves/controls_%s" % _case)
+	save.call("load_profile")
+	(save.get("settings") as Dictionary)["microphone"] = false
+	_village = (load(VILLAGE) as PackedScene).instantiate()
+	root.add_child(_village)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _wait(0.5)
+	_hero = _village.get("hero")
+	_car = _village.get("car")
+	# No learning card or story talk may stop the check.
+	(_village.get("learning") as Node).set("is_busy", func() -> bool: return true)
+	var pointer: Node = _village.get("pointer")
+	pointer.connect("ground_clicked", func(p: Vector3) -> void: _heard = "ground %.0f,%.0f" % [p.x, p.z])
+	pointer.connect("pickable_clicked", func(a: Area3D) -> void: _heard = "thing %s" % _label(a))
+	if not root.get_visible_rect().size.is_equal_approx(SCREEN):
+		print("CONTROLS invalid: needs a real 1280x720 window, not ", root.get_visible_rect().size)
+		quit(2)
+		return
+	var gap: Vector3 = root.get_camera_3d().global_position - _hero.global_position
+	_judge("camera starts at the hero (%.1f m to the side)" % absf(gap.x), absf(gap.x) < 0.5)
+	await _wait(1.5)
+	match _case:
+		"map":
+			await _click_map()
+		"walk":
+			await _walk()
+		"hold":
+			await _hold()
+		"drive":
+			await _drive()
+	print("CONTROLS %s fails=%d" % [_case, _fails])
+	quit(mini(_fails, 1))
+
+
+## Which parts of the screen answer a click, from several places.
+func _click_map() -> void:
+	for spot: Vector3 in [Vector3(-14, 0, 8), Vector3(-14, 0, -20), Vector3(10, 0, 4), Vector3(-20, 0, 30)]:
+		_hero.global_position = spot
+		await _wait(2.0)
+		var dead: int = 0
+		for y: int in [20, 60, 100, 140, 180, 240, 340, 480, 640]:
+			var row: PackedStringArray = PackedStringArray()
+			for x: int in [100, 400, 640, 900, 1100]:
+				_heard = "NOTHING"
+				_mouse(Vector2(x, y), true)
+				await process_frame
+				_mouse(Vector2(x, y), false)
+				await process_frame
+				_hero.call("stop")
+				_hero.global_position = spot
+				dead += int(_heard == "NOTHING")
+				row.append(_heard)
+			print("  y=%d  %s" % [y, " | ".join(row)])
+		_judge("clicks answered at %s (dead %d of 45)" % [spot, dead], dead == 0)
+
+
+## Click near, far and into the sky; he must get there or clearly set off.
+func _walk() -> void:
+	for at: Vector2 in [Vector2(640, 600), Vector2(300, 420), Vector2(900, 240), Vector2(640, 60)]:
+		_hero.global_position = Vector3(-14, 0, 8)
+		_hero.call("stop")
+		await _wait(1.5)
+		var from: Vector3 = _hero.global_position
+		_heard = "NOTHING"
+		await _click(at)
+		await _wait(3.0)
+		var moved: float = from.distance_to(_hero.global_position)
+		var answered: bool = moved > 1.0 or _heard.begins_with("thing")
+		_judge("walk click %s -> %s, moved %.1f m" % [at, _heard, moved], answered and _seen(_hero))
+
+
+func _hold() -> void:
+	for at: Vector2 in [Vector2(1100, 400), Vector2(200, 300), Vector2(640, 80)]:
+		_hero.global_position = Vector3(-14, 0, 14)
+		_hero.call("stop")
+		await _wait(1.5)
+		var from: Vector3 = _hero.global_position
+		_mouse(at, true)
+		await _wait(4.0)
+		var moved: float = from.distance_to(_hero.global_position)
+		_mouse(at, false)
+		_judge("hold %s, moved %.1f m" % [at, moved], moved > 6.0 and _seen(_hero))
+
+
+func _drive() -> void:
+	_hero.global_position = _car.global_position + Vector3(-2.2, 0, 1.0)
+	await _wait(1.5)
+	await _click((root.get_camera_3d()).unproject_position(_car.global_position + Vector3(0, 0.8, 0)))
+	await _wait(1.5)
+	print("  hero ", _hero.global_position, " car ", _car.global_position)
+	_judge("click on the car (%s) gets him in" % _heard, bool(_car.get("driving")))
+	for at: Vector2 in [Vector2(640, 260), Vector2(1100, 420), Vector2(200, 420), Vector2(640, 60)]:
+		_car.global_position = Vector3(-10, 0.1, 22)
+		_car.call("stop")
+		await _wait(1.8)
+		var from: Vector3 = _car.global_position
+		_heard = "NOTHING"
+		await _click(at)
+		await _wait(3.0)
+		var moved: float = from.distance_to(_car.global_position)
+		var answered: bool = moved > 3.0 or _heard.begins_with("thing")
+		_judge("drive click %s -> %s, moved %.1f m" % [at, _heard, moved], answered and _seen(_car))
+
+
+func _label(area: Area3D) -> String:
+	return "Car" if area.has_meta(&"car") else "%s at %s" % [area.name, area.global_position.snappedf(0.1)]
+
+
+## He is on screen and no house stands between him and the camera.
+func _seen(who: Node3D) -> bool:
+	var camera: Camera3D = root.get_camera_3d()
+	var chest: Vector3 = who.global_position + Vector3(0, 1.0, 0)
+	if not Rect2(Vector2.ZERO, SCREEN).has_point(camera.unproject_position(chest)):
+		print("  off screen")
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		camera.global_position, chest, 1
+	)
+	var hit: Dictionary = root.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		print("  hidden behind something at ", hit["position"])
+	return hit.is_empty()
+
+
+func _judge(what: String, ok: bool) -> void:
+	print("%s %s" % ["ok  " if ok else "FAIL", what])
+	_fails += int(not ok)
+
+
+func _click(at: Vector2) -> void:
+	_mouse(at, true)
+	await process_frame
+	_mouse(at, false)
+	await process_frame
+
+
+func _mouse(at: Vector2, down: bool) -> void:
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	Input.parse_input_event(move)
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	event.global_position = at
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	Input.parse_input_event(event)
+
+
+func _wait(seconds: float) -> void:
+	for i: int in int(seconds * 60.0):
+		await process_frame

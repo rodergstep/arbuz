@@ -975,26 +975,8 @@ func _build_camera() -> void:
 	camera.fov = PlayCamera.fov()
 	add_child(camera)
 	camera.add_child(PhantomCameraHost.new())
-	_walk_cam = _make_pcam(hero, PlayCamera.walk_offset(), 10)
-	_drive_cam = _make_pcam(car, PlayCamera.drive_offset(), 0)
+	_walk_cam = PlayCamera.make_follow(self, hero, PlayCamera.walk_offset(), 10)
+	_drive_cam = PlayCamera.make_follow(self, car, PlayCamera.drive_offset(), 0)
 	PlayCamera.attach_clear(self, hero, car, _drive_cam)
 	camera.global_position = hero.global_position + PlayCamera.walk_offset()
 	camera.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)
-
-
-func _make_pcam(target: Node3D, offset: Vector3, prio: int) -> PhantomCamera3D:
-	var pcam: PhantomCamera3D = PhantomCamera3D.new()
-	add_child(pcam)
-	pcam.follow_mode = PhantomCamera3D.FollowMode.SIMPLE
-	pcam.follow_target = target
-	pcam.follow_offset = offset
-	pcam.follow_damping = true
-	pcam.follow_damping_value = Vector3(0.3, 0.3, 0.3)
-	pcam.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)
-	var tween: PhantomCameraTween = PhantomCameraTween.new()
-	tween.duration = 0.9
-	tween.transition = PhantomCameraTween.TransitionType.SINE
-	tween.ease = PhantomCameraTween.EaseType.EASE_IN_OUT
-	pcam.tween_resource = tween
-	pcam.priority = prio
-	return pcam
