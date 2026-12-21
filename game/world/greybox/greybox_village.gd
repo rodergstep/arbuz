@@ -488,8 +488,10 @@ func _on_door_opened(_word: StringName, _wrong: int) -> void:
 
 
 func _build_parent_area() -> void:
-	# His album of friends and treasures (the book button in the corner).
-	add_child(Album.new())
+	var album: Album = Album.new()  # The book button in the corner; it hides behind cards.
+	add_child(album)
+	learning.card.opened.connect(album.show_button.bind(false))
+	learning.card.closed.connect(album.show_button.bind(true).unbind(2))
 	session = SessionTimer.new()
 	add_child(session)
 	parent_screen = ParentScreen.new()
@@ -746,8 +748,7 @@ func _build_fence_ring() -> void:
 		x += 2.0
 	add_child(Scenery.scatter("fence", spots))
 	for child: Node in _nav.get_children():
-		# The old plain edge boards are now only collision.
-		if child is StaticBody3D and absf((child as StaticBody3D).position.y - 0.4) < 0.01:
+		if child is StaticBody3D and absf((child as StaticBody3D).position.y - 0.4) < 0.01:  # Collision only.
 			(child.get_child(1) as MeshInstance3D).visible = false
 
 

@@ -11,9 +11,9 @@ const SUN_HEIGHT: float = 36.0
 ## From the play camera (looking north) the sun is on the left, a little behind: shadows fall to the
 ## right and away, and show the shape of things.
 const SUN_YAW: float = -58.0
-## The 3D picture is drawn at most this many pixels high and upscaled: a full-screen Retina window
+## The 3D picture is drawn with at most this many pixels and upscaled: a full-screen Retina window
 ## would otherwise cost several times as much for a difference nobody sees. The interface stays sharp.
-const MAX_3D_HEIGHT: float = 1080.0
+const MAX_3D_PIXELS: float = 1440.0 * 900.0
 
 
 static func build(town: Node3D, look: Dictionary) -> void:
@@ -32,7 +32,6 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	env.ssao_power = 1.4
 	env.ssao_light_affect = 0.08
 	env.sdfgi_enabled = true
-	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 3
 	env.sdfgi_min_cell_size = 0.3
 	env.sdfgi_energy = 1.0
@@ -58,14 +57,21 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	sun.light_energy = 2.6
 	sun.rotation_degrees = Vector3(-SUN_HEIGHT, SUN_YAW, 0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 52.0
-	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 44.0
+	sun.directional_shadow_split_1 = 0.28
+	sun.directional_shadow_blend_splits = false
 	sun.light_angular_distance = 0.5
-	sun.shadow_blur = 1.0
+	# Soft enough that leaf shadows read as dappled light, not as dirt on faces.
+	sun.shadow_blur = 2.2
 	town.add_child(sun)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	RenderingServer.gi_set_use_half_resolution(true)
 	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_8)
+	RenderingServer.environment_set_sdfgi_frames_to_update_light(
+		RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_16_FRAMES
+	)
+	town.get_window().msaa_3d = Viewport.MSAA_2X
 	_fit_resolution(town.get_window())
 	var fit: Callable = _fit_resolution.bind(town.get_window())
 	if not town.get_window().size_changed.is_connected(fit):
@@ -92,4 +98,6 @@ static func _sky(look: Dictionary) -> Sky:
 
 static func _fit_resolution(window: Window) -> void:
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	window.scaling_3d_scale = clampf(MAX_3D_HEIGHT / maxf(window.size.y, 1.0), 0.4, 1.0)
+	# 0 is the sharpest: grass turned gritty.
+	window.fsr_sharpness = 1.0
+	window.scaling_3d_scale = clampf(sqrt(MAX_3D_PIXELS / maxf(window.size.x * window.size.y, 1.0)), 0.4, 1.0)

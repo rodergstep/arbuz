@@ -50,27 +50,49 @@ func _process(delta: float) -> void:
 		_env.adjustment_brightness = move_toward(_env.adjustment_brightness, _bright_target, delta * 0.06)
 	if _phase == 0 and _clock >= EVENING_AT:
 		_phase = 1
-		_blend(
-			Color(1.0, 0.62, 0.38),
-			0.75,
-			Color(0.62, 0.52, 0.72),
-			Color(0.95, 0.55, 0.35),
-			Color(0.42, 0.45, 0.78),
-			0.0,
-			0.86
-		)
+		if PaintedMaterials.realistic:
+			_blend(
+				Color(1.0, 0.70, 0.44),
+				0.95,
+				Color(0.62, 0.52, 0.72),
+				Color(0.96, 0.76, 0.62),
+				Color(0.62, 0.66, 0.88),
+				0.0,
+				1.08
+			)
+		else:
+			_blend(
+				Color(1.0, 0.62, 0.38),
+				0.75,
+				Color(0.62, 0.52, 0.72),
+				Color(0.95, 0.55, 0.35),
+				Color(0.42, 0.45, 0.78),
+				0.0,
+				0.86
+			)
 		town.say_when_free("daynight:evening")
 	elif _phase == 1 and _clock >= NIGHT_AT:
 		_phase = 2
-		_blend(
-			Color(0.62, 0.7, 1.0),
-			0.35,
-			Color(0.42, 0.48, 0.8),
-			Color(0.35, 0.38, 0.62),
-			Color(0.14, 0.2, 0.45),
-			1.6,
-			0.6
-		)
+		if PaintedMaterials.realistic:
+			_blend(
+				Color(0.66, 0.76, 1.0),
+				0.62,
+				Color(0.42, 0.48, 0.8),
+				Color(0.40, 0.48, 0.76),
+				Color(0.15, 0.22, 0.50),
+				2.2,
+				0.98
+			)
+		else:
+			_blend(
+				Color(0.62, 0.7, 1.0),
+				0.35,
+				Color(0.42, 0.48, 0.8),
+				Color(0.35, 0.38, 0.62),
+				Color(0.14, 0.2, 0.45),
+				1.6,
+				0.6
+			)
 		_show_moon(true)
 		var pos: Vector3 = town.hero.global_position
 		if not town.learning.offer(&"night", pos, pos + Vector3(3, 3, 4)):

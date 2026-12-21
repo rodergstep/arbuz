@@ -125,7 +125,7 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 
 | Component | Purpose | States | Heard | Scene | Status |
 |---|---|---|---|---|---|
-| `BigButton` | the child's primary action | idle, focus, pressed, disabled-hidden | tap sound + optional voice | `game/ui/components/big_button.tscn` | planned |
+| `BigButton` | the child's primary action: a picture of a real thing; lifts on hover/focus, squashes on tap | idle, focus, pressed, disabled-hidden | tap sound + optional voice | `game/ui/components/big_button.gd` | built (album book) |
 | `PictureCard` | a choice (word, object) | idle, focus, pressed, success, wrong | its word on tap | `game/ui/components/picture_card.tscn` | planned |
 | `ChoiceRow` | lays out 2–3 cards with safe spacing | 2/3 items | — | `game/ui/components/choice_row.tscn` | planned |
 | `HintHand` | hint level 3 pointer | hidden, pointing, tapping | — | `game/ui/components/hint_hand.tscn` | planned |
@@ -157,4 +157,12 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 
 <!-- pending token changes for game/ui/theme/main_theme.tres, implemented by an implement task -->
 
-The Theme does not exist yet. The first UI feature (Phase 1) creates `game/ui/theme/main_theme.tres` with every token above, sets it as the project's default theme (`gui/theme/custom`), and a GUT test loads it and checks the token values. Until then, nothing in `game/ui/` hard-codes a colour, font or size.
+`game/ui/theme/main_theme.tres` is the project theme (`gui/theme/custom`): Nunito everywhere, and the type
+variations `CardPanel`, `CardShadow`, `CardWord`, `CardWordUk`, `CardSentence`, `BigButton`. Converted so far:
+the learning card, its microphone and the album button. The album pages, door cards, pause and parent screens
+still build their own flat styles; move each into the Theme when it is restyled.
+
+**Material language** (from the learning card): oiled wood mouldings with brass pins, warm paper, red and black
+cross-stitch, blue linen, gold. Light always comes from the upper left. The pieces are rendered in Blender, not
+drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py`, write `assets/ui/*.png` at 2x.
+Behind a card stands one blurred still of the world, and the live world isn't drawn meanwhile.

@@ -6,7 +6,7 @@ extends Node3D
 
 ## The finished corner itself, and what the play camera sees from it.
 const CORNER: Rect2 = Rect2(-37, -14, 21, 22)
-const VIEW: Rect2 = Rect2(-39.5, -39.5, 33, 45)
+const VIEW: Rect2 = Rect2(-39.5, -39.5, 37, 55)
 const HATA: Vector3 = Vector3(-30, 0, -8)
 ## Both ends (x, z) and half the width of every road and footpath.
 const PATHS: Array[Array] = [

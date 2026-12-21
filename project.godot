@@ -53,6 +53,10 @@ window/stretch/aspect="expand"
 
 enabled=PackedStringArray("res://addons/beehave/plugin.cfg", "res://addons/dialogic/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
 
+[gui]
+
+theme/custom="res://game/ui/theme/main_theme.tres"
+
 [input]
 
 move_left={

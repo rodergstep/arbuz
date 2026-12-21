@@ -56,6 +56,7 @@ func _ready() -> void:
 	cone.height = 0.5
 	var arrow: MeshInstance3D = Blocks.mesh(cone, Color(1.0, 0.85, 0.3))
 	arrow.rotation.x = -PI / 2.0
+	arrow.layers = 1 << (LearningCard.GUIDE_LAYER - 1)
 	_pointer.add_child(arrow)
 	add_child(_pointer)
 

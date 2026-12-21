@@ -76,12 +76,23 @@ func _click_map() -> void:
 				await process_frame
 				_mouse(Vector2(x, y), false)
 				await process_frame
+				if paused:
+					# He pressed the album book: that is an answer too.
+					_heard = "album"
+					_album().call("close")
 				_hero.call("stop")
 				_hero.global_position = spot
 				dead += int(_heard == "NOTHING")
 				row.append(_heard)
 			print("  y=%d  %s" % [y, " | ".join(row)])
 		_judge("clicks answered at %s (dead %d of 45)" % [spot, dead], dead == 0)
+
+
+func _album() -> Node:
+	for node: Node in _village.get_children():
+		if node is CanvasLayer and node.has_method("show_button"):
+			return node
+	return null
 
 
 ## Click near, far and into the sky; he must get there or clearly set off.
@@ -109,7 +120,9 @@ func _hold() -> void:
 		await _wait(4.0)
 		var moved: float = from.distance_to(_hero.global_position)
 		_mouse(at, false)
-		_judge("hold %s, moved %.1f m" % [at, moved], moved > 6.0 and _seen(_hero))
+		_judge(
+			"hold %s, moved %.1f m to %s" % [at, moved, _hero.global_position], moved > 6.0 and _seen(_hero)
+		)
 
 
 func _drive() -> void:

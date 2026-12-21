@@ -31,3 +31,10 @@ Scans and sky from Poly Haven, all CC0 1.0 (https://polyhaven.com/license), fetc
 
 The hata, trees, poplar, wattle fence, grass, flowers in `assets/models/village/` are our own work
 (`tools/blender/build_village.py`); the bucket and basket there are the scans listed above.
+
+## Interface (2026-12-21)
+
+| Files | Source | Licence |
+|---|---|---|
+| `assets/fonts/nunito/Nunito.ttf` | Nunito Project Authors, google/fonts | SIL OFL 1.1 (`OFL.txt` beside it) |
+| `assets/ui/*.png` | our own Blender renders; the wood is the CC0 `materials/wood` set above | own work |

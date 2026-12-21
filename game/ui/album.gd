@@ -18,6 +18,8 @@ const FRIENDS: Array[Array] = [
 	["clock_maker", &"clockmaker", "chapter:clock"],
 ]
 const TREASURES: Array[StringName] = [&"teddy", &"kite", &"star", &"umbrella", &"teapot", &"crown"]
+## No child target closer to the screen edge (design system).
+const EDGE: float = 64.0
 const TILE: Vector2i = Vector2i(170, 170)
 
 var is_open: bool = false
@@ -33,9 +35,10 @@ var _map: HBoxContainer
 func _ready() -> void:
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_book_button = _big_button(AlbumIcon.Kind.BOOK, Vector2(110, 110))
-	_book_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_book_button.position = Vector2(-140, 24)
+	_book_button = BigButton.make(preload("res://assets/ui/album_book.png"))
+	_book_button.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, int(EDGE)
+	)
 	_book_button.pressed.connect(open)
 	add_child(_book_button)
 	_page = Control.new()
@@ -78,6 +81,11 @@ func _ready() -> void:
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(close)
 	column.add_child(close_button)
+
+
+## The book steps aside while something else owns the screen.
+func show_button(on: bool) -> void:
+	_book_button.visible = on and not is_open
 
 
 func open() -> void:
