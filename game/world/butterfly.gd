@@ -30,6 +30,15 @@ func start(at: Vector3, colour: Color) -> void:
 
 func _wing(colour: Color, side: float) -> Node3D:
 	var pivot: Node3D = Node3D.new()
+	if PaintedMaterials.realistic:
+		var wing: MeshInstance3D = MeshInstance3D.new()
+		wing.mesh = RealMaterials.mesh("butterfly_wing")
+		var scales: StandardMaterial3D = RealMaterials.get_material("wing").duplicate()
+		scales.albedo_color = colour
+		wing.material_override = scales
+		wing.scale.x = side
+		pivot.add_child(wing)
+		return pivot
 	for k: int in 2:
 		var w: SphereMesh = SphereMesh.new()
 		w.radius = 0.14 if k == 0 else 0.1

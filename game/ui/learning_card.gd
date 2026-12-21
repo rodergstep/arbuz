@@ -127,8 +127,10 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_skipped = false
 	_viewport.world_3d = get_viewport().world_3d
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_camera.global_position = view_from
-	_camera.look_at(focus + Vector3(0, 0.8, 0))
+	var target: Vector3 = focus + Vector3(0, 0.8, 0)
+	var space: PhysicsDirectSpaceState3D = _viewport.world_3d.direct_space_state
+	_camera.global_position = CardView.clear(get_tree(), space, target, view_from)
+	_camera.look_at(target)
 	_camera.current = true
 	# As many real pixels as the window shows, so the picture stays crisp on a big screen.
 	var zoom: float = clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 2.0)

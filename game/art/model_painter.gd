@@ -20,6 +20,13 @@ static var _merged: Dictionary[String, ArrayMesh] = {}
 
 
 static func load_model(model_name: String) -> Node3D:
+	if PaintedMaterials.realistic and RealMaterials.THINGS.has(model_name):
+		var real: Node3D = Node3D.new()
+		real.name = model_name
+		var part: MeshInstance3D = MeshInstance3D.new()
+		part.mesh = RealMaterials.mesh(RealMaterials.REPLACES[model_name])
+		real.add_child(part)
+		return real
 	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])
 	if scene == null:
 		push_warning("ModelPainter: missing model %s" % model_name)

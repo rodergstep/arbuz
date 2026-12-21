@@ -5,6 +5,8 @@ extends Area3D
 
 signal clicked(word_id: StringName)
 
+## Everything clickable in the town, wherever it hangs in the tree.
+const GROUP: StringName = &"clickables"
 const LABEL_SECONDS: float = 2.5
 
 @export var word_id: StringName
@@ -28,6 +30,7 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	word_uk = uk
 	word_en = en
 	visual = art
+	add_to_group(GROUP)
 	_height = pick_size.y + 0.6
 	_footprint = maxf(pick_size.x, pick_size.z) / 2.0
 	add_child(art)
@@ -55,13 +58,36 @@ func activate(show_word: bool = true) -> void:
 		)
 
 
-## Says the word aloud (used when no learning moment can open).
-## A good camera spot for picturing this thing, scaled to its size.
+## The point a learning card looks at (the card itself looks 0.8 m above it): the middle of the thing.
+func picture_focus() -> Vector3:
+	var box: AABB = _box()
+	return global_position if box.size == Vector3.ZERO else box.get_center() - Vector3(0, 0.8, 0)
+
+
+## A good camera spot for picturing this thing, scaled to its size: a hen fills the picture too.
 func picture_view() -> Vector3:
+	var box: AABB = _box()
 	var distance: float = clampf(_height * 1.3, 2.5, 9.0)
-	return global_position + Vector3(0.55, 0.5, 0.67).normalized() * distance
+	var target: Vector3 = global_position
+	if box.size != Vector3.ZERO:
+		distance = clampf(box.size.length() * 1.75, 1.5, 9.0)
+		target = box.get_center()
+	return target + Vector3(0.55, 0.42, 0.67).normalized() * distance
 
 
+## The space its look takes up in the world (zero when the town draws it, like a house).
+func _box() -> AABB:
+	var box: AABB = AABB()
+	if visual == null:
+		return box
+	for node: Node in visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if box.size == Vector3.ZERO else box.merge(part)
+	return box
+
+
+## Says the word aloud (used when no learning moment can open).
 func say_name() -> void:
 	Speech.line("thing:click", WordDB.get_word(word_id), true, "word:%s" % word_id)
 

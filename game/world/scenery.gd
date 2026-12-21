@@ -13,7 +13,7 @@ const CHUNK: float = 16.0
 ## Low, thin plants: hundreds of tiny shadows cost more than all the houses and add nothing.
 const NO_SHADOW: Array[String] = ["poppies", "wheat", "flower_bed"]
 ## Models that fade out where they stand between the camera and the hero (see painted.gdshader).
-const OCCLUDERS: Array[String] = ["tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "sunflower"]
+const OCCLUDERS: Array[String] = ["tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "bush", "sunflower"]
 
 
 ## Many copies of a model as MultiMeshes (a few draw calls, whatever the count), one for each square

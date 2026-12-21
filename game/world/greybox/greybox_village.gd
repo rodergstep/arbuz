@@ -213,7 +213,7 @@ func _on_pickable_clicked(area: Area3D) -> void:
 	elif area is Clickable:
 		var thing: Clickable = area
 		thing.activate(false)
-		if not learning.request(thing.word_id, thing.global_position, thing.picture_view()):
+		if not learning.request(thing.word_id, thing.picture_focus(), thing.picture_view()):
 			thing.say_name()
 	elif area.has_meta(&"car"):
 		if car.driving:
@@ -556,10 +556,6 @@ func _build_learning() -> void:
 		spot.global_position = spot_data[1]
 		spot.passed.connect(_on_learning_spot)
 		_remember_place(spot.word_id, spot.global_position, spot.global_position + spot.view_offset)
-	for child: Node in get_children():
-		if child is Clickable:
-			var thing: Clickable = child
-			_remember_place(thing.word_id, thing.global_position, thing.picture_view())
 	_remember_place(&"car", car.global_position, car.global_position + Vector3(4, 3, 5))
 	learning.moment_closed.connect(_on_moment_closed)
 
@@ -572,6 +568,9 @@ func _remember_place(word_id: StringName, focus: Vector3, view_from: Vector3) ->
 func _picture_of(word_id: StringName) -> Array:
 	if word_id == &"car":
 		return [car.global_position, car.global_position + Vector3(4, 3, 5)]
+	for thing: Clickable in get_tree().get_nodes_in_group(Clickable.GROUP):
+		if thing.word_id == word_id and is_ancestor_of(thing):
+			return [thing.picture_focus(), thing.picture_view()]
 	return _word_places.get(word_id, [door.global_position, door.global_position + Vector3(4, 3, 6)])
 
 
@@ -925,7 +924,7 @@ func _build_actors() -> void:
 ## Town life: a tractor on the road; a hen, a pig, a sheep, grandma and a girl about.
 func _populate(life: TownLife) -> void:
 	life.add_vehicle("tractor", &"tractor", TownLife.ROAD_LOOP, 2.5, 1)
-	life.add_wanderer("hen", &"hen", Vector3(-26, 0, -3), 4.0)
+	life.add_wanderer("hen", &"hen", Vector3(-27.6, 0, 0.6), 2.2)
 	life.add_wanderer("pig", &"pig", Vector3(-6, 0, 33.5), 3.0)
 	life.add_wanderer("sheep", &"sheep", Vector3(30, 0, 31), 4.0)
 	life.add_wanderer("grandma", &"grandma", Vector3(-24, 0, 10), 5.0)

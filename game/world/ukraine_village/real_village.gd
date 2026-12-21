@@ -180,9 +180,10 @@ func _scan(model: String, at: Vector3, yaw: float) -> void:
 
 func _fences() -> void:
 	for x: float in [-4.1, -2.1, 2.1, 4.1]:
-		_prop("wattle", HATA + Vector3(x, 0, 5.2), _rng.randf_range(-2, 2))
+		_prop("wattle", HATA + Vector3(x, 0, 5.2), _rng.randf_range(-2, 2)).add_to_group(CardView.HIDES)
 	for z: float in [4.2, 2.2, 0.2]:
-		_prop("wattle", HATA + Vector3(-5.1, 0, z), 90.0 + _rng.randf_range(-2, 2))
+		var side: MeshInstance3D = _prop("wattle", HATA + Vector3(-5.1, 0, z), 90.0 + _rng.randf_range(-2, 2))
+		side.add_to_group(CardView.HIDES)
 
 
 ## Nothing grows on roads, inside houses or where feet have worn the yard.

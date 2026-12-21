@@ -73,8 +73,8 @@ func add_butterflies(spots: Array[Vector3]) -> void:
 func _clickable(model: String, word: StringName, pick: Vector3) -> Clickable:
 	var entry: WordEntry = WordDB.get_word(word)
 	var holder: Node3D = Node3D.new()
+	# Models face -z, the way a mover's front points.
 	var art: Node3D = ModelPainter.load_model(model)
-	art.rotation.y = PI
 	holder.add_child(art)
 	var thing: Clickable = Clickable.new()
 	thing.setup(word, entry.uk if entry != null else "", String(word), holder, pick)

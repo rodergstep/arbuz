@@ -777,6 +777,379 @@ def cornflower(b, top, facing):
     dome(b, top, facing, 0.008, "cornflower", 0.5)
 
 
+# --- Farmyard ------------------------------------------------------------------------------------
+
+def loft(b, sections, material, around=24, wobble=0.0):
+    """Skin over oval cross-sections: (centre, axis towards the next one, half width, half height, tint)."""
+    rings = []
+    for centre, axis, wide, high, tint in sections:
+        axis = Vector(axis).normalized()
+        side = axis.cross(Vector((0, 0, 1))).normalized()
+        up = side.cross(axis)
+        ring = []
+        for k in range(around):
+            a = math.tau * k / around
+            p = Vector(centre) + side * math.cos(a) * wide + up * math.sin(a) * high
+            p += (p - Vector(centre)) * wobble * noise.noise(p * 9)
+            ring.append(b.vert(p, tint))
+        rings.append(ring)
+    for j in range(len(rings) - 1):
+        for k in range(around):
+            n = (k + 1) % around
+            b.face((rings[j][k], rings[j][n], rings[j + 1][n], rings[j + 1][k]), [(k / around, j / 8), ((k + 1) / around, j / 8), ((k + 1) / around, (j + 1) / 8), (k / around, (j + 1) / 8)], material)
+    for ring, turn in ((rings[0], -1), (rings[-1], 1)):
+        b.face(ring[::turn], [(0, 0)] * around, material)
+    return rings
+
+
+def ball(b, centre, radius, material, tint=WHITE, squash=(1, 1, 1), sides=12):
+    rows = []
+    for j in range(1, sides // 2):
+        t = math.pi * j / (sides // 2)
+        rows.append([b.vert(Vector(centre) + Vector((math.sin(t) * math.cos(math.tau * k / sides) * squash[0], math.sin(t) * math.sin(math.tau * k / sides) * squash[1], math.cos(t) * squash[2])) * radius, tint) for k in range(sides)])
+    top, low = (b.vert(Vector(centre) + Vector((0, 0, s * radius * squash[2])), tint) for s in (1, -1))
+    for k in range(sides):
+        n = (k + 1) % sides
+        b.face((top, rows[0][k], rows[0][n]), [(0, 0)] * 3, material)
+        b.face((low, rows[-1][n], rows[-1][k]), [(0, 0)] * 3, material)
+        for r0, r1 in zip(rows, rows[1:]):
+            b.face((r0[k], r1[k], r1[n], r0[n]), [(0, 0)] * 4, material)
+
+
+def feather(b, at, back, normal, length, width, tint, lift=0.25):
+    """One feather lying on the body: a rounded blade with a raised quill line and a paler edge."""
+    back = (back - normal * back.dot(normal)).normalized()
+    across = back.cross(normal).normalized()
+    tip = (back + normal * lift).normalized()
+    rows = []
+    for u, w in ((0.0, 0.55), (0.45, 1.0), (0.82, 0.82), (1.0, 0.25)):
+        line = []
+        for s in (-1, 0, 1):
+            shade = (0.78 + 0.27 * u) * (1.0 if s else 0.93)
+            q = at + tip * length * u + across * s * w * width / 2 + normal * (0.10 * width * (s == 0) - 0.12 * length * u * u)
+            line.append(b.vert(q, tuple(c * shade for c in tint), normal + tip * 0.35 + across * s * 0.3))
+        rows.append(line)
+    for r0, r1 in zip(rows, rows[1:]):
+        for i in range(2):
+            b.face((r0[i], r0[i + 1], r1[i + 1], r1[i]), [(0, 0)] * 4, "feather")
+
+
+def hen():
+    """A white village hen: deep breast, upright neck, fan tail, folded wings. 0.62 m tall."""
+    b = Builder("Hen")
+    cream, gold, dark = (0.95, 0.93, 0.87), (0.93, 0.80, 0.56), (0.42, 0.38, 0.36)
+    # centre y, z, half width, half height along the body from the tail to the head
+    spine = [(0.225, 0.42, 0.035, 0.045), (0.16, 0.375, 0.085, 0.095), (0.07, 0.325, 0.125, 0.135), (-0.03, 0.305, 0.140, 0.145),
+             (-0.105, 0.330, 0.115, 0.125), (-0.145, 0.395, 0.078, 0.082), (-0.160, 0.460, 0.052, 0.056), (-0.172, 0.515, 0.045, 0.048),
+             (-0.190, 0.548, 0.040, 0.040), (-0.222, 0.550, 0.022, 0.024)]
+    sections = []
+    for i, (y, z, wide, high) in enumerate(spine):
+        before, after = spine[max(i - 1, 0)], spine[min(i + 1, len(spine) - 1)]
+        sections.append(((0, y, z), (0, after[0] - before[0], after[1] - before[1]), wide, high, cream))
+    rings = loft(b, sections, "feather", 24)
+    normals = {}
+    for i, ring in enumerate(rings):
+        centre = sum((Vector(b.verts[k]) for k in ring), Vector()) / len(ring)
+        for k in ring:
+            normals[k] = (Vector(b.verts[k]) - centre).normalized()
+    # Feathers in shingled rows, laid from the tail forwards; the hackle on the neck is golden.
+    for i in range(1, 8):
+        y0, y1 = Vector((0, spine[i][0], spine[i][1])), Vector((0, spine[i + 1][0], spine[i + 1][1]))
+        back = (y0 - y1).normalized()
+        for half in (0.0, 0.5):
+            neck = i >= 5
+            count = 15 if neck else 21
+            for k in range(count):
+                a = (k + 0.5 * (half > 0) + random.uniform(-0.12, 0.12)) / count * 24
+                j, f = int(a) % 24, a - int(a)
+                p = Vector(b.verts[rings[i][j]]).lerp(Vector(b.verts[rings[i][(j + 1) % 24]]), f)
+                q = Vector(b.verts[rings[i + 1][j]]).lerp(Vector(b.verts[rings[i + 1][(j + 1) % 24]]), f)
+                at, n = p.lerp(q, half), normals[rings[i][j]].lerp(normals[rings[i + 1][j]], half)
+                tone = random.uniform(0.90, 1.06)
+                tint = tuple(c * tone for c in (gold if neck else cream))
+                feather(b, at, back, n, 0.060 if neck else 0.070, 0.026 if neck else 0.044, tint, 0.12)
+    for side in (-1, 1):
+        for row, (count, length, z) in enumerate(((7, 0.15, 0.300), (7, 0.115, 0.335), (6, 0.085, 0.368))):
+            for k in range(count):
+                u = k / (count - 1)
+                at = Vector((side * (0.128 + 0.012 * row - 0.035 * abs(u - 0.4)), -0.075 + u * 0.135, z + 0.022 * u))
+                n = Vector((side, 0.1, 0.18 * row)).normalized()
+                feather(b, at, Vector((0, 1, 0.12 + 0.12 * u)), n, length, 0.052, tuple(c * random.uniform(0.86, 0.98) for c in cream), 0.03)
+    # The tail: two halves of a fan leaning together over the back, short feathers over long ones.
+    for side in (-1, 1):
+        for row, (count, reach, wide) in enumerate(((7, 0.21, 0.062), (6, 0.13, 0.055))):
+            for k in range(count):
+                angle = math.radians(28 + 62 * k / (count - 1))
+                back = Vector((side * 0.10, math.cos(angle), math.sin(angle)))
+                n = Vector((side, 0, 0.12)).normalized()
+                at = Vector((side * (0.020 + 0.012 * row), 0.165 - 0.02 * k / count, 0.385 + 0.008 * k))
+                tone = random.uniform(0.92, 1.04)
+                tint = tuple(c * tone for c in (dark if row == 0 and k % 2 else cream))
+                feather(b, at, back, n, reach * (1 - 0.12 * abs(k - count / 2) / count), wide, tint, 0.02)
+    for k, (y, z, r) in enumerate(((-0.165, 0.590, 0.017), (-0.185, 0.603, 0.021), (-0.206, 0.600, 0.019), (-0.224, 0.586, 0.014))):
+        ball(b, (0, y, z), r, "comb", WHITE, (0.38, 0.85, 1.35), 10)
+    for side in (-1, 1):
+        ball(b, (side * 0.012, -0.228, 0.512), 0.019, "comb", WHITE, (0.45, 0.6, 1.25), 10)
+        ball(b, (side * 0.034, -0.202, 0.556), 0.0105, "eye", WHITE, (0.6, 1, 1), 10)
+        ball(b, (side * 0.031, -0.202, 0.553), 0.0165, "comb", (0.95, 0.9, 0.9), (0.4, 1, 0.9), 10)
+        hip, foot = Vector((side * 0.055, 0.0, 0.19)), Vector((side * 0.060, -0.005, 0.016))
+        b.tube([hip, hip.lerp(foot, 0.4) + Vector((0, 0.022, 0)), foot], [0.022, 0.011, 0.010], "beak", 8, (0.95, 0.85, 0.7), None, 1, 0.1)
+        for angle in (-0.5, 0.0, 0.5, math.pi):
+            toe = Vector((math.sin(angle), -math.cos(angle), 0)) * (0.065 if angle < 3 else 0.035)
+            b.tube([foot, foot + toe * 0.55 + Vector((0, 0, 0.004)), foot + toe + Vector((0, 0, -0.010))], [0.010, 0.0085, 0.003], "beak", 6, (0.95, 0.85, 0.7))
+    b.tube([(0, -0.215, 0.548), (0, -0.245, 0.545), (0, -0.268, 0.532)], [0.019, 0.013, 0.002], "beak", 8)
+    # Built facing -Y; every other model faces the other way.
+    b.verts = [(-x, -y, z) for x, y, z in b.verts]
+    b.normals = [n and Vector((-n[0], -n[1], n[2])) for n in b.normals]
+    b.build()
+
+
+def well():
+    """A log-cribbed village well: gabled plank roof on two posts, a windlass with its rope and a crank."""
+    root = bpy.data.objects.new("Well", None)
+    bpy.context.collection.objects.link(root)
+    b = Builder("Crib")
+    for course in range(5):
+        z = 0.09 + course * 0.165
+        for s in (-1, 1):
+            for across in (0, 1):
+                r = random.uniform(0.082, 0.094)
+                tone = random.uniform(0.82, 1.06) * (0.72 if course == 0 else 1)
+                wander = random.uniform(-0.012, 0.012)
+                height = z + across * 0.0825
+                ends = [(-0.80, s * 0.58 + wander, height), (0.0, s * 0.58, height + wander), (0.80, s * 0.58 - wander, height)]
+                path = [(p[1], p[0], p[2]) for p in ends] if across else ends
+                b.tube(path, [r, r * 0.98, r * 0.95], "wood", 14, (tone, tone * 0.98, tone * 0.95), "log_end", 0.55, 0.12)
+    for s in (-1, 1):
+        b.box((0, s * 0.56, 0.945), (1.50, 0.26, 0.05), "wood", None, (0.95, 0.92, 0.88), 0.012, 0, 0.006)
+        b.box((s * 0.60, 0, 0.950), (0.25, 0.88, 0.05), "wood", None, (0.90, 0.88, 0.84), 0.012, 1, 0.006)
+    b.box((0, 0, 0.30), (1.0, 1.0, 0.02), "soot")
+    b.build(root)
+    t = Builder("Frame")
+    for s in (-1, 1):
+        t.tube([(s * 0.80, 0, 0.0), (s * 0.795, 0.01, 1.0), (s * 0.80, 0, 2.06)], [0.075, 0.068, 0.062], "wood", 12, (0.86, 0.83, 0.78), "log_end", 0.45, 0.12)
+        for y in (-1, 1):
+            t.tube([(s * 0.80, y * 0.04, 1.60), (s * 0.80, y * 0.46, 2.02)], [0.032, 0.030], "wood", 8, (0.8, 0.77, 0.72), "log_end", 0.25)
+    t.tube([(-0.98, 0, 1.36), (0.98, 0, 1.36)], [0.032, 0.032], "iron", 10, WHITE, "iron")
+    t.tube([(-0.68, 0, 1.36), (0.68, 0, 1.36)], [0.095, 0.095], "wood", 16, (0.92, 0.88, 0.82), "log_end", 0.6, 0.05)
+    t.tube([(0.98, 0, 1.36), (1.0, 0, 1.08)], [0.018, 0.018], "iron", 8, WHITE, "iron")
+    t.tube([(0.99, 0, 1.09), (1.20, 0, 1.09)], [0.026, 0.024], "wood", 10, (0.9, 0.85, 0.78), "log_end", 0.2)
+    turns = [(-0.17 + 0.34 * i / 72, math.cos(i * 0.785) * 0.108, 1.36 + math.sin(i * 0.785) * 0.108) for i in range(73)]
+    t.tube(turns, [0.013] * 73, "rope", 6)
+    t.tube([turns[-1], (0.17, 0.11, 1.25), (0.17, 0.108, 1.13)], [0.013] * 3, "rope", 6)
+    t.build(root)
+    r = Builder("Roof")
+    slope = math.radians(40)
+    for s in (-1, 1):
+        rot = Matrix.Rotation(-s * slope, 3, "X")
+        for row in range(5):
+            x = -1.10
+            while x < 1.09:
+                w = min(random.uniform(0.12, 0.19), 1.12 - x)
+                d = 0.10 + row * 0.185
+                tone = random.uniform(0.66, 1.0)
+                at = Vector((x + w / 2, s * d * math.cos(slope), 2.62 - d * math.sin(slope) + 0.018 * (row % 2) - 0.004 * row))
+                tilt = Matrix.Rotation(-s * (slope - 0.07), 3, "X")
+                r.box(at, (w - 0.008, random.uniform(0.25, 0.28), 0.022), "wood", tilt, (tone, tone * 0.97, tone * 0.93), 0.006, 1, 0.004)
+                x += w
+        for x in (-0.80, 0.80):
+            r.box((x, s * 0.42 * math.cos(slope), 2.565 - 0.42 * math.sin(slope)), (0.07, 0.95, 0.06), "wood", rot, (0.75, 0.72, 0.68), 0.008, 1)
+        r.box((0, s * 0.80 * math.cos(slope), 2.555 - 0.80 * math.sin(slope)), (2.1, 0.05, 0.05), "wood", rot, (0.75, 0.72, 0.68), 0.008, 0)
+    r.box((0, 0, 2.655), (2.24, 0.10, 0.05), "wood", None, (0.72, 0.69, 0.65), 0.012, 0, 0.004)
+    r.build(root)
+
+
+def wheel(b, x, y, radius, width, lugs):
+    """Tyre with slanted lugs, a dished painted rim and a hub. The axle runs along X."""
+    out = math.copysign(1, x)
+    tyre = [(0.60, -0.40), (0.72, -0.50), (0.90, -0.50), (0.965, -0.36), (0.975, 0.0), (0.965, 0.36), (0.90, 0.50), (0.72, 0.50), (0.60, 0.40)]
+    rim = [(0.61, 0.40), (0.575, 0.42), (0.55, 0.30), (0.40, 0.10), (0.20, 0.08), (0.17, 0.22), (0.10, 0.25), (0.0, 0.25)]
+    for profile, material, tone in ((tyre, "rubber", (1, 1, 1)), (rim, "paint_cream", (1, 1, 1))):
+        n = 36
+        rows = [[b.vert((x + out * w * width, y + math.cos(math.tau * k / n) * r * radius, radius + math.sin(math.tau * k / n) * r * radius), tone) for k in range(n)] for r, w in profile]
+        for r0, r1 in zip(rows, rows[1:]):
+            for k in range(n):
+                quad = (r0[k], r0[(k + 1) % n], r1[(k + 1) % n], r1[k])
+                b.face(quad if out > 0 else quad[::-1], [(0, 0)] * 4, material)
+    for k in range(lugs):
+        for s in (-1, 1):
+            a = math.tau * (k + 0.5 * (s > 0)) / lugs
+            rot = Matrix.Rotation(a, 3, "X") @ Matrix.Rotation(s * 0.62, 3, "Z")
+            at = Vector((x + s * width * 0.24, y + math.cos(a + math.pi / 2) * radius * 0.975, radius + math.sin(a + math.pi / 2) * radius * 0.975))
+            b.box(at, (width * 0.56, radius * 0.085, radius * 0.07), "rubber", rot, (1.15, 1.15, 1.15), 0.008)
+    for k in range(6):
+        a = math.tau * k / 6
+        ball(b, (x + out * 0.11 * width, y + math.cos(a) * radius * 0.30, radius + math.sin(a) * radius * 0.30), 0.022, "iron", WHITE, (0.6, 1, 1), 8)
+
+
+def tractor():
+    """A small old farm tractor: long blue bonnet, upright cab, tall rear wheels. Faces +Y (as the old one)."""
+    b = Builder("Tractor")
+    for s in (-1, 1):
+        wheel(b, s * 0.80, -0.75, 0.74, 0.36, 18)
+        wheel(b, s * 0.70, 1.02, 0.42, 0.22, 14)
+    b.tube([(-0.75, -0.75, 0.74), (0.75, -0.75, 0.74)], [0.11, 0.11], "iron", 12, WHITE, "iron")
+    b.tube([(-0.66, 1.02, 0.42), (0.66, 1.02, 0.42)], [0.055, 0.055], "iron", 10, WHITE, "iron")
+    b.box((0, 0.15, 0.66), (0.42, 2.1, 0.34), "iron", None, (0.9, 0.9, 0.9), 0.04)
+
+    def rounded(y, half, low, high, r, tint):
+        pts = []
+        for cx, cz, a0 in ((half - r, high - r, 0), (-(half - r), high - r, 90)):
+            pts += [(cx + r * math.cos(math.radians(a0 + 15 * i)), cz + r * math.sin(math.radians(a0 + 15 * i))) for i in range(7)]
+        pts += [(-half, low), (half, low)]
+        return [b.vert((x, y, z), tint) for x, z in pts]
+
+    # Bonnet: narrows and drops a little towards the nose.
+    hood = [rounded(y, h, 0.80, top, 0.10, (1, 1, 1)) for y, h, top in ((0.02, 0.335, 1.36), (0.30, 0.33, 1.36), (0.95, 0.31, 1.31), (1.24, 0.295, 1.27), (1.29, 0.27, 1.23))]
+    for r0, r1 in zip(hood, hood[1:]):
+        for k in range(len(r0)):
+            n = (k + 1) % len(r0)
+            b.face((r0[k], r0[n], r1[n], r1[k]), [(0, 0)] * 4, "paint_blue", True)
+    b.face(hood[-1], [(0, 0)] * len(hood[-1]), "paint_blue", False)
+    b.box((0, 1.295, 0.99), (0.40, 0.03, 0.30), "iron", None, (0.55, 0.55, 0.55), 0.01)
+    for k in range(7):
+        b.box((0, 1.315, 0.875 + k * 0.04), (0.38, 0.02, 0.014), "paint_cream", None, WHITE, 0.004)
+    for s in (-1, 1):
+        b.tube([(s * 0.355, 1.10, 1.08), (s * 0.355, 1.20, 1.08), (s * 0.355, 1.225, 1.08)], [0.045, 0.082, 0.082], "paint_blue", 18, WHITE, "lamp")
+        for k in range(5):
+            b.box((s * (0.322 + 0.0008 * k), 0.42 + k * 0.10, 1.07), (0.014, 0.055, 0.22), "iron", None, (0.5, 0.5, 0.5), 0.004)
+        b.box((s * 0.327, 0.60, 1.235), (0.012, 1.0, 0.028), "paint_cream", None, WHITE, 0.003)
+    b.tube([(0.20, 0.66, 1.28), (0.20, 0.66, 1.62), (0.20, 0.66, 1.95), (0.20, 0.60, 2.04)], [0.030, 0.030, 0.028, 0.028], "iron", 12, (0.75, 0.65, 0.6), "soot")
+    b.tube([(0.20, 0.66, 1.44), (0.20, 0.66, 1.74)], [0.052, 0.052], "iron", 14, (0.8, 0.7, 0.62), "iron")
+    # Cab: painted lower panels, slim pillars, real panes, an overhanging roof.
+    b.box((0, -0.55, 0.86), (0.98, 1.10, 0.10), "iron", None, (0.8, 0.8, 0.8), 0.02)
+    b.box((0, -0.02, 1.11), (0.96, 0.05, 0.46), "paint_blue", None, WHITE, 0.015)
+    b.box((0, -1.08, 1.11), (0.96, 0.05, 0.46), "paint_blue", None, WHITE, 0.015)
+    corners = [(0.47, -0.02), (-0.47, -0.02), (-0.47, -1.08), (0.47, -1.08)]
+    for x, y in corners:
+        b.box((x, y, 1.62), (0.055, 0.055, 1.30), "paint_blue", None, WHITE, 0.012)
+    for s in (-1, 1):
+        b.box((s * 0.475, -0.55, 1.13), (0.035, 1.02, 0.42), "paint_blue", None, WHITE, 0.012)
+        b.box((s * 0.475, -0.55, 1.35), (0.05, 1.06, 0.045), "paint_blue", None, WHITE, 0.012)
+        b.box((s * 0.472, -0.55, 1.79), (0.008, 1.00, 0.84), "cab_glass", None, WHITE, 0.002)
+        b.box((s * 0.505, -0.28, 1.27), (0.02, 0.12, 0.022), "iron", None, WHITE, 0.006)
+        # Fender: a bent sheet over the rear wheel.
+        arc = [math.radians(a) for a in range(8, 173, 11)]
+        rows = [[b.vert((s * x, -0.75 + math.cos(a) * r, 0.74 + math.sin(a) * r)) for x, r in ((0.50, 0.83), (0.96, 0.83), (1.0, 0.80), (1.0, 0.765), (0.50, 0.80))] for a in arc]
+        for r0, r1 in zip(rows, rows[1:]):
+            for k in range(5):
+                n = (k + 1) % 5
+                quad = (r0[k], r0[n], r1[n], r1[k])
+                b.face(quad, [(0, 0)] * 4, "paint_blue", False)
+        for row in (rows[0], rows[-1]):
+            b.face(row, [(0, 0)] * 5, "paint_blue", False)
+        b.box((s * 0.62, 0.05, 0.62), (0.26, 0.34, 0.03), "iron", None, WHITE, 0.008)
+    b.box((0, -0.02, 1.80), (0.90, 0.008, 0.86), "cab_glass", None, WHITE, 0.002)
+    b.box((0, -1.08, 1.80), (0.90, 0.008, 0.86), "cab_glass", None, WHITE, 0.002)
+    b.box((0, -0.54, 2.28), (1.12, 1.30, 0.09), "paint_cream", None, WHITE, 0.04)
+    b.box((0, -0.62, 1.20), (0.46, 0.44, 0.10), "rubber", None, (1.5, 1.3, 1.2), 0.03)
+    b.box((0, -0.84, 1.42), (0.46, 0.09, 0.40), "rubber", None, (1.5, 1.3, 1.2), 0.03)
+    b.tube([(0, -0.10, 1.25), (0, -0.28, 1.46)], [0.016, 0.016], "iron", 8)
+    hub, tilt = Vector((0, -0.28, 1.46)), Matrix.Rotation(math.radians(40), 3, "X")
+    b.tube([hub + tilt @ Vector((math.cos(math.tau * k / 20) * 0.17, math.sin(math.tau * k / 20) * 0.17, 0)) for k in range(21)], [0.014] * 21, "rubber", 6)
+    b.box((0, -1.22, 0.60), (0.10, 0.30, 0.06), "iron", None, WHITE, 0.015)
+    b.build(recalc=True)
+
+
+def sunflower():
+    """A garden sunflower, 2.2 m: hairy stem, big heart leaves, a heavy head looking over its shoulder."""
+    b = Builder("Sunflower")
+    path = [Vector(p) for p in ((0, 0, -0.03), (0.015, 0.02, 0.55), (-0.01, 0.0, 1.15), (0.0, -0.02, 1.72), (0.0, -0.07, 1.95), (0.0, -0.14, 1.99))]
+    b.tube(path, [0.026, 0.024, 0.021, 0.018, 0.016, 0.022], "stem", 7, [(0.25 + 0.6 * p.z / 2.2, 0.45, 0.95) for p in path])
+    for k in range(9):
+        z = 0.30 + k * 0.175
+        a = k * 2.4 + 0.5
+        out, up = Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, 1))
+        across = up.cross(out)
+        size = 0.40 * (1.0 - 0.06 * abs(k - 3)) * random.uniform(0.9, 1.08)
+        start = Vector((0, 0, z))
+        knee = start + out * 0.12 + up * 0.07
+        b.tube([start, knee], [0.009, 0.007], "stem", 4, (0.6, 0.45, 0.9))
+        rows = []
+        for u, w in ((0.0, 0.10), (0.10, 0.62), (0.30, 0.86), (0.58, 0.66), (0.82, 0.32), (1.0, 0.02)):
+            line = []
+            for s in (-1, -0.5, 0, 0.5, 1):
+                drop = up * (0.10 * u - 0.50 * u * u) * size + up * (-0.10 * abs(s) + 0.05 * math.sin(u * 14 + s * 4)) * size * w
+                q = knee + out * u * size + across * s * w * size / 2 + drop
+                line.append(b.vert(q, (0.45 + 0.4 * u, 0.3 + 0.05 * (k % 5), (0.86 if s == 0 else 1.0) * (0.75 + 0.25 * z)), up + out * 0.3 * u + across * s * 0.35))
+            rows.append(line)
+        for r0, r1 in zip(rows, rows[1:]):
+            for i in range(4):
+                b.face((r0[i], r0[i + 1], r1[i + 1], r1[i]), [(0, 0)] * 4, "broadleaf")
+    centre, facing = Vector((0, -0.16, 1.985)), Vector((0, -1, 0.10)).normalized()
+    petals(b, centre + facing * 0.004, facing, 17, 0.255, 0.082, 0.10, "ray")
+    petals(b, centre + facing * 0.018, facing, 15, 0.225, 0.078, 0.26, "ray")
+    petals(b, centre - facing * 0.022, facing, 11, 0.17, 0.075, -0.10, "stem")
+    side = facing.cross(Vector((0, 0, 1))).normalized()
+    other = facing.cross(side)
+    rings = []
+    for r, lift, tone in ((0.135, 0.010, 1.5), (0.128, 0.040, 1.25), (0.100, 0.050, 1.0), (0.060, 0.044, 0.75), (0.022, 0.034, 1.3)):
+        rings.append([b.vert(centre + (side * math.cos(math.tau * k / 22) + other * math.sin(math.tau * k / 22)) * r + facing * (lift + 0.007 * ((k + len(rings)) % 2)), (0.9, 0.5, tone), facing + (side * math.cos(math.tau * k / 22) + other * math.sin(math.tau * k / 22)) * (r * 4)) for k in range(22)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(22):
+            b.face((r0[k], r0[(k + 1) % 22], r1[(k + 1) % 22], r1[k]), [(0, 0)] * 4, "florets")
+    b.face(rings[-1], [(0, 0)] * 22, "florets")
+    b.build()
+
+
+def bush():
+    """A garden shrub (lilac-like): a dome of twig cards on a few stems, 1.3 m high."""
+    root = bpy.data.objects.new("Bush", None)
+    bpy.context.collection.objects.link(root)
+    wood, leaves = Builder("Wood"), Builder("Leaves")
+    tips = []
+    for k in range(9):
+        a = math.tau * k / 9 + random.uniform(-0.3, 0.3)
+        lean = random.uniform(0.25, 0.75)
+        out = Vector((math.cos(a) * lean, math.sin(a) * lean, 1.0)).normalized()
+        top = out * random.uniform(0.75, 1.0) + Vector((math.cos(a), math.sin(a), 0)) * 0.12
+        wood.tube([Vector((math.cos(a), math.sin(a), 0)) * 0.08, out * 0.45, top], [0.022, 0.016, 0.006], "bark", 5, (0.2, 0.5, 0.8))
+        tips.append(top)
+    crown = Vector((0, 0, 0.45))
+    for n in range(230):
+        a, h = random.random() * math.tau, random.random()
+        lump = 1 + 0.16 * math.sin(a * 3 + 1) + 0.10 * math.sin(a * 5)
+        depth = random.random() ** 0.45
+        r = math.sqrt(max(0.0, 1 - (h * 0.95) ** 2.4)) * 0.78 * lump * depth
+        at = Vector((math.cos(a) * r, math.sin(a) * r, 0.10 + h * 0.95 * (0.45 + 0.55 * depth)))
+        aim = ((at - crown).normalized() + Vector((random.gauss(0, 0.4), random.gauss(0, 0.4), random.uniform(-0.1, 0.5)))).normalized()
+        leaf_card(leaves, at, aim, 0.36 * random.uniform(0.8, 1.2), crown, crown, random.randrange(4), 0.40 + 0.45 * depth + 0.15 * h)
+    wood.build(root)
+    leaves.build(root)
+
+
+def butterfly_wing():
+    """The right pair of wings, hinged at x = 0, front towards +Y: a bright field with a dark scalloped
+    edge, white edge spots and dark veins (vertex colours; white is tinted in the game)."""
+    b = Builder("Wing")
+    ink, bright, spot = (0.03, 0.025, 0.03), (1.0, 1.0, 1.0), (0.95, 0.95, 0.90)
+    fore = ((0.0, 0.015), (0.10, 0.105), (0.20, 0.165), (0.265, 0.170), (0.275, 0.125), (0.255, 0.070), (0.225, 0.020), (0.12, 0.000))
+    hind = ((0.0, -0.005), (0.11, 0.005), (0.195, -0.010), (0.215, -0.065), (0.185, -0.125), (0.130, -0.165), (0.075, -0.150), (0.025, -0.080))
+    for outline, lift in ((hind, 0.0), (fore, 0.004)):
+        pts = []
+        for i in range(len(outline)):
+            p0, p1, p2, p3 = (Vector(outline[(i + k) % len(outline)]) for k in (-1, 0, 1, 2))
+            for step in range(4):
+                t = step / 4
+                pts.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        root = Vector((0.0, sum(p.y for p in pts) / len(pts) * 0.25))
+        n = len(pts)
+        rows = []
+        for u, colour in ((0.04, ink), (0.16, bright), (0.55, bright), (0.76, bright), (0.80, ink), (0.90, None), (0.965, ink), (1.0, ink)):
+            row = []
+            for k, p in enumerate(pts):
+                q = root + (p - root) * u
+                c = colour if colour else (spot if k % 3 == 1 and p.x > 0.10 else ink)
+                if colour == bright and k % 4 == 0:
+                    c = (0.22, 0.20, 0.20)
+                row.append(b.vert((q.x, q.y, lift + 0.018 * math.sin(u * 2.2)), c, Vector((0, 0, 1))))
+            rows.append(row)
+        for r0, r1 in zip(rows, rows[1:]):
+            for k in range(n):
+                b.face((r0[k], r0[(k + 1) % n], r1[(k + 1) % n], r1[k]), [(0, 0)] * 4, "wing")
+    b.build()
+
+
 def scan(source):
     """A downloaded CC0 prop (tools/fetch_cc0.py get models <id> --res 1k), kept as it is with its own maps."""
     folder = os.path.join(ROOT, "build", "downloads", source)
@@ -797,6 +1170,12 @@ MODELS = {
     "tree_far": lambda: tree("TreeFar", 5, 6.0, 130, 1.9, True),
     "poplar": poplar,
     "haystack": haystack,
+    "bush": bush,
+    "butterfly_wing": butterfly_wing,
+    "hen": hen,
+    "well": well,
+    "tractor": tractor,
+    "sunflower": sunflower,
     "wattle": build_wattle,
     "wattle_far": build_wattle_far,
     "grass_near": lambda: grass_patch("GrassNear", 3, 100, 0.09, 0.25, 0.0145, 0.38, 2),

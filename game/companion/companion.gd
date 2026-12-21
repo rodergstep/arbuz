@@ -38,6 +38,7 @@ var _point_time: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(CardView.PEOPLE)
 	_body = Node3D.new()
 	add_child(_body)
 	_model = ModelPainter.load_model("tygrytsa")

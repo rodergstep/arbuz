@@ -18,7 +18,15 @@ const REPLACES: Dictionary[String, String] = {
 	"pot_fence": "wattle",
 	"poppies": "poppies",
 	"haystack": "haystack",
+	"bush": "bush",
+	"hedge": "bush",
+	"hen": "hen",
+	"well": "well",
+	"tractor": "tractor",
+	"sunflower": "sunflower",
 }
+## Those that also stand alone or move about (one mesh, no joints).
+const THINGS: Array[String] = ["hen", "well", "tractor", "sunflower", "bush", "haystack"]
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {
 	"whitewash": ["whitewash", Color(1.0, 0.99, 0.96), 1.6, 1.0],
@@ -42,6 +50,9 @@ const PLANTS: Dictionary[String, Array] = {
 	"daisy": [Color(0.96, 0.95, 0.90), Color(0.97, 0.96, 0.92), 0.0, 0.5, 0.07, 0.6],
 	"cornflower": [Color(0.18, 0.28, 0.86), Color(0.22, 0.34, 0.92), 0.0, 0.6, 0.07, 0.6],
 	"pollen": [Color(0.95, 0.70, 0.10), Color(0.98, 0.76, 0.14), 0.0, 0.1, 0.07, 0.8],
+	"ray": [Color(0.86, 0.46, 0.03), Color(0.98, 0.68, 0.05), 0.0, 0.45, 0.07, 0.55],
+	"florets": [Color(0.16, 0.085, 0.03), Color(0.20, 0.11, 0.04), 0.0, 0.0, 0.07, 0.9],
+	"broadleaf": [Color(0.16, 0.27, 0.07), Color(0.26, 0.40, 0.11), 0.0, 0.5, 0.07, 0.55],
 	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
 }
 
@@ -93,7 +104,7 @@ static func _plain(surface: String) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.roughness = 0.8
 	match surface:
-		"glass":
+		"glass", "cab_glass":
 			mat.albedo_color = Color(0.05, 0.07, 0.09)
 			mat.roughness = 0.06
 			mat.metallic_specular = 0.8
@@ -103,6 +114,49 @@ static func _plain(surface: String) -> StandardMaterial3D:
 			mat.roughness = 0.55
 		"curtain":
 			mat.albedo_color = Color(0.86, 0.84, 0.78)
+		"feather":
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 0.9
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.16, 0.14, 0.11)
+		"comb":
+			mat.albedo_color = Color(0.70, 0.05, 0.04)
+			mat.roughness = 0.5
+		"beak":
+			mat.albedo_color = Color(0.86, 0.56, 0.16)
+			mat.roughness = 0.5
+		"eye":
+			mat.albedo_color = Color(0.02, 0.015, 0.01)
+			mat.roughness = 0.08
+		"rope":
+			mat.albedo_color = Color(0.62, 0.50, 0.32)
+			mat.roughness = 0.95
+		"wing":
+			# Butterfly scales: dark veins and edge in the vertex colours, the bright field is tinted.
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 0.7
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.35, 0.3, 0.25)
+		"rubber":
+			mat.vertex_color_use_as_albedo = true
+			mat.albedo_color = Color(0.045, 0.043, 0.04)
+			mat.roughness = 0.85
+		"paint_blue", "paint_cream":
+			# Old machine paint: glossy on top, dull and a little uneven underneath.
+			mat.albedo_color = Color(0.05, 0.20, 0.46) if surface == "paint_blue" else Color(0.86, 0.80, 0.64)
+			mat.roughness = 0.42
+			mat.roughness_texture = texture("whitewash", "orm.jpg")
+			mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3.ONE * 0.8
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.5
+			mat.clearcoat_roughness = 0.25
+		"lamp":
+			mat.albedo_color = Color(0.92, 0.92, 0.88)
+			mat.roughness = 0.1
 		"soot":
 			mat.albedo_color = Color(0.05, 0.045, 0.04)
 		_:

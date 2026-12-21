@@ -128,8 +128,15 @@ func _frame() -> void:
 func _show_card(at: Vector3) -> void:
 	var learning: Node = _town.get("learning")
 	learning.set("is_busy", func() -> bool: return false)
-	var focus: Vector3 = at + Vector3(0.4, 0, 0.2)
-	learning.call("request", StringName(_card), focus, focus + Vector3(1.2, 1.9, 3.4))
+	# The way the game does it: he clicks the thing itself; words without a thing picture the boy's place.
+	var thing: Node = null
+	for node: Node in _town.find_children("*", "Area3D", true, false):
+		if thing == null and node.get("word_id") == StringName(_card) and node.has_method("picture_view"):
+			thing = node
+	if thing != null:
+		_town.call("_on_pickable_clicked", thing)
+	else:
+		learning.call("request", StringName(_card), at, at + Vector3(1.6, 2.0, 3.6))
 	var began: int = Time.get_ticks_msec()
 	for wait: String in _waits:
 		while Time.get_ticks_msec() - began < float(wait) * 1000.0:
