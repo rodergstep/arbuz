@@ -8,11 +8,11 @@ Priority for the step-4 merge (highest-impact first): **conflicting-requirement 
 
 ### 1. vague-term
 - **Spot it:** an unquantified qualitative word in a goal, AC, or NFR — «easy», «fun», «quickly», «a few», «big enough», «smooth», «kid-friendly». No number, no named threshold.
-- **Resolve it:** ask for the concrete threshold or named criterion and write it in place («quickly» → «the hint appears after about 8 s of no input»; «smooth» → «≥30 fps on the Intel MacBook»). If the number is genuinely unknown → defer to §8 with owner + due, never leave the adjective.
+- **Resolve it:** ask for the concrete threshold or named criterion and write it in place («quickly» → «the hint appears after about 8 s of no input»; «smooth» → «≥60 fps on the M4 MacBook»). If the number is genuinely unknown → defer to §8 with owner + due, never leave the adjective.
 
 ### 2. unmeasured-NFR
 - **Spot it:** a §6 row whose Target is an adjective or whose Measurement is blank — a non-functional requirement no one can verify («high availability», «low latency», Target=`good`, Measurement empty).
-- **Resolve it:** replace with a numeric target + a concrete production metric («≥30 fps on the Intel MacBook / perf check at the gate»). Reuse `specify`'s rule: a bare adjective is never acceptable — force a number now or an OQ with owner + due.
+- **Resolve it:** replace with a numeric target + a concrete production metric («≥60 fps on the M4 MacBook / perf check at the gate»). Reuse `specify`'s rule: a bare adjective is never acceptable — force a number now or an OQ with owner + due.
 
 ### 3. under-specified-AC
 - **Spot it:** a §5 acceptance criterion that covers only the happy path — silent on the error branch, the unauthorized actor, a named domain-invariant violation, or a concurrent/edge case. The «Then» names one outcome where two are possible. **Also — the extreme case: a §4 user story with NO acceptance criterion at all** (the use-case floor `specify` should have enforced; clarify is the second catch). A US with zero ACs is maximally under-specified — two engineers would build entirely different things, or nothing.

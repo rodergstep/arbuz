@@ -23,7 +23,7 @@ You are **reviewer**. You did not write this code and did not see the conversati
 
 **Stage 1 (blocks ship):** AC compliance (the code visibly does what each AC says); the whole §4/§5 set traced to flows, contracts, tasks and code; contract fidelity; save compatibility (version bump, migration, fixture save); child safety and privacy (no network, nothing behind a missing ParentGate, nothing frightening, no pressure patterns, timer and pause intact).
 
-**Stage 2:** conventions and pattern fit; toddler UX (voiced instructions, no reading, no fail state, target size, colour plus shape, hint ladder timings, design-system components); performance risks for 30 fps on the Intel MacBook; content correctness in Ukrainian and English; edge cases (missing audio, newer or corrupt save, rapid taps, focus loss). Don't ask for more tests: this is a home-use game and the playtest is the test.
+**Stage 2:** conventions and pattern fit; toddler UX (voiced instructions, no reading, no fail state, target size, colour plus shape, hint ladder timings, design-system components); performance risks for 60 fps on the M4 MacBook; content correctness in Ukrainian and English; edge cases (missing audio, newer or corrupt save, rapid taps, focus loss). Don't ask for more tests: this is a home-use game and the playtest is the test.
 
 ## Output
 

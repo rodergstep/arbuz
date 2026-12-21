@@ -8,7 +8,7 @@ made by the Development Plan; the session **confirms** them and asks only what i
 | Choice | Decision | Source |
 |---|---|---|
 | Engine | Godot 4.7.x standard (not .NET), GDScript (typed) | Development Plan, Phase 0 |
-| Renderer | Compatibility (OpenGL) — the Intel MacBook is the floor | Development Plan, risks |
+| Renderer | Forward+ — Apple Silicon and Windows | Development Plan, risks |
 | Addons | GUT, Dialogic 2, Phantom Camera, Beehave | Development Plan, Phase 0 |
 | Version control | Git + Git LFS for `glb, png, ogg, wav, blend` | Development Plan, Phase 0 |
 | Folders | `autoload/ scenes/ ui/ data/ audio/ tests/ tools/ docs/` | architecture-map template |

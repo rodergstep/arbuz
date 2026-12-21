@@ -24,7 +24,7 @@ The audience is a **3-year-old pre-reader**, playing alone or with a parent, on 
 mouse/trackpad, a touchscreen, or a gamepad. Everything in the canon serves that: no reading, big
 forgiving targets, every instruction spoken, no fail states, calm feedback. The visual direction is
 the project's original, soft, hand-painted look inspired by Miyazaki films (painted skies, warm
-light, wind in the grass; nothing copied), and it must still hold 30 fps on the Intel MacBook.
+light, wind in the grass; nothing copied), and it must still hold 60 fps on the M4 MacBook.
 
 Question phrasing → [`../_shared/ask-style.md`](../_shared/ask-style.md). There is one drawing
 tool: **code** (Markdown + Mermaid for flows, the Godot Theme and component scenes for the real

@@ -29,7 +29,7 @@ large; say so when sizing.
 | `content-data` | data schema (`contracts/word-db.md`, `contracts/content.md`) | `data` | the game loads every data file without warnings |
 | `audio-pipeline` | word-id → file naming contract; tool CLI | `audio` | the tool reports any word id without an audio file |
 | `tooling` | CLI flags + input/output files (`contracts/tools.md`) | `tooling` | run the tool once on real input |
-| `build` | none | `build` | export builds + performance check on the Intel MacBook (manual at gates) |
+| `build` | none | `build` | export builds + performance check on the M4 MacBook (manual at gates) |
 
 Anything that persists player state adds the **save contract** (`contracts/save-format.md`) and
 its migration tests, whatever the area.

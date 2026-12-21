@@ -24,7 +24,7 @@ status: draft              # draft | confirmed-at-gate-1 | …
 
 Original, soft, hand-painted look inspired by Miyazaki films: painted skies, warm light, wind in the
 grass, cozy houses. Toon shading with coloured shadows, hand-painted gradient textures, warm
-grading per time of day. Budget: ≥30 fps on the Intel MacBook. Judged at Gate 3.
+grading per time of day. Budget: ≥60 fps on the M4 MacBook. Judged at Gate 3.
 
 ## Tokens
 

@@ -21,7 +21,7 @@ in English. Identifiers (ADR, GUT, autoload, signal names, file paths) stay as t
 ## Shape
 
 - **`question`** — 2–4 sentences: the context (what we're deciding, with a concrete game
-  example), why it matters (save safety, the child's experience, performance on the Intel
+  example), why it matters (save safety, the child's experience, performance on the M4
   MacBook, reversibility), then «read the options».
 - **Each option**:
   - `label` — 1–5 words, action form: «Accept», «Change it», «Move to open questions», «Drop»,

@@ -16,7 +16,7 @@ A 3D story game where a 3-year-old Ukrainian speaker drives and walks through sm
 | Renderer | Compatibility (OpenGL), for weak hardware |
 | Platforms | macOS (universal build) + Windows desktop; Steam is an option later |
 | Dev machine | MacBook M4, 24 GB |
-| Minimum play machine | Intel MacBook, integrated graphics, 8 GB RAM |
+| Minimum play machine | MacBook M4 (Apple Silicon); Intel Macs dropped 2026-12-21 |
 | Distribution | Family only for now; keep every asset license clean |
 | Unity | Rejected: Unity AI needs a subscription, is still in beta, and the editor is heavy |
 
@@ -91,7 +91,7 @@ Buildings are locked. When he walks up to a door, Tygrytsa asks in Ukrainian, fo
 
 ## Characters, art and audio
 
-The look is stylized low-poly 3D with an original style inspired by the feeling of Miyazaki's films: painted skies with big clouds, soft warm light, lush countryside with wind in the grass, and cozy, detailed houses. No characters or art are copied. It uses toon shading with soft colored shadows, hand-painted gradient textures and warm color grading per time of day, kept light enough for 30 fps on the Intel MacBook.
+The look is a realistic, richly detailed 3D world with friendly characters (see `design-system.md`, Art direction), and keeps the feeling of Miyazaki's films without copying them: painted skies with big clouds, soft warm light, lush countryside with wind in the grass, and cozy, detailed houses. No characters or art are copied. It uses toon shading with soft colored shadows, hand-painted gradient textures and warm color grading per time of day, kept light enough for 30 fps on the Intel MacBook.
 
 | Element | Decision |
 | --- | --- |
@@ -152,7 +152,7 @@ The whole build uses free tools only, following the stages professional studios 
 
 The first build is the Ukraine prologue plus chapter 1 (the bakery), playable start to finish. We test it with our son, adjust, then build chapters 2–4 and the finale.
 
-**Workflow:** Claude writes the code and scenes. We run the builds on the M4 and test them on the Intel MacBook.
+**Workflow:** Claude writes the code and scenes. We run and test the builds on the M4.
 
 **Needed from us:**
 

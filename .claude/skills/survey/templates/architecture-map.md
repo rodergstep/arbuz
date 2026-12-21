@@ -130,7 +130,7 @@ Detailed canon lives in docs/design-system.md; this section only points at the c
 
 ## Performance budget
 
-- Floor machine: Intel MacBook, 8 GB, integrated GPU → ≥30 fps, load ≤10 s.
+- Floor machine: M4 MacBook → ≥60 fps, load ≤10 s.
 - <draw calls / texture memory / shader rules once measured>
 
 ## Constraints & known debt

@@ -98,8 +98,8 @@ Targets are numeric where possible. -->
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Frame rate | ≥30 fps on the Intel MacBook (8 GB, integrated GPU) | perf check at the gate |
-| Load time | scene/chapter loads in ≤10 s on the Intel MacBook | timed at the gate |
+| Frame rate | ≥60 fps on the M4 MacBook | perf check at the gate |
+| Load time | scene/chapter loads in ≤10 s on the M4 MacBook | timed at the gate |
 | Input | works with mouse/trackpad, touch, and the gamepad (USB, 2.4G, Bluetooth) | controls check at the gate |
 | Reading | zero reading needed by the child; every instruction is voiced | review + playtest |
 | Fail states | none; every wrong path leads back to progress | review + scripted playthrough |
