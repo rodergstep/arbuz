@@ -19,7 +19,7 @@ const MAX_3D_PIXELS: float = 1440.0 * 900.0
 static func build(town: Node3D, look: Dictionary) -> void:
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_SKY
-	env.sky = _sky(look)
+	env.sky = sky(look)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
 	env.ambient_light_energy = 1.0
@@ -78,7 +78,7 @@ static func build(town: Node3D, look: Dictionary) -> void:
 		town.get_window().size_changed.connect(fit)
 
 
-static func _sky(look: Dictionary) -> Sky:
+static func sky(look: Dictionary) -> Sky:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = preload("res://game/art/panorama_sky.gdshader")
 	mat.set_shader_parameter(&"panorama", SKY_PHOTO)

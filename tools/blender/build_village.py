@@ -825,7 +825,7 @@ def feather(b, at, back, normal, length, width, tint, lift=0.25):
     for u, w in ((0.0, 0.55), (0.45, 1.0), (0.82, 0.82), (1.0, 0.25)):
         line = []
         for s in (-1, 0, 1):
-            shade = (0.78 + 0.27 * u) * (1.0 if s else 0.93)
+            shade = (0.52 + 0.50 * min(1.0, u * 1.6)) * (1.0 if s else 0.86)
             q = at + tip * length * u + across * s * w * width / 2 + normal * (0.10 * width * (s == 0) - 0.12 * length * u * u)
             line.append(b.vert(q, tuple(c * shade for c in tint), normal + tip * 0.35 + across * s * 0.3))
         rows.append(line)

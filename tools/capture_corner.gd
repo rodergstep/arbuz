@@ -4,6 +4,8 @@ extends SceneTree
 ## godot --audio-driver Dummy --path . --script res://tools/capture_corner.gd -- --tag=x [--shots=play,yard]
 ## --card=hen also opens that word's learning card (at each --wait second) in the last shot's place.
 ## --time=evening|night runs the day forward first.
+## The shot "goal" stands in front of the goal marker, wherever the quest put it.
+## --drive drives his car down the village road past the corner and times every frame.
 ## --cost prints what each part of the picture costs at the last shot.
 ## Shots land in build/look/<tag>_<shot>.png.
 
@@ -22,6 +24,7 @@ var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "star
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
+var _drives: bool = false
 var _time_of_day: String = ""
 var _town: Node
 
@@ -37,6 +40,8 @@ func _initialize() -> void:
 			_shots = arg.substr(8).split(",")
 		elif arg.begins_with("--time="):
 			_time_of_day = arg.substr(7)
+		elif arg == "--drive":
+			_drives = true
 		elif arg == "--cost":
 			_cost = true
 		elif arg.begins_with("--card="):
@@ -72,10 +77,12 @@ func _run() -> void:
 	for shot: String in _shots:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
-		var at: Vector3 = SHOTS[shot][0]
+		var at: Vector3 = SHOTS.get(shot, SHOTS["start"])[0]
+		if shot == "goal":
+			at = (_town.get("marker") as Node3D).global_position + Vector3(-1.0, 0, 4.2)
 		hero.global_position = at
 		friend.global_position = at + Vector3(1.4, 0, 1.0)
-		(hero.get("_body") as Node3D).rotation.y = PI + deg_to_rad(SHOTS[shot][1])
+		(hero.get("_body") as Node3D).rotation.y = PI + deg_to_rad(SHOTS.get(shot, SHOTS["start"])[1])
 		(friend.get("_body") as Node3D).rotation.y = PI - 0.5
 		for i: int in SETTLE / 2:
 			await _frame()
@@ -108,11 +115,52 @@ func _run() -> void:
 				]
 			)
 		)
+	if _drives:
+		await _drive()
 	if _cost:
 		await _show_costs()
 	if _card != "":
 		await _show_card(hero.global_position)
 	quit()
+
+
+func _drive() -> void:
+	var car: Node3D = _town.get("car")
+	car.global_position = Vector3(-24, 0.1, 16)
+	car.rotation.y = 0.0
+	_town.call("_enter_car")
+	for i: int in 40:
+		await _frame()
+	var times: Array[float] = []
+	var hidden: int = 0
+	var began: int = Time.get_ticks_msec()
+	while car.global_position.z > -17.0 and Time.get_ticks_msec() - began < 15000:
+		car.call("drive_to", Vector3(-24, 0, -20))
+		var drawn: int = Engine.get_frames_drawn()
+		var start: int = Time.get_ticks_usec()
+		await process_frame
+		times.append((Time.get_ticks_usec() - start) / 1000.0)
+		hidden += int(Engine.get_frames_drawn() == drawn)
+		if absf(car.global_position.z) < 0.15:
+			root.get_texture().get_image().save_png(
+				ProjectSettings.globalize_path("res://build/look/%s_drive.png" % _tag)
+			)
+	var total: float = 0.0
+	for ms: float in times:
+		total += ms
+	times.sort()
+	print(
+		(
+			"SHOT drive frames=%d average=%.2f ms, slowest 1 in 100=%.2f ms, reached z=%.0f %s"
+			% [
+				times.size(),
+				total / times.size(),
+				times[int(times.size() * 0.99) - 1],
+				car.global_position.z,
+				"" if hidden < 5 else "INVALID (covered)"
+			]
+		)
+	)
 
 
 ## One frame, drawn even when other windows cover ours (macOS stops drawing those by itself). The tool

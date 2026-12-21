@@ -140,7 +140,7 @@ func _go(next: int) -> void:
 		host.call("say_when_free", step.start_line)
 	match step.kind:
 		QuestStep.Kind.GET_IN_CAR:
-			host.call("place_marker", host.call("car_position") + Vector3(-2.2, 0, 0))
+			host.call("place_marker", host.call("car_position") + Vector3(-2.2, 0, 0), &"car")
 		QuestStep.Kind.DRIVE_TO, QuestStep.Kind.WALK_TO, QuestStep.Kind.TALK_TO:
 			if step.spots.is_empty():
 				host.call("clear_marker")

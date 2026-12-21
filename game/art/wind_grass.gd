@@ -29,7 +29,7 @@ func scatter(area: Rect2, count: int, blocked: Callable, seed_value: int = 7) ->
 		spots.append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _tuft_mesh()
+	mm.mesh = RealMaterials.mesh("grass_tall") if PaintedMaterials.realistic else _tuft_mesh()
 	mm.instance_count = spots.size()
 	for i: int in spots.size():
 		mm.set_instance_transform(i, spots[i])

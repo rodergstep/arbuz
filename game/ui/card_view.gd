@@ -13,7 +13,9 @@ const PERSON_WIDTH: float = 0.75
 
 
 ## The best camera place for looking at `target`, starting from `view_from`.
-static func clear(tree: SceneTree, space: PhysicsDirectSpaceState3D, target: Vector3, view_from: Vector3) -> Vector3:
+static func clear(
+	tree: SceneTree, space: PhysicsDirectSpaceState3D, target: Vector3, view_from: Vector3
+) -> Vector3:
 	var arm: Vector3 = view_from - target
 	for turn: float in TURNS:
 		var from: Vector3 = target + arm.rotated(Vector3.UP, deg_to_rad(turn))

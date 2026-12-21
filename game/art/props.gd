@@ -61,6 +61,7 @@ static func _builders() -> Dictionary[String, Callable]:
 		"milk": _milk,
 		"flour": _flour,
 		"ball": _ball,
+		"shoes": _shoes,
 		"flower": _flower,
 		"dog": _dog,
 		"cat": _cat,
@@ -548,6 +549,21 @@ static func _cloud(root: Node3D) -> void:
 
 
 static func _moon(root: Node3D) -> void:
+	if PaintedMaterials.realistic:
+		# A full moon that glows by itself, with its grey seas.
+		var disc: SphereMesh = SphereMesh.new()
+		disc.radius = 0.5
+		disc.height = 1.0
+		root.add_child(_glowing(disc, Color(1.0, 0.95, 0.80), Vector3.ZERO))
+		for sea: Vector3 in [Vector3(-0.16, 0.14, 0.13), Vector3(0.14, -0.1, 0.1), Vector3(0.17, 0.2, 0.07)]:
+			var spot: SphereMesh = SphereMesh.new()
+			spot.radius = sea.z
+			spot.height = sea.z * 2.0
+			var at: Vector3 = Vector3(sea.x, sea.y, 0.5) * 0.9
+			var inst: MeshInstance3D = _glowing(spot, Color(0.86, 0.80, 0.66), at)
+			inst.scale.z = 0.3
+			root.add_child(inst)
+		return
 	_sphere(root, 0.5, Color(0.98, 0.95, 0.75), Vector3.ZERO)
 	_sphere(root, 0.42, Color(0.16, 0.2, 0.38), Vector3(0.3, 0.15, 0.25))
 
@@ -672,6 +688,26 @@ static func _lion(root: Node3D) -> void:
 	var tail: MeshInstance3D = _cyl(root, 0.04, 0.05, 0.7, fur, Vector3(0, 0.9, -0.85))
 	tail.rotation.x = -0.8
 	_sphere(root, 0.1, Color(0.75, 0.42, 0.18), Vector3(0, 1.15, -1.1))
+
+
+## A pair of little red shoes: "come and stand here" (the goal marker's picture).
+static func _shoes(root: Node3D) -> void:
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * 0.2
+		var sole: MeshInstance3D = _sphere(root, 0.2, WHITE, Vector3(x, 0.05, 0.05), 0.1)
+		sole.scale = Vector3(0.85, 1.0, 1.6)
+		var toe: MeshInstance3D = _sphere(root, 0.18, Color(0.86, 0.16, 0.14), Vector3(x, 0.13, 0.15))
+		toe.scale = Vector3(0.85, 0.75, 1.2)
+		_cyl(root, 0.13, 0.15, 0.24, Color(0.86, 0.16, 0.14), Vector3(x, 0.22, -0.1))
+		_cyl(root, 0.1, 0.1, 0.02, INK, Vector3(x, 0.345, -0.1))
+		for k: int in 2:
+			_box(root, Vector3(0.16, 0.025, 0.03), WHITE, Vector3(x, 0.27 - k * 0.05, 0.04 + k * 0.06))
+
+
+static func _glowing(shape: PrimitiveMesh, colour: Color, at: Vector3) -> MeshInstance3D:
+	var inst: MeshInstance3D = Blocks.flat_mesh(shape, colour, at)
+	(shape.material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return inst
 
 
 static func _hen(root: Node3D) -> void:

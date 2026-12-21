@@ -78,6 +78,7 @@ func _clickable(model: String, word: StringName, pick: Vector3) -> Clickable:
 	holder.add_child(art)
 	var thing: Clickable = Clickable.new()
 	thing.setup(word, entry.uk if entry != null else "", String(word), holder, pick)
+	thing.has_face = true
 	add_child(thing)
 	return thing
 

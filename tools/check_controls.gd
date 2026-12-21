@@ -2,13 +2,18 @@ extends SceneTree
 ## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
 ## events through the input system and prints what each one did. It needs a window (headless has a
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
+## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive
 
-const VILLAGE: String = "res://game/world/greybox/greybox_village.tscn"
+const TOWNS: Dictionary[String, String] = {
+	"ukraine": "res://game/world/greybox/greybox_village.tscn",
+	"england": "res://game/world/england/england_town.tscn",
+}
 const SCREEN: Vector2 = Vector2(1280, 720)
 
 var _case: String = "map"
+var _town: String = "ukraine"
 var _village: Node
 var _hero: Node3D
 var _car: Node3D
@@ -22,13 +27,15 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--case="):
 			_case = arg.substr(7)
+		elif arg.begins_with("--town="):
+			_town = arg.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var save: Node = root.get_node("SaveSystem")
-	save.set("save_dir", "user://dev_saves/controls_%s" % _case)
+	save.set("save_dir", "user://dev_saves/controls_%s_%s" % [_town, _case])
 	save.call("load_profile")
 	(save.get("settings") as Dictionary)["microphone"] = false
-	_village = (load(VILLAGE) as PackedScene).instantiate()
+	_village = (load(TOWNS[_town]) as PackedScene).instantiate()
 	root.add_child(_village)
 	_run.call_deferred()
 
@@ -58,6 +65,8 @@ func _run() -> void:
 			await _hold()
 		"drive":
 			await _drive()
+	if not ["map", "walk", "hold", "drive"].has(_case):
+		_judge("unknown case", false)
 	print("CONTROLS %s fails=%d" % [_case, _fails])
 	quit(mini(_fails, 1))
 
@@ -117,11 +126,18 @@ func _hold() -> void:
 		await _wait(1.5)
 		var from: Vector3 = _hero.global_position
 		_mouse(at, true)
-		await _wait(4.0)
-		var moved: float = from.distance_to(_hero.global_position)
+		for i: int in 240:
+			# The real cursor may cross this window while someone uses the Mac: ours has the last word.
+			_move(at)
+			await process_frame
+		var way: Vector3 = _hero.global_position - from
 		_mouse(at, false)
+		# He must go where the pointer is: left, right, or straight ahead.
+		var side: float = signf(at.x - SCREEN.x / 2.0)
+		var right_way: bool = way.x * side > 2.0 if side != 0.0 else way.z < -4.0
 		_judge(
-			"hold %s, moved %.1f m to %s" % [at, moved, _hero.global_position], moved > 6.0 and _seen(_hero)
+			"hold %s, moved %.1f m to %s" % [at, way.length(), _hero.global_position],
+			way.length() > 6.0 and right_way and _seen(_hero)
 		)
 
 
@@ -178,10 +194,7 @@ func _click(at: Vector2) -> void:
 
 
 func _mouse(at: Vector2, down: bool) -> void:
-	var move: InputEventMouseMotion = InputEventMouseMotion.new()
-	move.position = at
-	move.global_position = at
-	Input.parse_input_event(move)
+	_move(at)
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = down
@@ -189,6 +202,13 @@ func _mouse(at: Vector2, down: bool) -> void:
 	event.global_position = at
 	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 	Input.parse_input_event(event)
+
+
+func _move(at: Vector2) -> void:
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	Input.parse_input_event(move)
 
 
 func _wait(seconds: float) -> void:

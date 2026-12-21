@@ -26,6 +26,13 @@ var _pressed: bool = false
 var _press_time: float = 0.0
 var _repeat: float = 0.0
 var _hovered: PasswordCard
+## Where the pointer was last seen by an event (mouse or touch): holding follows this.
+var _at: Vector2
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_at = (event as InputEventMouse).position
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,7 +59,7 @@ func _process(delta: float) -> void:
 	_repeat -= delta
 	if _press_time >= HOLD_DELAY and _repeat <= 0.0:
 		_repeat = HOLD_REPEAT
-		ground_held.emit(_ground_point(get_viewport().get_mouse_position()))
+		ground_held.emit(_ground_point(_at))
 
 
 func _click(screen_pos: Vector2) -> void:

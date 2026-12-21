@@ -35,9 +35,9 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## The meadow and the roads: one surface with a gentle swell (the collision stays flat).
-static func ground_mesh() -> MeshInstance3D:
+static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> MeshInstance3D:
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(90, 90)
+	plane.size = Vector2(size, size)
 	plane.subdivide_width = 300
 	plane.subdivide_depth = 300
 	var mat: ShaderMaterial = ShaderMaterial.new()
@@ -49,10 +49,10 @@ static func ground_mesh() -> MeshInstance3D:
 			)
 	var ends: PackedVector4Array = PackedVector4Array()
 	var widths: PackedFloat32Array = PackedFloat32Array()
-	for path: Array in PATHS:
+	for path: Array in roads:
 		ends.append(path[0])
 		widths.append(path[1])
-	mat.set_shader_parameter(&"path_count", PATHS.size())
+	mat.set_shader_parameter(&"path_count", roads.size())
 	ends.resize(16)
 	widths.resize(16)
 	mat.set_shader_parameter(&"paths", ends)
@@ -104,7 +104,7 @@ static func backdrop() -> Node3D:
 		var y: float = _far_height(noise, p.x, p.y) - 0.3
 		spots.append(Scenery.at(Vector3(p.x, y, p.y), rng.randf() * 360.0, rng.randf_range(0.8, 1.5)))
 	var trees: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	trees.multimesh = _many(RealMaterials.mesh("tree_far"), spots, Vector3.ZERO)
+	trees.multimesh = many(RealMaterials.mesh("tree_far"), spots, Vector3.ZERO)
 	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root_node.add_child(trees)
 	return root_node
@@ -116,7 +116,8 @@ static func _far_height(noise: FastNoiseLite, x: float, z: float) -> float:
 	return -0.18 + climb * (11.0 + 15.0 * noise.get_noise_2d(x, z)) + minf(maxf(out, 0.0), 30.0) * 0.012
 
 
-static func _many(mesh: Mesh, spots: Array[Transform3D], centre: Vector3) -> MultiMesh:
+## Many copies of one mesh as a MultiMesh, placed round `centre`.
+static func many(mesh: Mesh, spots: Array[Transform3D], centre: Vector3) -> MultiMesh:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -188,8 +189,10 @@ func _fences() -> void:
 
 ## Nothing grows on roads, inside houses or where feet have worn the yard.
 func _bare(p: Vector2, margin: float) -> bool:
-	if road_distance(p) < margin:
-		return true
+	return road_distance(p) < margin or _in_house(p)
+
+
+func _in_house(p: Vector2) -> bool:
 	return absf(p.x - HATA.x) < 2.85 and absf(p.y - HATA.z) < 2.55
 
 
@@ -216,26 +219,57 @@ func _spots(cell: Rect2, per_metre: float, margin: float, low: float, high: floa
 	for i: int in int(cell.get_area() * per_metre):
 		var p: Vector2 = cell.position + Vector2(_rng.randf(), _rng.randf()) * cell.size
 		var edge: float = road_distance(p)
-		# The verge is trodden: grass gets shorter and sparser towards the road.
-		if not _on_strip(p) and (_bare(p, margin) or _rng.randf() > 0.6 + edge * 0.8):
+		# Blades stand wherever the ground is painted green, shorter on the trodden verge.
+		if _in_house(p) or turf(p) < 0.42 + margin:
 			continue
 		var size: float = _rng.randf_range(low, high) * lerpf(0.5, 1.0, clampf(edge / 1.4, 0.0, 1.0))
 		out.append(Scenery.at(Vector3(p.x, 0, p.y), _rng.randf() * 360.0, size))
 	return out
 
 
-## The turf left between the wheel ruts of a cart road (the same wave as in ground.gdshader).
-func _on_strip(p: Vector2) -> bool:
-	if 0.5 + 0.25 * (sin(p.x * 0.9) + sin(p.y * 0.9)) < 0.45 or _rng.randf() > 0.8:
-		return false
-	for path: Array in PATHS:
+## How green the ground is here (0 soil, 1 meadow): the same sums as in ground.gdshader, so the blades
+## and the painted turf share one edge.
+static func turf(p: Vector2, roads: Array[Array] = PATHS) -> float:
+	var best: float = INF
+	var middle: float = 0.0
+	var cart: bool = false
+	for path: Array in roads:
 		var line: Vector4 = path[0]
 		var near: Vector2 = Geometry2D.get_closest_point_to_segment(
 			p, Vector2(line.x, line.y), Vector2(line.z, line.w)
 		)
-		if float(path[1]) > 1.0 and p.distance_to(near) < 0.24:
-			return true
-	return false
+		var away: float = p.distance_to(near)
+		if away - float(path[1]) < best:
+			best = away - float(path[1])
+			middle = away
+			cart = float(path[1]) >= 1.0
+	if best > 1.2:
+		return 1.0
+	var patchy: float = _noise(p * 0.45)
+	var edge: float = best + (patchy - 0.5) * 1.1 + (_noise(p * 2.6) - 0.5) * 0.45
+	var grass: float = smoothstep(-0.35, 0.25, edge - 0.05)
+	if cart:
+		var wave: float = 0.5 + 0.25 * (sin(p.x * 0.9) + sin(p.y * 0.9))
+		var strip: float = 1.0 - smoothstep(0.12, 0.42, middle + (patchy - 0.5) * 0.5)
+		grass = maxf(grass, strip * smoothstep(0.34, 0.50, wave) * 0.85)
+	return grass
+
+
+static func _hash(p: Vector2) -> float:
+	var q: Vector2 = Vector2(fposmod(p.x * 123.34, 1.0), fposmod(p.y * 456.21, 1.0))
+	q += Vector2.ONE * q.dot(q + Vector2.ONE * 45.32)
+	return fposmod(q.x * q.y, 1.0)
+
+
+static func _noise(p: Vector2) -> float:
+	var i: Vector2 = p.floor()
+	var f: Vector2 = p - i
+	var u: Vector2 = f * f * (Vector2.ONE * 3.0 - f * 2.0)
+	return lerpf(
+		lerpf(_hash(i), _hash(i + Vector2(1, 0)), u.x),
+		lerpf(_hash(i + Vector2(0, 1)), _hash(i + Vector2(1, 1)), u.x),
+		u.y
+	)
 
 
 ## Uncut grass where no scythe reaches: along walls and fences, round trunks, and in loose drifts.
@@ -296,7 +330,7 @@ func _chunk(mesh: Mesh, spots: Array[Transform3D], from: float, to: float) -> vo
 	for spot: Transform3D in spots:
 		centre += spot.origin / spots.size()
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = _many(mesh, spots, centre)
+	inst.multimesh = many(mesh, spots, centre)
 	inst.position = centre
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

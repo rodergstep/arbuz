@@ -16,6 +16,8 @@ const FERRY_TRIP: Vector3 = Vector3(0, 0, -18)
 
 const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
+## The big button opens the card of a thing this close (metres).
+const USE_REACH: float = 1.6
 const WELL_POS: Vector3 = Vector3(-19, 0, 5)
 const PETAL_COLOR: Color = Color(1.0, 0.80, 0.18)
 ## The sunflower field west of the start, and the village edge for the wicker fence.
@@ -177,6 +179,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_exit_car()
 		elif hero.global_position.distance_to(car.global_position) <= ENTER_DISTANCE:
 			_enter_car()
+		else:
+			var thing: Clickable = Clickable.nearest(get_tree(), hero.global_position, USE_REACH)
+			if thing != null:
+				_on_pickable_clicked(thing)
 	elif event.is_action_pressed(&"horn") and car.driving:
 		car.honk()
 
@@ -273,9 +279,10 @@ func _physics_process(_delta: float) -> void:
 # --- Quest host (called by QuestRunner) --------------------------------------------
 
 
-func place_marker(pos: Vector3) -> void:
+func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
 	clear_marker()
 	marker = GoalMarker.new()
+	marker.picture = picture
 	add_child(marker)
 	marker.global_position = Vector3(pos.x, 0.0, pos.z)
 	marker.reached.connect(_on_marker_reached)
@@ -362,7 +369,7 @@ func _on_find_click(thing: Clickable) -> void:
 	thing.activate()
 	thing.say_name()
 	if _find_wrong >= 2:
-		place_marker(_find_target.global_position)
+		place_marker(_find_target.global_position, _find_target.word_id)
 		Speech.line("find:glow", word)
 	else:
 		Speech.line("find:retry", word)
@@ -962,7 +969,7 @@ func _build_clickables() -> void:
 		var size: Vector3 = Vector3(2.0, 2.5, 2.0)
 		if art.get_child_count() == 0:
 			# The thing's look is drawn by the town (a house); the clickable is only its area.
-			size = _pick_size_for(thing["id"])
+			size = Vector3(5.6, 4.5, 5.2) if thing["id"] == &"house" else size
 		var c: Clickable = Clickable.new()
 		c.name = String(thing["id"]).capitalize()
 		c.setup(thing["id"], thing["uk"], thing["en"], art, size)
@@ -970,20 +977,13 @@ func _build_clickables() -> void:
 		c.global_position = thing["pos"]
 
 
-func _pick_size_for(id: StringName) -> Vector3:
-	return Vector3(5.6, 4.5, 5.2) if id == &"house" else Vector3(2.0, 2.5, 2.0)
-
-
 func _art_for(id: StringName) -> Node3D:
-	match id:
-		&"tree":
-			var root: Node3D = Node3D.new()
-			root.add_child(Blocks.prop("tree", Vector3.ZERO, 40.0, Vector3.ONE, Scenery.TREE_LEAVES))
-			return root
-		&"sunflower":
-			var root: Node3D = Node3D.new()
-			root.add_child(Blocks.prop("sunflower", Vector3.ZERO, 0.0, Vector3.ONE, [PETAL_COLOR]))
-			return root
+	if id == &"tree" or id == &"sunflower":
+		var root: Node3D = Node3D.new()
+		var sways: Array[Color] = [PETAL_COLOR]
+		sways = Scenery.TREE_LEAVES if id == &"tree" else sways
+		root.add_child(Blocks.prop(id, Vector3.ZERO, 40.0 if id == &"tree" else 0.0, Vector3.ONE, sways))
+		return root
 	return Props.make(id)
 
 

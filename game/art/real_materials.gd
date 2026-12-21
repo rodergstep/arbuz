@@ -26,7 +26,9 @@ const REPLACES: Dictionary[String, String] = {
 	"sunflower": "sunflower",
 }
 ## Those that also stand alone or move about (one mesh, no joints).
-const THINGS: Array[String] = ["hen", "well", "tractor", "sunflower", "bush", "haystack"]
+const THINGS: Array[String] = [
+	"hata", "tree", "fence", "hen", "well", "tractor", "sunflower", "bush", "haystack"
+]
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {
 	"whitewash": ["whitewash", Color(1.0, 0.99, 0.96), 1.6, 1.0],
@@ -50,7 +52,7 @@ const PLANTS: Dictionary[String, Array] = {
 	"daisy": [Color(0.96, 0.95, 0.90), Color(0.97, 0.96, 0.92), 0.0, 0.5, 0.07, 0.6],
 	"cornflower": [Color(0.18, 0.28, 0.86), Color(0.22, 0.34, 0.92), 0.0, 0.6, 0.07, 0.6],
 	"pollen": [Color(0.95, 0.70, 0.10), Color(0.98, 0.76, 0.14), 0.0, 0.1, 0.07, 0.8],
-	"ray": [Color(0.86, 0.46, 0.03), Color(0.98, 0.68, 0.05), 0.0, 0.45, 0.07, 0.55],
+	"ray": [Color(0.80, 0.34, 0.01), Color(0.94, 0.55, 0.01), 0.0, 0.25, 0.07, 0.55],
 	"florets": [Color(0.16, 0.085, 0.03), Color(0.20, 0.11, 0.04), 0.0, 0.0, 0.07, 0.9],
 	"broadleaf": [Color(0.16, 0.27, 0.07), Color(0.26, 0.40, 0.11), 0.0, 0.5, 0.07, 0.55],
 	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
@@ -117,9 +119,8 @@ static func _plain(surface: String) -> StandardMaterial3D:
 		"feather":
 			mat.vertex_color_use_as_albedo = true
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			mat.roughness = 0.9
-			mat.backlight_enabled = true
-			mat.backlight = Color(0.16, 0.14, 0.11)
+			mat.albedo_color = Color(0.80, 0.77, 0.72)
+			mat.roughness = 0.95
 		"comb":
 			mat.albedo_color = Color(0.70, 0.05, 0.04)
 			mat.roughness = 0.5

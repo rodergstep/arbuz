@@ -29,6 +29,9 @@ const WALKERS: Array[String] = [
 	"hen"
 ]
 
+## Small in real life: shown bigger on a card, so he sees them well.
+const CLOSER: Dictionary[String, float] = {"hen": 1.7}
+
 static var _scenes: Dictionary[String, PackedStringArray] = {}
 static var _loaded: bool = false
 
@@ -84,6 +87,9 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 		"sky":
 			# Looking up into the sky: it fills the picture.
 			camera.look_at_from_position(Vector3(0, 0.6, 7.0) * zoom, Vector3(0, 3.6, 0) * zoom)
+		"night":
+			# A little higher: the moon and the stars belong in the picture.
+			camera.look_at_from_position(CAMERA_OFFSET * zoom, Vector3(0, 1.35, 0) * zoom)
 		"lawn":
 			# Down in the grass, as a child would look at it.
 			camera.look_at_from_position(Vector3(0, 0.7, 3.0) * zoom, Vector3(0, 0.25, 0) * zoom)
@@ -105,6 +111,16 @@ func _process(delta: float) -> void:
 
 
 func _build_ground(kind: String) -> void:
+	if kind == "farm":
+		for x: float in [-4.2, -2.1, 0.0, 2.1, 4.2] if PaintedMaterials.realistic else [0.0]:
+			var fence: Node3D = Props.make(&"fence")
+			fence.position = Vector3(x, 0, -3.0)
+			add_child(fence)
+	if PaintedMaterials.realistic:
+		CardSet.build(self, kind)
+		if kind == "rain":
+			_add_rain()
+		return
 	# The same light as the town (golden morning, painted sky), so the scene looks like the game.
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -157,25 +173,7 @@ func _build_ground(kind: String) -> void:
 			env.background_mode = Environment.BG_COLOR
 			env.background_color = Color(0.62, 0.68, 0.76)
 			sun.light_energy = 0.5
-			var rain: CPUParticles3D = CPUParticles3D.new()
-			var streak: QuadMesh = QuadMesh.new()
-			streak.size = Vector2(0.03, 0.4)
-			var rain_mat: StandardMaterial3D = StandardMaterial3D.new()
-			rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			rain_mat.albedo_color = Color(0.85, 0.9, 1.0)
-			rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-			streak.material = rain_mat
-			rain.mesh = streak
-			rain.amount = 300
-			rain.lifetime = 0.8
-			rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-			rain.emission_box_extents = Vector3(6, 0.3, 4)
-			rain.position = Vector3(0, 5, 0)
-			rain.direction = Vector3.DOWN
-			rain.gravity = Vector3(0, -12, 0)
-			rain.initial_velocity_min = 6.0
-			rain.initial_velocity_max = 8.0
-			add_child(rain)
+			_add_rain()
 		"sky":
 			# A deep, clear blue sky (the painted sky's top colour, bright and saturated).
 			env.background_mode = Environment.BG_COLOR
@@ -230,10 +228,29 @@ func _build_ground(kind: String) -> void:
 				)
 				tuft.rotation.z = randf_range(-0.3, 0.3)
 				add_child(tuft)
-	if kind == "farm":
-		var fence: Node3D = Props.make(&"fence")
-		fence.position = Vector3(0, 0, -3.0)
-		add_child(fence)
+
+
+## Falling rain over the whole scene.
+func _add_rain() -> void:
+	var rain: CPUParticles3D = CPUParticles3D.new()
+	var streak: QuadMesh = QuadMesh.new()
+	streak.size = Vector2(0.012, 0.34) if PaintedMaterials.realistic else Vector2(0.03, 0.4)
+	var rain_mat: StandardMaterial3D = StandardMaterial3D.new()
+	rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_mat.albedo_color = Color(0.85, 0.9, 1.0)
+	rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	streak.material = rain_mat
+	rain.mesh = streak
+	rain.amount = 700 if PaintedMaterials.realistic else 300
+	rain.lifetime = 0.8
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(6, 0.3, 4)
+	rain.position = Vector3(0, 5, 0)
+	rain.direction = Vector3.DOWN
+	rain.gravity = Vector3(0, -12, 0)
+	rain.initial_velocity_min = 6.0
+	rain.initial_velocity_max = 8.0
+	add_child(rain)
 
 
 ## A pale ripple line that slides from `from` to `to` over and over.
@@ -250,6 +267,8 @@ func _add_ripple(from: Vector3, to: Vector3, speed: float, offset: float, width:
 
 func _add_actor(parts: PackedStringArray) -> void:
 	var thing: String = parts[0]
+	if thing == "cloud" and PaintedMaterials.realistic:
+		return  # The photographed sky has its own.
 	var action: String = parts[1]
 	var start: Vector3 = Vector3(float(parts[2]), 0, float(parts[3]))
 	var extra: PackedStringArray = parts.slice(4)
@@ -307,7 +326,9 @@ func _make(thing: String) -> Node3D:
 	if not Props.is_model(StringName(thing)):
 		return art
 	var holder: Node3D = Node3D.new()
-	art.rotation.y = PI
+	art.rotation.y = 0.0 if thing == "sunflower" else PI
+	if PaintedMaterials.realistic:
+		art.scale *= float(CLOSER.get(thing, 1.0))
 	holder.add_child(art)
 	return holder
 

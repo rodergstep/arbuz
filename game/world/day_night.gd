@@ -7,6 +7,8 @@ extends Node
 
 const EVENING_AT: float = 420.0
 const NIGHT_AT: float = 470.0
+## How much the night sky lights the ground (1 = the day's share).
+const NIGHT_GLOW: float = 4.4
 const MORNING_AT: float = 590.0
 
 var town: GreyboxVillage
@@ -31,6 +33,9 @@ func setup(the_town: GreyboxVillage, lights: Array[Vector3]) -> void:
 	if _env != null and _env.sky != null:
 		_sky = _env.sky.sky_material as ShaderMaterial
 	_day = _read()
+	if PaintedMaterials.realistic:
+		# The window materials are shared and outlive a town: start with the lamps out.
+		_set_moonlight(0.0)
 	for spot: Vector3 in lights:
 		var light: OmniLight3D = OmniLight3D.new()
 		light.light_color = Color(1.0, 0.8, 0.5)
@@ -74,15 +79,17 @@ func _process(delta: float) -> void:
 	elif _phase == 1 and _clock >= NIGHT_AT:
 		_phase = 2
 		if PaintedMaterials.realistic:
+			# Moonlight: weak, cool and soft-edged. The sky's own glow is lifted, so he still sees well.
 			_blend(
-				Color(0.66, 0.76, 1.0),
-				0.62,
+				Color(0.62, 0.74, 1.0),
+				0.30,
 				Color(0.42, 0.48, 0.8),
-				Color(0.40, 0.48, 0.76),
+				Color(0.13, 0.19, 0.34),
 				Color(0.15, 0.22, 0.50),
-				2.2,
-				0.98
+				2.6,
+				1.0
 			)
+			_moonlight(1.0)
 		else:
 			_blend(
 				Color(0.62, 0.7, 1.0),
@@ -146,10 +153,39 @@ func _blend(
 
 
 func _restore() -> void:
+	if PaintedMaterials.realistic:
+		_moonlight(0.0)
 	_blend(_day["sun_color"], 1.0, _day["ambient"], _day["horizon"], _day["top"], 0.0, 1.0)
 
 
+## The realistic night comes (1) and goes (0): stars and moon in the sky, light from the whole sky, pale
+## soft shadows, and lamps burning behind the windows of every hata.
+func _moonlight(amount: float) -> void:
+	var from: float = 1.0 - amount
+	create_tween().tween_method(_set_moonlight, from, amount, 8.0)
+
+
+func _set_moonlight(k: float) -> void:
+	if _sky != null:
+		_sky.set_shader_parameter(&"night", k)
+	if _env != null:
+		_env.ambient_light_energy = lerpf(1.0, NIGHT_GLOW, k)
+		_env.fog_light_energy = lerpf(0.9, 0.55, k)
+		_env.fog_sun_scatter = lerpf(0.12, 0.0, k)
+	if _sun != null:
+		_sun.shadow_opacity = lerpf(1.0, 0.55, k)
+		_sun.shadow_blur = lerpf(2.2, 5.0, k)
+	var panes: StandardMaterial3D = RealMaterials.get_material("glass") as StandardMaterial3D
+	var curtains: StandardMaterial3D = RealMaterials.get_material("curtain") as StandardMaterial3D
+	for lit: StandardMaterial3D in [panes, curtains]:
+		lit.emission_enabled = k > 0.0
+		lit.emission = Color(1.0, 0.62, 0.24)
+		lit.emission_energy_multiplier = k * (1.5 if lit == panes else 1.1)
+
+
 func _show_moon(on: bool) -> void:
+	if PaintedMaterials.realistic:
+		return
 	if on and _moon == null:
 		_moon = Props.make(&"moon")
 		_moon.scale = Vector3.ONE * 4.0

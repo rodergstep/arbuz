@@ -14,6 +14,8 @@ const LABEL_SECONDS: float = 2.5
 @export var word_en: String
 
 var visual: Node3D
+## It looks along -z (animals, people, vehicles): its picture is taken from the front.
+var has_face: bool = false
 var _label: Label3D
 var _label_timer: float = 0.0
 var _height: float = 2.0
@@ -44,6 +46,18 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	add_child(shape)
 
 
+## The thing he stands closest to, within `reach` metres of its edge (for keyboard and gamepad).
+static func nearest(tree: SceneTree, from: Vector3, reach: float) -> Clickable:
+	var best: Clickable = null
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var thing: Clickable = node
+		var away: float = thing.global_position.distance_to(from) - thing._footprint
+		if away < reach and thing.is_visible_in_tree():
+			reach = away
+			best = thing
+	return best
+
+
 func activate(show_word: bool = true) -> void:
 	Sfx.play(&"pop")
 	EventLog.log_event(&"object_clicked", {"word_id": String(word_id)})
@@ -72,15 +86,21 @@ func picture_view() -> Vector3:
 	if box.size != Vector3.ZERO:
 		distance = clampf(box.size.length() * 1.75, 1.5, 9.0)
 		target = box.get_center()
-	return target + Vector3(0.55, 0.42, 0.67).normalized() * distance
+	var side: Vector3 = Vector3(0.55, 0.42, 0.67)
+	if has_face:
+		side = Basis(Vector3.UP, global_rotation.y) * Vector3(0.62, 0.32, -0.8)
+	return target + side.normalized() * distance
 
 
 ## The space its look takes up in the world (zero when the town draws it, like a house).
 func _box() -> AABB:
+	return AABB() if visual == null else box_of(visual)
+
+
+## The world box round everything drawn under `art`.
+static func box_of(art: Node3D) -> AABB:
 	var box: AABB = AABB()
-	if visual == null:
-		return box
-	for node: Node in visual.find_children("*", "MeshInstance3D", true, false):
+	for node: Node in art.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node
 		var part: AABB = mesh.global_transform * mesh.get_aabb()
 		box = part if box.size == Vector3.ZERO else box.merge(part)
