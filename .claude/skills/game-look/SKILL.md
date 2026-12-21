@@ -50,7 +50,8 @@ So work in this order, and don't polish a later step while an earlier one is wro
 4. **Materials and models** through [`game-assets`](../game-assets/SKILL.md).
 5. **Light, then density, then effects** per the reference. Change one thing, capture, keep or revert.
 6. **Capture** with `tools/capture_look.gd` (same spot, camera, time of day), always with
-   `--audio-driver Dummy` and a dev save dir. **Open the image and look at it.**
+   `--audio-driver Dummy` and a dev save dir. On macOS a fatal
+   Godot error can hang instead of exiting, so give each run a time limit. **Open the image and look at it.**
 7. **Gate.** Score the capture below. Anything under 2 goes back; report scores honestly, with
    the picture. Never claim a multiplier ("3x better").
 

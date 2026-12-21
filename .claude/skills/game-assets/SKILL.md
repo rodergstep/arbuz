@@ -56,7 +56,8 @@ visible seams, scary look.
 
 ## Prepare in Blender
 
-Details: [`references/blender-prep.md`](references/blender-prep.md). In short: metres, applied
+Building something new: [`references/building-models.md`](references/building-models.md), gate by gate.
+Preparation details: [`references/blender-prep.md`](references/blender-prep.md). In short: metres, applied
 scale, origin at ground contact, clean normals, UVs, maps in the right colour space, LODs, glTF
 export, then reopen the export and look.
 
