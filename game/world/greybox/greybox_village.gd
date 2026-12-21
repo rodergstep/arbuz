@@ -19,7 +19,6 @@ const IDLE_LOG_SECONDS: float = 5.0
 const WALK_OFFSET: Vector3 = Vector3(0, 8.6, 7.4)
 const DRIVE_OFFSET: Vector3 = Vector3(0, 12.0, 10.0)
 const WELL_POS: Vector3 = Vector3(-19, 0, 5)
-const LEAF_COLOR: Color = Color(0.32, 0.60, 0.34)
 const PETAL_COLOR: Color = Color(1.0, 0.80, 0.18)
 ## The sunflower field west of the start, and the village edge for the wicker fence.
 const SUNFLOWER_FIELD: Rect2 = Rect2(-37, 8, 9, 12)
@@ -823,7 +822,7 @@ func _build_houses() -> void:
 	]:
 		Blocks.hidden_solid(_nav, t + Vector3(0, 1, 0), Vector3(0.5, 2, 0.5))
 		if not clickable_trees.has(t):
-			add_child(Blocks.prop("tree", t, t.x * 37.0, Vector3.ONE, [LEAF_COLOR]))
+			add_child(Blocks.prop("tree", t, t.x * 37.0, Vector3.ONE, Scenery.TREE_LEAVES))
 
 
 ## The village's own things: wheat fields, a cherry orchard, poplars along the road, willows by
@@ -961,7 +960,7 @@ func _art_for(id: StringName) -> Node3D:
 	match id:
 		&"tree":
 			var root: Node3D = Node3D.new()
-			root.add_child(Blocks.prop("tree", Vector3.ZERO, 40.0, Vector3.ONE, [LEAF_COLOR]))
+			root.add_child(Blocks.prop("tree", Vector3.ZERO, 40.0, Vector3.ONE, Scenery.TREE_LEAVES))
 			return root
 		&"sunflower":
 			var root: Node3D = Node3D.new()

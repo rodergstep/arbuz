@@ -411,7 +411,7 @@ func _build_houses() -> void:
 		add_child(Blocks.prop("lamp", lamp))
 	for t: Vector3 in TREES:
 		Blocks.hidden_solid(_nav, t + Vector3(0, 1, 0), Vector3(0.5, 2, 0.5))
-		add_child(Blocks.prop("oak", t, t.x * 37.0, Vector3.ONE * 0.75, [Color(0.24, 0.48, 0.26)]))
+		add_child(Blocks.prop("oak", t, t.x * 37.0, Vector3.ONE * 0.75, Scenery.OAK_LEAVES))
 	for spot: Vector3 in TERRACES:
 		Blocks.hidden_solid(_nav, spot + Vector3(0, 2.5, 0), Vector3(12.4, 5, 4.6))
 		add_child(Blocks.prop("terrace", spot, 180.0))

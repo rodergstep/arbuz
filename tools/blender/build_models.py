@@ -31,6 +31,22 @@ GLASS = (0.72, 0.86, 0.96, 1)
 LIGHT = (1.0, 0.93, 0.6, 1)
 CHROME = (0.78, 0.80, 0.84, 1)
 CAR_GLASS = (0.30, 0.48, 0.68, 1)
+WALL = (0.97, 0.95, 0.90, 1)
+THATCH = (0.80, 0.63, 0.34, 1)
+SHUTTER = (0.36, 0.58, 0.82, 1)
+WOOD = (0.55, 0.38, 0.24, 1)
+LEAF = (0.32, 0.60, 0.34, 1)
+PETAL = (1.0, 0.80, 0.18, 1)
+SEEDS = (0.40, 0.25, 0.14, 1)
+STEM = (0.38, 0.62, 0.30, 1)
+FLOWER_RED = (0.88, 0.30, 0.32, 1)
+STONE = (0.72, 0.70, 0.66, 1)
+BARK = (0.38, 0.26, 0.18, 1)
+BARK_DARK = (0.26, 0.17, 0.12, 1)
+LEAF_LIGHT = (0.46, 0.72, 0.38, 1)
+LEAF_DARK = (0.22, 0.46, 0.28, 1)
+THATCH_DARK = (0.66, 0.50, 0.26, 1)
+THATCH_LIGHT = (0.90, 0.74, 0.42, 1)
 
 _materials = {}
 
@@ -119,6 +135,60 @@ def limb(name, joint, length, radius, material, parent, end_material=None):
     cylinder(name + "_mesh", (joint[0], joint[1], joint[2] - length / 2), radius, length, material, pivot)
     sphere(name + "_end", (joint[0], joint[1], joint[2] - length), (radius * 1.15,) * 3, end_material or material, pivot, 14)
     return pivot
+
+
+def cone(name, loc, r1, r2, depth, material, parent=None, rot=(0, 0, 0), verts=12, bevel=0.0):
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
+    return finish(bpy.context.active_object, name, material, parent, smooth=True, bevel=bevel)
+
+
+def tree_trunk(root, height, radius, bark, bark_dark, branches=()):
+    """A tapering trunk with flared roots, dark bark ridges and branch stubs."""
+    cone("Trunk", (0, 0, height / 2), radius, radius * 0.62, height, bark, root, verts=12)
+    for i in range(5):
+        a = math.tau * i / 5 + 0.3
+        cone("Root%d" % i, (math.cos(a) * radius * 0.95, math.sin(a) * radius * 0.95, 0.12), radius * 0.38, radius * 0.1, 0.5, bark, root,
+             rot=(math.sin(a) * 0.75, -math.cos(a) * 0.75, 0), verts=8)
+    for i in range(6):
+        a = math.tau * i / 6
+        r = radius * 0.86
+        cylinder("Ridge%d" % i, (math.cos(a) * r, math.sin(a) * r, height * 0.45), radius * 0.1, height * 0.8, bark_dark, root, verts=6)
+    for i, (x, y, z) in enumerate(branches):
+        length = math.hypot(x, y)
+        cylinder("Branch%d" % i, (x / 2, y / 2, height * 0.8 + z / 2), radius * 0.2, math.hypot(length, z), bark, root,
+                 rot=(math.atan2(y, 1e-6) * 0 + math.atan2(math.hypot(x, y), z) * (y / max(length, 1e-6)),
+                      -math.atan2(math.hypot(x, y), z) * (x / max(length, 1e-6)), 0), verts=8)
+
+
+def foliage(root, centres, light, mid, dark, seed, segs=14, sink=0.0):
+    """Leaf clumps: lighter on top and towards the sun, darker underneath, so the crown reads as volume."""
+    import random
+    rng = random.Random(seed)
+    top = max(c[2] + c[3] for c in centres)
+    bottom = min(c[2] - c[3] for c in centres)
+    for i, (x, y, z, r) in enumerate(centres):
+        t = (z - bottom) / max(top - bottom, 1e-6)
+        colour = light if t > 0.7 else (mid if t > 0.35 else dark)
+        sphere("Leaves%d" % i, (x, y, z), (r, r, r * 0.88), colour, root, segs)
+        # a smaller highlight clump on the sunny shoulder
+        if t > 0.35:
+            sphere("Sun%d" % i, (x + r * 0.28, y - r * 0.2, z + r * 0.42), (r * 0.55, r * 0.55, r * 0.42), light, root, 10)
+        # underside shade clump
+        sphere("Under%d" % i, (x - r * 0.1, y + r * 0.1, z - r * 0.5), (r * 0.7, r * 0.7, r * 0.4), dark, root, 10)
+
+
+def crown_centres(rng_seed, count, spread, base_z, height, r_min, r_max):
+    import random
+    rng = random.Random(rng_seed)
+    out = []
+    for i in range(count):
+        a = rng.random() * math.tau
+        d = spread * math.sqrt(rng.random())
+        z = base_z + height * rng.random()
+        shrink = 1.0 - 0.55 * ((z - base_z) / height)  # narrower at the top
+        out.append((math.cos(a) * d * shrink, math.sin(a) * d * shrink, z, rng.uniform(r_min, r_max) * (0.75 + 0.25 * shrink)))
+    out.append((0, 0, base_z + height * 1.02, r_max * 0.85))
+    return out
 
 
 def export(name):
@@ -338,37 +408,60 @@ def build_van():
 
 
 def build_hata():
-    """A Ukrainian hata: white walls, a soft thatched roof, blue shutters, flower boxes. 5 x 4.5 m."""
+    """A Ukrainian hata: whitewashed walls with a painted blue skirting, a deep layered thatched
+    roof with a ridge and eyebrow window, blue shutters with flower boxes, a wooden door with a
+    step, a chimney and a woodpile. 5 x 4.5 m."""
     reset()
     root = empty("Hata", (0, 0, 0))
     box("Walls", (0, 0, 1.4), (5.0, 4.4, 2.8), mat("wall", WALL), root, 0.12)
     box("Plinth", (0, 0, 0.12), (5.2, 4.6, 0.24), mat("plinth", (0.55, 0.42, 0.34, 1)), root, 0.05)
-    # Thatched roof: a deep rounded hip, overhanging
-    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=4.3, radius2=0.6, depth=2.2, location=(0, 0, 3.85), rotation=(0, 0, math.radians(45)))
-    roof = bpy.context.active_object
-    roof.scale = (1.0, 0.92, 1.0)
-    finish(roof, "Roof", mat("thatch", THATCH), root, smooth=True, bevel=0.25)
-    # Door (front faces +Y = Godot -Z) and windows with blue shutters and flower boxes
+    box("Skirting", (0, 0, 0.45), (5.06, 4.46, 0.5), mat("skirt", SHUTTER), root, 0.06)
+    # Thatched roof: stacked overhanging hip layers, shaggy bands in three straw tones, and a ridge.
+    tones = [mat("thatch_dark", THATCH_DARK), mat("thatch", THATCH), mat("thatch_light", THATCH_LIGHT)]
+    for i, (r, z, h) in enumerate(((4.5, 3.05, 0.9), (3.9, 3.55, 0.9), (3.2, 4.05, 0.9), (2.4, 4.5, 0.9), (1.5, 4.9, 0.8))):
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=r, radius2=r * 0.72, depth=h, location=(0, 0, z), rotation=(0, 0, math.radians(45)))
+        layer = bpy.context.active_object
+        layer.scale = (1.0, 0.92, 1.0)
+        finish(layer, "Thatch%d" % i, tones[i % 3], root, smooth=True, bevel=0.12)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.9, radius2=0.2, depth=0.6, location=(0, 0, 5.4), rotation=(0, 0, math.radians(45)))
+    finish(bpy.context.active_object, "RoofTop", tones[2], root, smooth=True, bevel=0.1)
+    # Eyebrow dormer window in the front of the roof.
+    box("DormerWall", (0, 1.55, 3.9), (0.9, 0.5, 0.7), mat("wall", WALL), root, 0.05)
+    box("DormerGlass", (0, 1.82, 3.9), (0.5, 0.05, 0.45), mat("glass", GLASS), root, 0.02)
+    box("DormerRoof", (0, 1.62, 4.35), (1.2, 0.8, 0.2), tones[1], root, 0.08, (-0.5, 0, 0))
+    # Door (front faces +Y = Godot -Z) with panels, handle and a stone step.
     box("Door", (0, 2.21, 1.0), (0.9, 0.08, 1.9), mat("wood", WOOD), root, 0.04)
+    box("DoorPanelL", (-0.2, 2.26, 1.2), (0.3, 0.03, 0.6), mat("bark", BARK), root, 0.01)
+    box("DoorPanelR", (0.2, 2.26, 1.2), (0.3, 0.03, 0.6), mat("bark", BARK), root, 0.01)
+    sphere("Handle", (0.3, 2.3, 1.0), (0.04,) * 3, mat("brass", (0.85, 0.7, 0.3, 1)), root, 8)
+    box("Step", (0, 2.5, 0.08), (1.4, 0.7, 0.16), mat("stone", STONE), root, 0.05)
     for x in (-1.6, 1.6):
         box("Window%+.0f" % x, (x, 2.21, 1.6), (0.8, 0.06, 0.8), mat("glass", GLASS), root, 0.03)
+        box("Sill%+.0f" % x, (x, 2.27, 1.16), (1.0, 0.16, 0.08), mat("stone", STONE), root, 0.02)
+        box("Mullion%+.0f" % x, (x, 2.25, 1.6), (0.05, 0.04, 0.8), mat("wall", WALL), root, 0.01)
         for sx in (-0.55, 0.55):
             box("Shutter%+.0f%+.0f" % (x, sx), (x + sx, 2.23, 1.6), (0.3, 0.06, 0.85), mat("shutter", SHUTTER), root, 0.03)
-        box("FlowerBox%+.0f" % x, (x, 2.33, 1.12), (0.9, 0.22, 0.18), mat("wood", WOOD), root, 0.03)
-        for i, fx in enumerate((-0.3, 0.0, 0.3)):
-            sphere("Flower%+.0f%d" % (x, i), (x + fx, 2.36, 1.28), (0.09,) * 3, mat("flower_red", FLOWER_RED) if i != 1 else mat("petal", PETAL), root, 10)
-    box("Chimney", (1.2, -0.8, 4.4), (0.5, 0.5, 1.1), mat("wall", WALL), root, 0.05)
+        box("FlowerBox%+.0f" % x, (x, 2.33, 1.0), (0.9, 0.22, 0.18), mat("wood", WOOD), root, 0.03)
+        for i, fx in enumerate((-0.33, -0.11, 0.11, 0.33)):
+            sphere("Flower%+.0f%d" % (x, i), (x + fx, 2.36, 1.17), (0.09,) * 3, mat("flower_red", FLOWER_RED) if i % 2 == 0 else mat("petal", PETAL), root, 10)
+            sphere("FLeaf%+.0f%d" % (x, i), (x + fx, 2.34, 1.1), (0.1, 0.08, 0.06), mat("leaf", LEAF), root, 8)
+    # Brick chimney with a cap.
+    box("Chimney", (1.2, -0.8, 4.9), (0.55, 0.55, 1.4), mat("brick", (0.78, 0.40, 0.30, 1)), root, 0.05)
+    box("ChimneyCap", (1.2, -0.8, 5.65), (0.7, 0.7, 0.12), mat("stone", STONE), root, 0.03)
+    # A little woodpile by the wall.
+    for i in range(4):
+        cylinder("Log%d" % i, (-2.7, 0.4 + 0.0 * i, 0.12 + 0.2 * (i // 2)), 0.1, 1.2, mat("wood", WOOD), root,
+                 rot=(math.radians(90), 0, 0), verts=8).location.y = 0.0 + 0.26 * (i % 2) - 0.1 + 0.13 * (i // 2)
     export("hata")
 
 
 def build_tree():
-    """A round, soft tree: three leafy balls on a short trunk. About 4.5 m."""
+    """A lush round tree: tapering bark trunk with roots and ridges, a layered crown of leaf clumps
+    in three greens. About 5 m."""
     reset()
     root = empty("Tree", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 1.0), 0.22, 2.0, mat("wood", WOOD), root, verts=10)
-    crown = empty("Crown", (0, 0, 2.2), root)
-    for x, y, z, r in ((0, 0, 3.0, 1.3), (0.8, 0.3, 2.6, 0.9), (-0.7, -0.4, 2.7, 0.95), (0.1, -0.6, 3.6, 0.8)):
-        sphere("Leaves%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.92), mat("leaf", LEAF), crown, 16)
+    tree_trunk(root, 2.3, 0.26, mat("bark", BARK), mat("bark_dark", BARK_DARK), ((0.5, 0.1, 0.5), (-0.45, -0.2, 0.6)))
+    foliage(root, crown_centres(7, 11, 1.05, 2.5, 1.7, 0.7, 1.0), mat("leaf_light", LEAF_LIGHT), mat("leaf", LEAF), mat("leaf_dark", LEAF_DARK), 7)
     export("tree")
 
 
@@ -584,11 +677,9 @@ def build_cherry_tree():
     """A cherry tree in an orchard (вишня): a soft crown of white-pink blossom with red cherries."""
     reset()
     root = empty("CherryTree", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 0.8), 0.16, 1.6, mat("wood", WOOD), root, verts=8)
-    for x, y, z in ((-0.4, 0.1, 1.7), (0.35, 0.3, 1.8)):
-        cylinder("Branch%+.0f" % (x * 10), (x * 0.5, y * 0.5, z - 0.2), 0.07, 0.8, mat("wood", WOOD), root, (math.radians(25 * (1 if y > 0 else -1)), math.radians(35 * (1 if x > 0 else -1)), 0), 6)
-    for x, y, z, r in ((0, 0, 2.4, 1.0), (0.75, 0.2, 2.1, 0.75), (-0.7, -0.2, 2.15, 0.8), (0.1, -0.55, 2.9, 0.65), (-0.2, 0.55, 2.8, 0.6)):
-        sphere("Blossom%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.85), mat("blossom", BLOSSOM), root, 14)
+    tree_trunk(root, 1.7, 0.2, mat("bark", (0.42, 0.28, 0.22, 1)), mat("bark_dark", BARK_DARK), ((0.4, 0.1, 0.5), (-0.4, -0.1, 0.5)))
+    # Blossom in three pinks: a lighter top, a deeper shaded underside.
+    foliage(root, crown_centres(5, 9, 0.9, 1.9, 1.1, 0.5, 0.8), mat("blossom_light", (0.96, 0.74, 0.82, 1)), mat("blossom", (0.90, 0.62, 0.74, 1)), mat("blossom_dark", (0.74, 0.46, 0.60, 1)), 5)
     for i in range(10):
         a = math.tau * i / 10
         sphere("Cherry%d" % i, (math.cos(a) * 0.95, math.sin(a) * 0.95, 2.0 + 0.3 * math.sin(i * 1.7)), (0.08,) * 3, mat("cherry", CHERRY), root, 8)
@@ -718,12 +809,13 @@ IRON = (0.12, 0.12, 0.14, 1)
 
 
 def build_oak():
-    """A big English oak: a wide, dark, lumpy crown on a thick trunk. About 7 m."""
+    """A big English oak: thick gnarled trunk with roots and branches, a wide crown of many leaf
+    clumps in three oak greens. About 7 m."""
     reset()
     root = empty("Oak", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 1.3), 0.38, 2.6, mat("wood", WOOD), root, verts=10)
-    for x, y, z, r in ((0, 0, 3.9, 1.9), (1.5, 0.4, 3.3, 1.3), (-1.5, -0.3, 3.4, 1.35), (0.4, -1.4, 3.5, 1.2), (-0.3, 1.4, 3.6, 1.2), (0.2, 0.1, 5.1, 1.2)):
-        sphere("Leaves%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.85), mat("oak", OAK), root, 14)
+    tree_trunk(root, 2.9, 0.42, mat("bark", BARK), mat("bark_dark", BARK_DARK), ((1.0, 0.3, 0.9), (-1.0, -0.2, 1.0), (0.2, -1.0, 0.8)))
+    light, mid, dark = (0.38, 0.62, 0.32, 1), OAK, (0.16, 0.36, 0.22, 1)
+    foliage(root, crown_centres(11, 16, 2.0, 3.2, 2.4, 0.95, 1.45), mat("oak_light", light), mat("oak", mid), mat("oak_dark", dark), 11, 12)
     export("oak")
 
 

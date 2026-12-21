@@ -4,6 +4,10 @@ extends RefCounted
 ## whole field or row), props with a collision box, and the far backdrop (hills and fields
 ## beyond the edge, so the world never ends at a bare horizon).
 
+## Leaf tones of the tree and oak models (light, mid, dark): all sway in the wind.
+const TREE_LEAVES: Array[Color] = [Color(0.46, 0.72, 0.38), Color(0.32, 0.60, 0.34), Color(0.22, 0.46, 0.28)]
+const OAK_LEAVES: Array[Color] = [Color(0.38, 0.62, 0.32), Color(0.24, 0.48, 0.26), Color(0.16, 0.36, 0.22)]
+
 
 ## Many copies of a model, one MultiMesh (one draw call per colour, whatever the count).
 static func scatter(
@@ -114,10 +118,9 @@ static func backdrop(parent: Node3D, hill_colors: Array, field_colors: Array, se
 ## A denser meadow: trees of two kinds, flower beds, sunflower clumps and hedges, kept clear of
 ## anything he clicks or walks to (clear_of(Vector2) is true where nothing may stand).
 static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> void:
-	var leaf: Array[Color] = [Color(0.30, 0.55, 0.28)]
 	var sun_colors: Array[Color] = [Color(1.0, 0.80, 0.18), Color(0.38, 0.62, 0.30)]
-	parent.add_child(scatter("tree", loose(meadow, 38, clear_of, 43), leaf, 0.04))
-	parent.add_child(scatter("oak", loose(meadow, 16, clear_of, 44), leaf, 0.03))
+	parent.add_child(scatter("tree", loose(meadow, 38, clear_of, 43), TREE_LEAVES, 0.04))
+	parent.add_child(scatter("oak", loose(meadow, 16, clear_of, 44), OAK_LEAVES, 0.03))
 	parent.add_child(scatter("flower_bed", loose(meadow, 40, clear_of, 46), [], 0.0))
 	parent.add_child(scatter("sunflower", loose(meadow, 70, clear_of, 47), sun_colors))
 	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
