@@ -191,10 +191,36 @@ def crown_centres(rng_seed, count, spread, base_z, height, r_min, r_max):
     return out
 
 
+
+def bake_shading(low=0.80, noise=0.05):
+    """Bakes hand-painted-style detail into vertex colours (glTF COLOR_0), multiplied over each
+    material's base colour by the painted shader: contact shading near the ground and a little
+    per-vertex mottling. Normalised over the whole model so it reads as one object."""
+    import random
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    zs = [(o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices]
+    if not zs:
+        return
+    z0, z1 = min(zs), max(zs)
+    span = max(z1 - z0, 1e-6)
+    for o in meshes:
+        if o.name.startswith(("Eye", "Shine", "Smile")):
+            continue
+        attr = o.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        for i, v in enumerate(o.data.vertices):
+            w = o.matrix_world @ v.co
+            t = min(max((w.z - z0) / span, 0.0), 1.0)
+            k = low + (1.0 - low) * min(t * 3.0, 1.0) ** 0.6
+            rng = random.Random(int(w.x * 997) * 31 + int(w.y * 991) * 17 + int(w.z * 983))
+            k = min(1.0, k * (1.0 - noise * rng.random()))
+            attr.data[i].color = (k, k, k, 1.0)
+
+
 def export(name):
+    bake_shading()
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".glb")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True, export_vertex_color="ACTIVE")
     print("wrote", path)
 
 

@@ -46,7 +46,13 @@ func _initialize() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 50.0
 	world.add_child(cam)
-	cam.look_at_from_position(Vector3(0.5, 4.5, 9.5), Vector3(0.5, 0.8, 0))
+	var mid: float = x / 2.0 - 5.0
+	if names.size() <= 3:
+		# Few models: a close, low camera so faces and clothes can be judged.
+		cam.fov = 35.0
+		cam.look_at_from_position(Vector3(mid, 1.8, 6.0), Vector3(mid, 1.0, 0))
+	else:
+		cam.look_at_from_position(Vector3(0.5, 4.5, 9.5), Vector3(0.5, 0.8, 0))
 
 
 func _process(_delta: float) -> bool:

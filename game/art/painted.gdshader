@@ -47,7 +47,9 @@ void vertex() {
 
 void fragment() {
 	float g = clamp(v_height * gradient_scale + 0.5, 0.0, 1.0);
-	vec3 col = base_color.rgb * mix(1.0 - gradient, 1.0 + gradient * 0.4, g);
+	// COLOR is the model's baked vertex shading (ambient occlusion-like darkening low down, a
+	// little hand-painted noise); white for models without it.
+	vec3 col = base_color.rgb * COLOR.rgb * mix(1.0 - gradient, 1.0 + gradient * 0.4, g);
 	if (variation > 0.0) {
 		float n = noise(v_world.xz * 0.08) * 0.7 + noise(v_world.xz * 0.31) * 0.3;
 		col *= 1.0 + (n - 0.5) * variation;
