@@ -68,6 +68,15 @@ def road_bridge(b):
             stone(b, Vector((sx * (half - 0.45 + random.uniform(-0.1, 0.1)), y, -0.36)), random.uniform(0.22, 0.34), k + sx * 20)
 
 
+def bridge_wing(b):
+    """The splayed end of a bridge rail, 2 m along +X from the bridge's corner post: it leads a wheel in."""
+    long = 2.0
+    for px, high in ((1.0, 0.94), (long, 0.80)):
+        log(b, [(px, 0, -0.5), (px + 0.01, 0, 0.3), (px, 0, high)], 0.07, tone(0.80, 0.98), 0.14)
+    log(b, [(-0.06, 0.02, 0.94), (1.0, 0.02, 0.86), (long + 0.12, 0.02, 0.70)], 0.052, tone(0.92, 1.12), 0.12, 10)
+    log(b, [(-0.04, 0, 0.46), (1.0, 0, 0.42), (long + 0.1, 0, 0.34)], 0.040, tone(0.84, 1.0), 0.12, 8)
+
+
 def arch(x):
     """Props.bridge_height() in the game: the deck of the card's bridge."""
     return 0.1 + 0.7 * max(0.0, math.cos(min(1.0, abs(x) / 3.0) * math.pi / 2))
@@ -513,6 +522,7 @@ def sail_boat(b):
 
 SHAPES = {
     "road_bridge": road_bridge,
+    "bridge_wing": bridge_wing,
     "bridge": arched_bridge,
     "boat": sail_boat,
     "bank_stones": bank_stones,
