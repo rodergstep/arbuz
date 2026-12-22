@@ -164,10 +164,9 @@ func _ready() -> void:
 	add_child(sounds)
 	sounds.setup(self)
 	_build_pointer()
-	if PlayCamera.turning:
-		_turning_cam = TurningCamera.new()
-		add_child(_turning_cam)
-		_turning_cam.setup(self)
+	_turning_cam = TurningCamera.new()
+	add_child(_turning_cam)
+	_turning_cam.setup(self)
 	screens = TownScreens.new()
 	add_child(screens)
 	screens.setup(learning)
@@ -409,8 +408,7 @@ func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
 	add_child(marker)
 	marker.global_position = Land.place(Vector3(pos.x, 0.0, pos.z))
 	marker.reached.connect(_on_marker_reached)
-	if _turning_cam != null:
-		_turning_cam.show_goal(marker.global_position)
+	_turning_cam.show_goal(marker.global_position)
 
 
 func clear_marker() -> void:

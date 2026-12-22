@@ -1,11 +1,14 @@
 class_name TurningCamera
 extends Node
-## Turns the play camera so that it follows behind him or his car (try-out: `--camera=behind`; F2 switches
-## to the still camera and back). It only says where the camera looks (PlayCamera.yaw) and what it follows.
-## Nobody has to steer it: it swings round while he moves, and is still while he stands, aims at a thing with
-## the pointer, bumps or rolls back.
+## Turns the play camera so that it follows behind him or his car. Off until a parent switches it on with
+## F2 or Cmd/Ctrl + C (remembered in the settings); `--camera=behind` starts with it. It only says where
+## the camera looks (PlayCamera.yaw) and what it follows. Nobody has to steer it: it swings round while he
+## moves, and is still while he stands, aims at a thing with the pointer, bumps or rolls back.
 
 const SWITCH_KEY: Key = KEY_F2
+## The same with Cmd (Mac) or Ctrl: on a Mac keyboard F2 changes the brightness.
+const SWITCH_LETTER: Key = KEY_C
+const SETTING: String = "camera_behind"
 ## The longer the way round, the faster it turns (each second it would make up this many times the rest).
 const EAGER: float = 2.8
 ## Never faster than this (radians a second): on foot, in the car, and when it shows him something.
@@ -46,7 +49,10 @@ func setup(the_town: Town) -> void:
 	process_priority = -10
 	_walk = _pivot(town.hero)
 	_drive = _pivot(town.car)
-	_use(PlayCamera.turning)
+	if SaveSystem.settings.has(SETTING) and not PlayCamera.asked_for():
+		PlayCamera.turning = bool(SaveSystem.settings[SETTING])
+	if PlayCamera.turning:
+		_use(true)
 
 
 func _pivot(who: Node3D) -> Node3D:
@@ -74,13 +80,18 @@ func _use(on: bool) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == SWITCH_KEY:
+	if key == null or not key.pressed or key.echo:
+		return
+	var letter: bool = key.keycode == SWITCH_LETTER and key.is_command_or_control_pressed()
+	if key.keycode == SWITCH_KEY or letter:
 		_use(not PlayCamera.turning)
+		SaveSystem.settings[SETTING] = PlayCamera.turning
+		SaveSystem.save_now()
 
 
 ## A new goal: when he stands, the camera turns to it, so that "forward" leads there.
 func show_goal(at: Vector3) -> void:
-	if not town.car.driving:
+	if PlayCamera.turning and not town.car.driving:
 		_show = _yaw_to(at)
 
 

@@ -19,7 +19,7 @@ var profile_id: String = DEFAULT_PROFILE
 
 ## Per-word learning stats, owned by LearningTracker: word id -> {heard, right, wrong, box, last_seen}.
 var words: Dictionary[String, Dictionary] = {}
-## Parent settings (v2): session_minutes, volume (0..1), microphone, music.
+## Parent settings (v2): session_minutes, volume (0..1), microphone, music, camera_behind.
 var settings: Dictionary = {}
 
 var _encountered: Dictionary[String, bool] = {}
@@ -78,7 +78,7 @@ func start_over() -> bool:
 			push_warning("SaveSystem: cannot back up to %s (error %d); not starting over" % [backup, err])
 			return false
 	var keep: Dictionary = {}
-	for key: String in ["session_minutes", "volume", "microphone", "music"]:
+	for key: String in ["session_minutes", "volume", "microphone", "music", "camera_behind"]:
 		if settings.has(key):
 			keep[key] = settings[key]
 	var before: Array[Dictionary] = [_encountered.duplicate(), words.duplicate(), settings]
