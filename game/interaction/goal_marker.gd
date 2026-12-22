@@ -10,6 +10,10 @@ const RADIUS: float = 1.6
 const LIGHT: Texture2D = preload("res://assets/ui/goal_light.png")
 const FRAME: Texture2D = preload("res://assets/ui/goal_frame.png")
 const BASE_ENERGY: float = 0.42
+## At night the same light would be a flat bright blob: only this much of it stays, for the shape, and
+## a soft lamp glows over the grass instead.
+const NIGHT_SHARE: float = 0.08
+const LAMP_ENERGY: float = 0.9
 ## Heroes stand on the light, they are not painted with it.
 const PEOPLE_LAYER: int = 12
 const FRAME_HEIGHT: float = 2.9
@@ -20,6 +24,7 @@ var brightness_level: int = 0
 var picture: StringName = &"shoes"
 
 var _light: Decal
+var _lamp: OmniLight3D
 var _sign: Node3D
 var _time: float = 0.0
 var _active: bool = true
@@ -28,6 +33,15 @@ var _active: bool = true
 func _ready() -> void:
 	_light = ground_light(LIGHT, Vector2.ONE * RADIUS * 2.7)
 	add_child(_light)
+	_lamp = OmniLight3D.new()
+	_lamp.light_color = Color(1.0, 0.76, 0.36)
+	_lamp.light_specular = 0.0
+	_lamp.omni_range = RADIUS * 2.4
+	_lamp.omni_attenuation = 1.4
+	_lamp.position.y = 1.5
+	_lamp.light_cull_mask &= ~(1 << (PEOPLE_LAYER - 1))
+	_lamp.visible = false
+	add_child(_lamp)
 	_build_sign()
 	var area: Area3D = Area3D.new()
 	area.collision_layer = 0
@@ -121,9 +135,23 @@ func _card(image: Texture2D, size: float, order: int) -> Sprite3D:
 func _process(delta: float) -> void:
 	_time += delta
 	var pulse: float = 0.5 + 0.5 * sin(_time * 2.0)
-	_light.emission_energy = BASE_ENERGY * (1.0 + 0.7 * brightness_level) + pulse * 0.15
+	var share: float = _daylight()
+	_light.emission_energy = (BASE_ENERGY * (1.0 + 0.7 * brightness_level) + pulse * 0.15) * share
+	_light.albedo_mix = 0.3 * share
+	_lamp.visible = share < 0.95
+	_lamp.light_energy = (LAMP_ENERGY * (1.0 + 0.5 * brightness_level) + pulse * 0.2) * (1.0 - share)
 	_light.rotation.y = _time * 0.12
 	_sign.position.y = FRAME_HEIGHT + pulse * 0.14 * (1 + brightness_level)
+
+
+## 1 by day, NIGHT_SHARE in the dark (the town's own measure of the light on people).
+func _daylight() -> float:
+	var world: Environment = get_world_3d().environment
+	if world == null:
+		return 1.0
+	var light: Color = world.get_meta(PeopleFace.LIGHT, PeopleFace.DAY)
+	var k: float = inverse_lerp(PeopleFace.NIGHT.g, PeopleFace.DAY.g, light.g)
+	return lerpf(NIGHT_SHARE, 1.0, clampf(k, 0.0, 1.0))
 
 
 func _on_body_entered(body: Node3D) -> void:

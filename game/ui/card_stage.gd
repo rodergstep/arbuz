@@ -321,12 +321,18 @@ func _add_actor(parts: PackedStringArray) -> void:
 	if action == "drift" and thing == "cloud":
 		node.scale = Vector3.ONE * 2.2
 	if action == "steam":
-		for i: int in 3:
-			var puff: MeshInstance3D = Blocks.flat_mesh(SphereMesh.new(), Color(1, 1, 1))
+		for i: int in 5 if PeopleModel.fresh else 3:
+			var puff: MeshInstance3D = Blocks.flat_mesh(
+				QuadMesh.new() if PeopleModel.fresh else SphereMesh.new(), Color(1, 1, 1)
+			)
 			var puff_mat: StandardMaterial3D = puff.mesh.material
 			puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			if PeopleModel.fresh:
+				puff_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+				puff_mat.billboard_keep_scale = true
+				puff_mat.albedo_texture = _wisp(i)
 			puff.scale = Vector3.ONE * 0.18
-			puff.set_meta("offset", i / 3.0)
+			puff.set_meta("offset", i / (5.0 if PeopleModel.fresh else 3.0))
 			node.add_child(puff)
 		actor["puffs"] = true
 	if action == "glow":
@@ -339,6 +345,20 @@ func _add_actor(parts: PackedStringArray) -> void:
 	node.set_meta("arm_l", node.find_child("ArmL", true, false))
 	node.set_meta("arm_r", node.find_child("ArmR", true, false))
 	_actors.append(actor)
+
+
+## One wisp of steam: soft noise that fades out to its edge.
+static func _wisp(which: int) -> ImageTexture:
+	var clouds: FastNoiseLite = FastNoiseLite.new()
+	clouds.seed = which
+	clouds.frequency = 0.028
+	var image: Image = Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y: int in 64:
+		for x: int in 64:
+			var far: float = Vector2(x - 31.5, y - 31.5).length() / 32.0
+			var thick: float = clampf(0.62 + clouds.get_noise_2d(x, y * 0.6), 0.0, 1.0)
+			image.set_pixel(x, y, Color(1, 1, 1, thick * smoothstep(1.0, 0.1, far)))
+	return ImageTexture.create_from_image(image)
 
 
 ## A thing facing +z (towards the camera): the models from assets/models face -z, so they are
@@ -410,6 +430,12 @@ func _animate(actor: Dictionary) -> void:
 				if child is MeshInstance3D and child.has_meta("offset"):
 					var puff: MeshInstance3D = child
 					var k: float = fmod(t * 0.5 + float(puff.get_meta("offset")), 1.0)
+					if PeopleModel.fresh:
+						# Wide thin wisps that spread out as they rise.
+						puff.position = Vector3(sin(k * 4.0 + k * k * 3.0) * 0.12, 0.5 + k * 0.7, 0)
+						puff.scale = Vector3(0.45 + k * 0.5, 0.5 + k * 0.6, 1.0)
+						(puff.mesh.material as StandardMaterial3D).albedo_color.a = 0.5 * sin(k * PI)
+						continue
 					puff.position = Vector3(sin(k * 6.0) * 0.1, 0.6 + k * 1.2, 0)
 					puff.scale = Vector3.ONE * (0.12 + k * 0.2)
 					(puff.mesh.material as StandardMaterial3D).albedo_color.a = 0.7 * (1.0 - k)

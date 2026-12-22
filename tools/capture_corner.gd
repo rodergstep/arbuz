@@ -22,6 +22,12 @@ const SHOTS: Dictionary[String, Array] = {
 	"road": [Vector3(-23.4, 0, -4.5), -30.0],
 	"close": [Vector3(-24.6, 0, 1.2), 12.0],
 	"start": [Vector3(-14, 0, 8), 0.0],
+	"gate": [Vector3(4, 0, 14.5), 170.0],
+	"door": [Vector3(-14, 0, -23.5), 170.0],
+	"doors": [Vector3(-9.4, 0, -1.8), 170.0],
+	"orchard": [Vector3(-12, 0, -7), 170.0],
+	"south": [Vector3(-4, 0, 36), 170.0],
+	"sweep": [Vector3(20, 0, 19), 170.0],
 	# --town=england
 	"bakery": [Vector3(-6.2, 0, -5.2), 150.0],
 	"street": [Vector3(0.6, 0, -5.6), 20.0],

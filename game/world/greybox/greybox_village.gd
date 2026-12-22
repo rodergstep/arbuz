@@ -748,7 +748,10 @@ func _build_fence_ring() -> void:
 func _clear_of_things(p: Vector2) -> bool:
 	if _grass_blocked(p):
 		return true
-	var keep_clear: Array[Vector3] = [POSTMAN_POS, hero_start, car_start, door_pos]
+	# The whole way up to the word doors stays open.
+	if absf(p.x - door_pos.x) < 4.5 and absf(p.y - door_pos.z - 4.5) < 6.0:
+		return true
+	var keep_clear: Array[Vector3] = [POSTMAN_POS, hero_start, car_start]
 	for thing: Dictionary in _clickable_things():
 		keep_clear.append(thing["pos"])
 	for spot: Array in learning_spots:
@@ -965,7 +968,6 @@ func _build_clickables() -> void:
 		var art: Node3D = _art_for(thing["id"])
 		var size: Vector3 = Vector3(2.0, 2.5, 2.0)
 		if art.get_child_count() == 0:
-			# The thing's look is drawn by the town (a house); the clickable is only its area.
 			size = Vector3(5.6, 4.5, 5.2) if thing["id"] == &"house" else size
 		var c: Clickable = Clickable.new()
 		c.name = String(thing["id"]).capitalize()
@@ -981,7 +983,8 @@ func _art_for(id: StringName) -> Node3D:
 		sways = Scenery.TREE_LEAVES if id == &"tree" else sways
 		root.add_child(Blocks.prop(id, Vector3.ZERO, 40.0 if id == &"tree" else 0.0, Vector3.ONE, sways))
 		return root
-	return Props.make(id)
+	# The town draws the house itself; the clickable is only its area.
+	return Node3D.new() if id == &"house" else Props.make(id)
 
 
 func _build_camera() -> void:

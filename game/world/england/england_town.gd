@@ -613,11 +613,6 @@ func _clickable_things() -> Array[Dictionary]:
 	]
 
 
-func _art_for(id: StringName) -> Node3D:
-	# The realistic town draws this house itself; a second one would stand inside it.
-	return Node3D.new() if id == &"house" and PaintedMaterials.realistic else super(id)
-
-
 ## No postman here; the ferry is moored in the harbour; the baker waits by her bakery.
 func _build_story_cast() -> void:
 	baker = _add_npc("baker", BAKER_POS)
