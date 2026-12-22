@@ -9,7 +9,6 @@ const CHAPTER_PATH: String = "res://content/chapters/greybox_loop.tres"
 ## The story start, played once (until finished; then the practice loop).
 const PROLOGUE_PATH: String = "res://content/chapters/prologue.tres"
 const PROLOGUE_DONE: String = "chapter:prologue"
-const ENGLAND_SCENE: String = "res://game/world/england/england_town.tscn"
 
 const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
@@ -453,7 +452,7 @@ func play_ferry() -> void:
 	# The prologue's ferry goes to England: switch to the English town while the screen is dark.
 	if quest.chapter != null and quest.chapter.id == &"prologue":
 		quest.notify_ferry_done()
-		get_tree().change_scene_to_file(ENGLAND_SCENE)
+		get_tree().change_scene_to_file(Looks.england())
 		return
 	car.reparent(self)
 	ferry.global_position = places[&"ferry"]
@@ -995,6 +994,6 @@ func _build_camera() -> void:
 	camera.add_child(PhantomCameraHost.new())
 	_walk_cam = PlayCamera.make_follow(self, hero, PlayCamera.walk_offset(), 10)
 	_drive_cam = PlayCamera.make_follow(self, car, PlayCamera.drive_offset(), 0)
-	PlayCamera.attach_clear(self, hero, car, _drive_cam)
+	PlayCamera.attach_clear(self, hero, car, _walk_cam, _drive_cam)
 	camera.global_position = hero.global_position + PlayCamera.walk_offset()
 	camera.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)

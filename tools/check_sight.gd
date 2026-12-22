@@ -11,9 +11,10 @@ const STEP: float = 2.0
 const SMALL: float = 0.9
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
-	"england": "res://game/world/england/england_town.tscn",
+	"england": "res://game/world/england/harbour_town.tscn",
 }
 
+var _camera: GDScript
 var _things: Array[Dictionary] = []
 ## Where the bushes stand: he may stand on every side of each.
 var _bushes: PackedVector3Array = PackedVector3Array()
@@ -39,9 +40,9 @@ func _run() -> void:
 	for i: int in 5:
 		await physics_frame
 	_gather(town)
-	var play: GDScript = load("res://game/world/play_camera.gd")
-	var on_foot: Vector3 = play.call("walk_offset")
-	var in_car: Vector3 = play.call("drive_offset")
+	_camera = load("res://game/world/play_camera.gd")
+	var on_foot: Vector3 = _camera.call("walk_offset")
+	var in_car: Vector3 = _camera.call("drive_offset")
 	var walks: Dictionary[String, Vector3] = _spots(town)
 	var drives: Dictionary[String, Vector3] = {}
 	for way: Array in town.call("ways_to_check"):
@@ -131,7 +132,7 @@ func _shader_flag(part: GeometryInstance3D) -> float:
 func _moves(node: Node, town: Node) -> bool:
 	var at: Node = node
 	while at != town and at != null:
-		if at is CharacterBody3D or at.has_method("add_wanderer"):
+		if at is CharacterBody3D or at == town.get("companion") or at.has_method("add_wanderer"):
 			return true
 		at = at.get_parent()
 	return false
@@ -151,6 +152,7 @@ func _look(points: Dictionary[String, Vector3], offset: Vector3, heights: Array[
 	var hidden: int = 0
 	for key: String in points:
 		var eye: Vector3 = points[key] + offset
+		eye.y += float(_camera.call("lift", points[key], offset))
 		var by: Dictionary[String, bool] = {}
 		for high: float in heights:
 			for thing: Dictionary in _things:
@@ -160,6 +162,7 @@ func _look(points: Dictionary[String, Vector3], offset: Vector3, heights: Array[
 				if (
 					not String(thing["name"]).begins_with("@")
 					and String(thing["name"]) != "bush"
+					and (thing["box"] as AABB).get_shortest_axis_size() > 0.9
 					and (thing["box"] as AABB).grow(-0.4).has_point(eye)
 				):
 					if (thing["box"] as AABB).size.x < 20.0:

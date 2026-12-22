@@ -12,6 +12,8 @@ const PRESETS: Dictionary = {
 	"play": {"walk": Vector3(0, 3.4, 7.2), "drive": Vector3(0, 5.0, 10.8), "fov": 56.0, "pitch": 15.0},
 }
 const ACTIVE: String = "play"
+## The camera keeps at least this far above the ground.
+const ABOVE_GROUND: float = 1.5
 
 ## What the play camera looks at: him or his car (kept by ViewClear).
 static var focus: Vector3 = Vector3.ZERO
@@ -61,10 +63,25 @@ static func make_follow(parent: Node, target: Node3D, offset: Vector3, prio: int
 	return pcam
 
 
-static func attach_clear(parent: Node, hero: Node3D, car: Node3D, drive_cam: PhantomCamera3D) -> void:
+## How much higher the camera has to stand behind `at`, so that neither it nor its line of sight dips into
+## a hill.
+static func lift(at: Vector3, offset: Vector3) -> float:
+	var most: float = 0.0
+	for i: int in range(3, 11):
+		var t: float = i / 10.0
+		var spot: Vector3 = at + offset * t
+		var clear: float = lerpf(0.15, ABOVE_GROUND, t)
+		most = maxf(most, (Land.height(Vector2(spot.x, spot.z)) + clear - spot.y) / t)
+	return most
+
+
+static func attach_clear(
+	parent: Node, hero: Node3D, car: Node3D, walk_cam: PhantomCamera3D, drive_cam: PhantomCamera3D
+) -> void:
 	var clear: ViewClear = ViewClear.new()
 	clear.hero = hero
 	clear.car = car
+	clear.walk_cam = walk_cam
 	clear.drive_cam = drive_cam
 	parent.add_child(clear)
 
@@ -74,12 +91,26 @@ class ViewClear:
 	extends Node
 	var hero: Node3D
 	var car: Node3D
+	var walk_cam: PhantomCamera3D
 	var drive_cam: PhantomCamera3D
 
-	func _process(_delta: float) -> void:
+	## Over a bank behind him the camera rises and looks down a little more: he stays where he is in the
+	## picture.
+	func _rise(cam: PhantomCamera3D, target: Node3D, offset: Vector3, delta: float) -> void:
+		var wish: float = PlayCamera.lift(target.global_position, offset)
+		var now: float = cam.follow_offset.y - offset.y
+		now = lerpf(now, wish, 1.0 - exp(-delta * (6.0 if wish > now else 1.5)))
+		cam.follow_offset = offset + Vector3(0, now, 0)
+		var before: float = atan2(offset.y - 0.9, offset.z)
+		var tilt: float = atan2(offset.y + now - 0.9, offset.z) - before
+		cam.rotation.x = -deg_to_rad(PlayCamera.pitch_deg()) - tilt
+
+	func _process(delta: float) -> void:
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		if camera == null or hero == null:
 			return
+		_rise(walk_cam, hero, PlayCamera.walk_offset(), delta)
+		_rise(drive_cam, car, PlayCamera.drive_offset(), delta)
 		var target: Node3D = car if drive_cam.priority > 10 else hero
 		RenderingServer.global_shader_parameter_set(&"view_cam", camera.global_position)
 		PlayCamera.focus = target.global_position + Vector3(0, 0.9, 0)
