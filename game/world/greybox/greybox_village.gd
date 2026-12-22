@@ -444,12 +444,7 @@ func play_ferry() -> void:
 	car.process_mode = Node.PROCESS_MODE_DISABLED
 	companion.visible = false
 	Speech.line("ferry:board", null, true)
-	var deck: Vector3 = Vector3(0, 0.6, 0.4)
-	deck = ferry.to_global(RealRiver.ferry_deck() if PaintedMaterials.realistic else deck)
-	var board: Tween = create_tween()
-	board.tween_property(car, "global_position", deck, 2.2).set_trans(Tween.TRANS_SINE)
-	board.parallel().tween_property(car, "rotation:y", ferry.rotation.y, 1.0)
-	await board.finished
+	await _board().finished
 	car.reparent(ferry)
 	Speech.line("ferry:bye")
 	Sfx.play(&"horn")
@@ -472,6 +467,16 @@ func play_ferry() -> void:
 	_cutscene = false
 	await _fade(false)
 	quest.notify_ferry_done()
+
+
+## The car rolls onto the deck.
+func _board() -> Tween:
+	var deck: Vector3 = Vector3(0, 0.6, 0.4)
+	deck = ferry.to_global(RealRiver.ferry_deck() if PaintedMaterials.realistic else deck)
+	var board: Tween = create_tween()
+	board.tween_property(car, "global_position", deck, 2.2).set_trans(Tween.TRANS_SINE)
+	board.parallel().tween_property(car, "rotation:y", ferry.rotation.y, 1.0)
+	return board
 
 
 ## The ferry leaves with him aboard.

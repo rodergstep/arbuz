@@ -19,6 +19,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying vec2 v_stream;
 varying vec2 v_place;
+varying vec2 v_down; // which way the stream runs here (x, z)
 
 float hash(vec2 p) {
 	return texelFetch(dice, ivec2(floor(p)) & ivec2(255), 0).r;
@@ -43,6 +44,7 @@ float waves(vec2 p, float detail) {
 
 void vertex() {
 	v_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	v_down = UV2;
 	v_stream = ribbon ? UV : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
@@ -80,12 +82,20 @@ void fragment() {
 		lap = 0.0;
 		for (int i = 0; i < break_count; i++) {
 			float ring = distance(v_place, breaks[i].xy) - breaks[i].z;
-			lap = max(lap, 0.45 * smoothstep(0.13, 0.0, ring + (noise(w * 9.0 - vec2(0.0, TIME * flow * 3.0)) - 0.5) * 0.30));
+			float torn = noise(w * 5.0 - vec2(0.0, TIME * flow * 3.0)) * 0.6 + noise(w * 13.0) * 0.4;
+			vec2 out_of = normalize(v_place - breaks[i].xy + vec2(0.0001));
+			float against = smoothstep(0.1, 0.8, -dot(out_of, v_down));
+			lap = max(lap, 0.55 * smoothstep(0.16, 0.0, ring) * smoothstep(0.30, 0.60, torn) * against);
 		}
 	}
 	ALBEDO = mix(body * cover, vec3(0.72, 0.78, 0.78), lap * 0.45);
 	EMISSION = bed * (1.0 - cover) * (1.0 - lap * 0.45) * vec3(0.80, 0.90, 0.92);
 	ROUGHNESS = mix(0.16, 0.06, near);
 	SPECULAR = 0.55;
+	if (quiet) {
+		// Far off, trees and banks stand in a small stream's mirror, not the open sky.
+		ROUGHNESS = mix(0.42, 0.10, near);
+		SPECULAR = mix(0.16, 0.45, near);
+	}
 	ALPHA = smoothstep(0.0, 0.03, water);
 }

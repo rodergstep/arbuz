@@ -183,7 +183,7 @@ func cut_roads(shoulder: float = 7.0) -> void:
 		heights[k] = lerpf(bed, heights[k], smoothstep(0.0, soft, edge))
 
 
-## Loose earth beside a road settles: nothing within `verge` metres of its edge stays steeper than
+## Loose earth settles: nothing within `verge` metres of a road's edge stays steeper than
 ## `steepest` (rise over run), so a wheel off the road climbs a bank instead of hitting a step.
 func settle_verges(steepest: float, verge: float, water: float) -> void:
 	var loose: PackedInt32Array = PackedInt32Array()

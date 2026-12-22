@@ -56,7 +56,7 @@ void fragment() {
 	float fine = noise(w * 2.6);
 	// Bare: roads, trodden yards, the water's edge, and banks too steep for turf.
 	float torn = noise(w * 6.5);
-	float bare_slope = smoothstep(0.30, 0.36, slope + (patchy - 0.5) * 0.05 + (fine - 0.5) * 0.07 + (torn - 0.5) * 0.06);
+	float bare_slope = smoothstep(0.30, 0.36, slope - 0.02 + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.16 + (torn - 0.5) * 0.06);
 	float edge = min(road, bank - 0.45) + (patchy - 0.5) * 1.1 * smoothstep(-0.6, 0.6, bank) + (fine - 0.5) * 0.45;
 	edge = min(edge, 1.4 - 2.1 * max(here.a, 0.0) + (fine - 0.5) * 0.5);
 	edge = mix(edge, -1.0, bare_slope);

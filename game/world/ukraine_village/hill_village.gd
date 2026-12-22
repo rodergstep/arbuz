@@ -10,6 +10,9 @@ const WALLS: Vector3 = Vector3(5, 3.5, 4.5)
 const WALL_HIGH: float = 3.0
 ## The mill looks a little towards the village; its hub, in the model.
 ## How far the rail ends of a bridge open out.
+## From the ferry's middle to its open bow, and how long its ramp is.
+const FERRY_BOW: float = 2.2
+const RAMP_LONG: float = 2.0
 const WING_SPLAY: float = 0.7
 ## The ferry sails this far up the river (metres), away from the bridges.
 const SAIL: int = 26
@@ -27,6 +30,7 @@ const MILL_HUB: Vector3 = Vector3(0, 5.75, 2.35)
 
 var land: VillageLand
 var plants: VillagePlants
+var _ramp: MeshInstance3D
 
 
 func _shape_land() -> LandField:
@@ -44,13 +48,13 @@ func _configure() -> void:
 	hero_start = land.on(-13, 5)
 	car_start = land.on(-20.5, 9.0)
 	door_pos = Vector3(-5, land.floors[&"door"], -32)
-	var dock: int = land.river.nearest(VillageLand.LANDING + Vector2(3.6, 2.6))
+	var dock: int = land.river.nearest(VillageLand.LANDING)
 	places = {
 		&"postman": land.on(-17.5, 5.2),
 		&"meet_postman": land.on(-16.4, 7.4),
 		&"first_walk": land.on(-8.6, 4.6),
 		&"landing": land.on(VillageLand.LANDING.x, VillageLand.LANDING.y),
-		&"ferry": land.river.points[dock],
+		&"ferry": _berth(dock),
 		&"ferry_away": land.river.points[maxi(dock - SAIL, 0)],
 		&"drive_west": land.on(-33.6, 1.0),
 		&"drive_north": land.on(-1.0, -26.4),
@@ -69,6 +73,11 @@ func _configure() -> void:
 		[&"fence", land.on(-38.6, 6.4), 3.0, Vector3(5, 3, 5)],
 		[&"fence", land.on(17, -8.6), 3.0, Vector3(5, 3, 5)],
 	]
+
+
+func _build_environment() -> void:
+	super._build_environment()
+	RealLook.smooth_cheaply(get_window())
 
 
 # --- The ground, the water and the edge -----------------------------------------------
@@ -349,16 +358,70 @@ func _build_actors() -> void:
 	companion.way = land.way
 
 
+## The ferry lies with its open bow (-z) at the bank and its ramp on the lane.
+func _berth(dock: int) -> Vector3:
+	var water: Vector3 = land.river.points[dock]
+	var to_bank: Vector2 = (VillageLand.LANDING - Vector2(water.x, water.z)).normalized()
+	var out: float = VillageLand.BASIN - FERRY_BOW + 0.35
+	return water + Vector3(to_bank.x, 0, to_bank.y) * out
+
+
 func _build_story_cast() -> void:
 	super._build_story_cast()
-	var ahead: Vector3 = places[&"ferry_away"] - places[&"ferry"]
-	ferry.rotation.y = atan2(-ahead.x, -ahead.z)
+	ferry.get_child(0).queue_free()
+	var boat: MeshInstance3D = MeshInstance3D.new()
+	boat.mesh = RealMaterials.mesh("river_ferry")
+	boat.scale = Vector3.ONE * RealRiver.FERRY_SIZE
+	boat.position.y = RealRiver.FERRY_DOWN
+	ferry.add_child(boat)
+	ferry.rotation.y = _bank_yaw()
+	_ramp = MeshInstance3D.new()
+	_ramp.mesh = RealMaterials.mesh("ferry_ramp")
+	_ramp.position = Vector3(0, RealRiver.ferry_deck().y + 0.02, -FERRY_BOW)
+	ferry.add_child(_ramp)
+	var foot: Vector3 = ferry.to_global(Vector3(0, 0, -FERRY_BOW - RAMP_LONG))
+	var rise: float = land.on(foot.x, foot.z, 0.05).y - (ferry.global_position.y + _ramp.position.y)
+	_ramp.rotation.x = asin(clampf(rise / RAMP_LONG, -0.4, 0.4))
+
+
+func _bank_yaw() -> float:
+	var to_bank: Vector3 = places[&"landing"] - places[&"ferry"]
+	return atan2(-to_bank.x, -to_bank.z)
+
+
+## Up the lane, over the ramp, along the deck: the car drives in nose first and stops at the wheelhouse.
+func _board() -> Tween:
+	var line_up: Vector3 = ferry.to_global(Vector3(0, 0, -FERRY_BOW - RAMP_LONG - 2.0))
+	line_up.y = land.field.height(Vector2(line_up.x, line_up.z))
+	var hinge: Vector3 = ferry.to_global(_ramp.position)
+	var foot: Vector3 = _ramp.to_global(Vector3(0, 0.02, -RAMP_LONG))
+	var deck: Vector3 = ferry.to_global(Vector3(0, RealRiver.ferry_deck().y, -0.45))
+	var yaw: float = ferry.rotation.y + PI
+	var far: float = car.global_position.distance_to(line_up)
+	var board: Tween = create_tween()
+	board.tween_property(car, "global_position", line_up, clampf(far / 3.0, 0.6, 2.4))
+	var turned: float = car.rotation.y + angle_difference(car.rotation.y, yaw)
+	board.parallel().tween_property(car, "rotation:y", turned, clampf(far / 3.0, 0.6, 2.4))
+	# Its middle climbs the ramp with the nose first, so it leans with what is under the wheels.
+	var lean: float = _ramp.rotation.x
+	board.tween_property(car, "global_position", foot, 0.9)
+	board.parallel().tween_property(car, "rotation:x", -lean, 0.9)
+	board.tween_property(car, "global_position", hinge, 0.8)
+	board.tween_property(car, "global_position", deck, 1.0).set_ease(Tween.EASE_OUT)
+	board.parallel().tween_property(car, "rotation:x", 0.0, 0.5)
+	board.tween_property(_ramp, "rotation:x", 1.25, 0.8).set_trans(Tween.TRANS_SINE)
+	return board
 
 
 ## Up the winding river.
 func _sail() -> Tween:
 	var from: int = land.river.nearest(Vector2(places[&"ferry"].x, places[&"ferry"].z))
 	var sail: Tween = create_tween()
+	# Back off into the stream and turn the bow up the river.
+	var stream: Vector2 = -land.river.along(from)
+	var bow: float = ferry.rotation.y + angle_difference(ferry.rotation.y, atan2(-stream.x, -stream.y))
+	sail.tween_property(ferry, "global_position", land.river.points[from], 3.0).set_trans(Tween.TRANS_SINE)
+	sail.parallel().tween_property(ferry, "rotation:y", bow, 3.0).set_trans(Tween.TRANS_SINE)
 	var go: Callable = func(gone: float) -> void:
 		var i: int = maxi(from - int(gone), 1)
 		var here: Vector3 = land.river.points[i].lerp(land.river.points[i - 1], gone - int(gone))
@@ -395,7 +458,7 @@ func _clickable_things() -> Array[Dictionary]:
 	var duck: Vector3 = land.river.points[land.river.nearest(Vector2(-10, 16.5))]
 	return [
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(-18.4, -1.6)},
-		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(21.5, -9)},
+		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(29.6, -16.2)},
 		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(-6.2, 6.8)},
 		{"id": &"sunflower", "uk": "соняшник", "en": "sunflower", "pos": land.on(-21, 6)},
 		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-10.6, 7.2)},

@@ -81,7 +81,7 @@ const HILLS: Array[Vector4] = [
 const TERRACES: Array[Array] = [
 	[Vector2(30, -29), Vector2(15, 14), 1.15],
 	[Vector2(-42, -16), Vector2(11, 12), 1.0],
-	[Vector2(-25, -37), Vector2(12, 8), 0.8],
+	[Vector2(-25, -37), Vector2(12, 8), 0.45],
 	[Vector2(34, 32), Vector2(16, 10), 0.6],
 ]
 ## A gully the rain has washed out, from the top wood down to the river: way, and how deep it gets.
@@ -105,7 +105,9 @@ const HEDGES: Array[Array] = [
 const POND: Vector2 = Vector2(-5.5, -15.5)
 const POND_HALF: Vector2 = Vector2(4.4, 3.0)
 ## Where the car waits for the ferry.
-const LANDING: Vector2 = Vector2(35.4, -4.4)
+const LANDING: Vector2 = Vector2(34.0, -5.3)
+## Here the river is wide enough for the ferry to lie with its bow to the bank and to turn.
+const BASIN: float = 3.5
 ## Where ways meet, the road is trodden wide.
 const MEETINGS: Array[Vector2] = [
 	Vector2(-32, 11), Vector2(-16, -21), Vector2(23, 0.6), Vector2(-1, -26), Vector2(9, -6)
@@ -176,6 +178,7 @@ func _init() -> void:
 	river.level_water(WATER_HIGH, WATER_LOW)
 	for i: int in range(0, river.size(), 3):
 		_river_line.append(river.flat(i))
+	_widen_basin()
 	loop = LandPath.lay(PackedVector2Array(LOOP), ROAD, 0.25, true)
 	rim = LandPath.lay(PackedVector2Array(RIM), 0.2, 0.0, true, false)
 	_find_bridges()
@@ -189,6 +192,7 @@ func _init() -> void:
 	field.cut_river(river, RIVER_DEPTH, crossings)
 	_dig_pond()
 	field.soften(2)
+	field.settle_verges(0.9, INF, 3.0)
 	field.settle_verges(0.5, 1.4, 1.2)
 	_clear_bridge_ends()
 	field.join(far_ground, FAR_CELL)
@@ -271,6 +275,19 @@ func from_river(p: Vector2) -> float:
 		var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, _river_line[i], _river_line[i + 1])
 		best = minf(best, p.distance_squared_to(near))
 	return sqrt(best)
+
+
+## The lane runs on to the very edge of the water, square to the bank.
+func landing_end() -> Vector2:
+	var dock: Vector2 = river.flat(river.nearest(LANDING))
+	return dock + (LANDING - dock).normalized() * (BASIN + 0.9)
+
+
+func _widen_basin() -> void:
+	var dock: Vector2 = river.flat(river.nearest(LANDING))
+	for n: int in river.size():
+		var close: float = 1.0 - smoothstep(3.0, 9.0, river.flat(n).distance_to(dock))
+		river.half[n] = lerpf(river.half[n], maxf(river.half[n], BASIN), close)
 
 
 ## The bridges are where the road really crosses the water.
@@ -363,7 +380,20 @@ func _lay_roads() -> void:
 	# The landing lane: from the loop down to the ferry.
 	_branch([Vector2(-32, 11), Vector2(-24, 8.5), Vector2(-15, 10), Vector2(-7, 9), Vector2(-2, 10)], LANE)
 	# Down to the ferry, above both bridges.
-	_branch([Vector2(23, 0.6), Vector2(28, -2.0), Vector2(32, -3.8), Vector2(LANDING.x, LANDING.y)], LANE)
+	_branch(
+		[
+			Vector2(23, 0.6),
+			Vector2(28, -3.0),
+			Vector2(31, -5.6),
+			Vector2(LANDING.x, LANDING.y),
+			landing_end()
+		],
+		LANE
+	)
+	# Wide enough at the ramp to turn a cart.
+	var lane: LandPath = ways[-1]
+	for i: int in range(maxi(lane.size() - 6, 0), lane.size()):
+		lane.half[i] = lerpf(LANE, ROAD + 0.3, 1.0 - (lane.size() - 1 - i) / 6.0)
 	# The mill track climbs round the hill to the windmill's door.
 	_branch(
 		[
@@ -499,6 +529,7 @@ func water_mesh() -> MeshInstance3D:
 			var p: Vector2 = river.flat(i) + side * off
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(off, i * LandPath.STEP))
+			st.set_uv2(river.along(i))
 			st.add_vertex(Vector3(p.x, river.points[i].y, p.y))
 	for i: int in river.size() - 1:
 		for k: int in ACROSS:

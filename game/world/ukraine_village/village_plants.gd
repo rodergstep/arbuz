@@ -17,19 +17,19 @@ const WOODS: Array[Array] = [
 ]
 ## Trees on their own or in twos and threes: model, x and z, size.
 const LONE: Array[Array] = [
-	["tree_b", Vector2(-20, -17.5), 1.0],
-	["tree_a", Vector2(-30.5, -17.5), 1.1],
+	["tree_tall", Vector2(-20, -17.5), 0.95],
+	["tree_b", Vector2(-30.5, -17.5), 1.0],
 	["tree_b", Vector2(-33, -14.5), 0.9],
-	["tree_a", Vector2(-13.5, -33), 1.15],
+	["tree_tall", Vector2(-13.5, -33), 1.0],
 	["tree_b", Vector2(-16.5, -36), 1.0],
-	["tree_a", Vector2(3.5, -38.5), 1.05],
-	["tree_b", Vector2(17.4, -19.6), 0.95],
+	["tree_tall", Vector2(3.5, -38.5), 1.05],
+	["tree_old", Vector2(17.4, -19.6), 0.9],
 	["tree_a", Vector2(1.5, -1.8), 0.95],
-	["tree_b", Vector2(-41, 12.5), 1.05],
+	["tree_old", Vector2(-41, 12.5), 1.1],
 	["tree_a", Vector2(-37.5, 15.5), 0.9],
 	["tree_b", Vector2(-9, 25.5), 1.0],
-	["tree_a", Vector2(-13, 28.5), 1.1],
-	["tree_b", Vector2(29.5, 23.5), 1.0],
+	["tree_old", Vector2(-13, 28.5), 1.0],
+	["tree_old", Vector2(22.5, 22.0), 1.0],
 	["tree_a", Vector2(-34.6, 35.4), 1.0],
 	["willow", Vector2(-11.5, -17.4), 0.95],
 	["willow", Vector2(13.4, 21.0), 1.0],
@@ -62,27 +62,27 @@ const HAYSTACKS: Array[Vector2] = [
 	Vector2(31, 18), Vector2(27.6, 15.6), Vector2(-9.5, 31.0), Vector2(-39.5, 19.5)
 ]
 const BOULDERS: Array[Array] = [
-	[Vector2(-27.5, -30), 1.3],
-	[Vector2(-20.5, -29.5), 0.8],
-	[Vector2(-41.5, -27), 1.1],
-	[Vector2(22.6, -22.6), 0.8],
-	[Vector2(-4.6, -9.2), 0.7],
-	[Vector2(38.5, 5.5), 1.2],
-	[Vector2(-19.5, 33.0), 0.9],
+	[Vector2(-27.5, -30), 1.1, "boulders"],
+	[Vector2(-20.5, -29.5), 0.8, "boulders"],
+	[Vector2(-41.5, -27), 1.1, "boulders_b"],
+	[Vector2(22.6, -22.6), 0.8, "boulders"],
+	[Vector2(-4.6, -9.2), 0.7, "boulders"],
+	[Vector2(38.5, 5.5), 1.2, "boulders_b"],
+	[Vector2(-19.5, 33.0), 0.9, "boulders"],
 ]
 ## Bedrock at the brows and torn banks: x, z, size, turn.
 const OUTCROPS: Array[Array] = [
-	[Vector2(-28.6, -31.6), 1.15, 20.0],
-	[Vector2(-21.8, -33.0), 0.8, -30.0],
-	[Vector2(17.0, -33.8), 0.85, 70.0],
-	[Vector2(24.4, -15.6), 0.8, -20.0],
-	[Vector2(-45.5, -24), 1.0, 40.0],
-	[Vector2(38.2, -13.6), 0.9, 10.0],
-	[Vector2(38.4, 31.0), 0.7, 15.0],
+	[Vector2(-28.6, -31.6), 1.05, 12.0, "outcrop_b"],
+	[Vector2(-21.8, -33.0), 0.8, -30.0, "outcrop_c"],
+	[Vector2(17.0, -33.8), 0.85, 70.0, "outcrop"],
+	[Vector2(24.4, -15.6), 0.8, -20.0, "outcrop_b"],
+	[Vector2(-45.5, -24), 1.0, 40.0, "outcrop_c"],
+	[Vector2(38.2, -13.6), 0.9, 10.0, "outcrop_c"],
+	[Vector2(38.4, 31.0), 0.7, 15.0, "outcrop"],
 ]
 ## What stands in each yard: model, house, the house's own (x, z), turn, half its box.
 const YARD_THINGS: Array[Array] = [
-	["barn", &"west", Vector2(-1.0, -7.2), 0.0, Vector2(5.4, 3.4)],
+	["village_barn", &"west", Vector2(-1.0, -7.2), 0.0, Vector2(5.4, 3.4)],
 	["shed", &"west", Vector2(-5.6, -1.6), 50.0, Vector2(2.2, 1.8)],
 	["woodpile", &"west", Vector2(5.4, -2.2), 12.0, Vector2(2.6, 0.7)],
 	["cellar", &"bend", Vector2(5.8, 0.6), -14.0, Vector2(3.0, 3.6)],
@@ -90,7 +90,7 @@ const YARD_THINGS: Array[Array] = [
 	["woodpile", &"top", Vector2(4.6, 1.6), -70.0, Vector2(2.6, 0.7)],
 	["cellar", &"pond", Vector2(-6.0, 0.8), 20.0, Vector2(3.0, 3.6)],
 	["shed", &"pond", Vector2(-4.4, -4.0), 24.0, Vector2(2.2, 1.8)],
-	["barn", &"farm", Vector2(-9.2, 1.0), 26.0, Vector2(5.4, 3.4)],
+	["village_barn", &"farm", Vector2(-9.2, 1.0), 26.0, Vector2(5.4, 3.4)],
 	["woodpile", &"farm", Vector2(-4.9, 0.4), 80.0, Vector2(2.6, 0.7)],
 	["shed", &"green", Vector2(-5.0, -0.6), 30.0, Vector2(2.2, 1.8)],
 ]
@@ -113,11 +113,20 @@ const YARD: Array[Array] = [
 ]
 const YARDS: Array[StringName] = [&"west", &"bend", &"top", &"pond", &"farm"]
 const GATES: Array[StringName] = [&"west", &"farm"]
+## The same trees with fewer leaves, for farther away.
+const LIGHTER: Dictionary[String, String] = {
+	"tree_a": "tree_mid",
+	"tree_b": "tree_mid_b",
+	"tree_tall": "tree_tall_mid",
+	"tree_old": "tree_old_mid",
+}
 const CHUNK: float = 6.0
 ## Rich grass up to here (metres from the camera), broad-bladed grass beyond.
 const GRASS_NEAR: float = 15.0
 const GRASS_FAR: float = 46.0
-const TREE_NEAR: float = 30.0
+const TREE_NEAR: float = 26.0
+const TREE_CLOSE: float = 4.2
+const SHADOWS_TO: float = 56.0
 const FAR_SECTORS: int = 20
 
 var land: VillageLand
@@ -143,7 +152,7 @@ func plan() -> void:
 		for i: int in ORCHARD_ROWS.x:
 			var at: Vector2 = ORCHARD + Vector2(i, j) * ORCHARD_STEP + Vector2(j * 0.6, i * 0.5)
 			if _free(at, 2.4, 1.2):
-				trees.append(["tree_a", at, _rng.randf_range(0.52, 0.62), _rng.randf() * 360.0])
+				trees.append(["tree_a", at, _rng.randf_range(0.42, 0.50), _rng.randf() * 360.0])
 	for wood: Array in WOODS:
 		var half: Vector2 = wood[1]
 		var tries: int = 0
@@ -154,7 +163,10 @@ func plan() -> void:
 			var at: Vector2 = (wood[0] as Vector2) + way * half
 			if not _free(at, 3.0, 2.0) or absf(at.x) > 58.0 or absf(at.y) > 58.0:
 				continue
-			var kind: String = "tree_a" if _rng.randf() < 0.55 else "tree_b"
+			var dice: float = _rng.randf()
+			var kind: String = "tree_a" if dice < 0.35 else ("tree_b" if dice < 0.6 else "tree_tall")
+			if dice > 0.93:
+				kind = "tree_old"
 			trees.append([kind, at, _rng.randf_range(0.9, 1.35), _rng.randf() * 360.0])
 			left -= 1
 	for bed: Array in BEDS:
@@ -220,10 +232,10 @@ func solids(town: HillVillage) -> void:
 		_prop("haystack", at, _rng.randf() * 360.0)
 	for row: Array in BOULDERS:
 		town.block(row[0], Vector2(1.1, 0.9) * float(row[1]), 0.7)
-		_prop("boulders", row[0], _rng.randf() * 360.0, row[1])
+		_rock(row[2], row[0], _rng.randf() * 360.0, row[1])
 	for row: Array in OUTCROPS:
 		town.block(row[0], Vector2(2.0, 1.3) * float(row[1]), 1.0)
-		_prop("outcrop", row[0], row[2], row[1])
+		_rock(row[3], row[0], row[2], row[1])
 	for row: Array in YARD_THINGS:
 		var at: Vector2 = land.by_house(row[1], row[2])
 		var yaw: float = float(VillageLand.HOUSES[row[1]][1]) + float(row[3])
@@ -343,6 +355,16 @@ func _prop(model: String, at: Vector2, yaw: float = 0.0, size: float = 1.0) -> M
 	return inst
 
 
+## Rock belongs to the hill: it leans with the slope and a third of it stays under the turf.
+func _rock(model: String, at: Vector2, yaw: float, size: float) -> void:
+	var rock: MeshInstance3D = _prop(model, at, yaw, size)
+	var up: Vector3 = land.field.normal(at)
+	var axis: Vector3 = Vector3.UP.cross(up)
+	if axis.length() > 0.01:
+		rock.basis = Basis(axis.normalized(), Vector3.UP.angle_to(up) * 0.8) * rock.basis
+	rock.position.y -= (0.42 if model == "boulders_b" else 0.22) * size
+
+
 ## A scanned prop that brings its own materials.
 func _scan(model: String, at: Vector2, yaw: float) -> void:
 	var thing: Node3D = (load("%s/%s.glb" % [RealMaterials.MODELS_DIR, model]) as PackedScene).instantiate()
@@ -353,14 +375,22 @@ func _scan(model: String, at: Vector2, yaw: float) -> void:
 ## Every leaf near him; a lighter copy of the same tree farther away.
 func _tree(tree: Array) -> void:
 	var kind: String = tree[0]
-	var light: String = {"tree_a": "tree_mid", "tree_b": "tree_mid_b"}.get(kind, "")
+	var light: String = LIGHTER.get(kind, "")
 	var near: MeshInstance3D = _prop(kind, tree[1], tree[3], tree[2])
-	near.set_instance_shader_parameter(&"occlude", 1.0)
+	near.set_instance_shader_parameter(&"occlude", 2.0)
 	if light == "":
 		return
 	near.visibility_range_end = TREE_NEAR
+	# Right before the camera it would only hide the picture, leaf by leaf, and cost the most.
+	near.visibility_range_begin = TREE_CLOSE * maxf(float(tree[2]), 0.8)
+	# The lighter copy throws the shadow for both.
+	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shadow: MeshInstance3D = _prop(light, tree[1], tree[3], tree[2])
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shadow.visibility_range_end = SHADOWS_TO
 	var far: MeshInstance3D = _prop(light, tree[1], tree[3], tree[2])
 	far.visibility_range_begin = TREE_NEAR
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## How green the ground is here (0 soil, 1 meadow): the same sums as in land.gdshader, so the blades and
@@ -374,7 +404,7 @@ func turf(p: Vector2) -> float:
 	var patchy: float = RealVillage._noise(p * 0.45)
 	var fine: float = RealVillage._noise(p * 2.6)
 	var slope: float = 1.0 - field.normal(p).y
-	if slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.06 > 0.34:
+	if slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.16 > 0.35:
 		return 0.0
 	var edge: float = (
 		minf(road, bank - 0.45) + (patchy - 0.5) * 1.1 * smoothstep(-0.6, 0.6, bank) + (fine - 0.5) * 0.45
@@ -482,11 +512,13 @@ func _wild(p: Vector2, air: Vector2) -> float:
 func _flower(p: Vector2, air: Vector2) -> String:
 	if p.y < -14.0 and p.x > 14.0 and _drift(p, 4.2) > 0.66:
 		return "cornflowers"
-	if air.x > 0.12 and _drift(p, 0.0) > 0.72:
+	# Poppies crowd in a few places and leave whole slopes green.
+	var crowd: float = RealVillage._noise(p * 0.085 + Vector2(31, 7)) + (_drift(p, 0.0) - 0.5) * 0.35
+	if air.x > 0.12 and crowd > 0.74:
 		return "poppies"
 	if air.x < 0.35 and _drift(p, 2.1) > 0.70:
 		return "daisies"
-	if _drift(p, 5.3) > 0.80:
+	if crowd > 0.66 and _drift(p, 5.3) > 0.78:
 		return "poppies" if _rng.randf() < 0.7 else "cornflowers"
 	return ""
 
@@ -641,9 +673,11 @@ func _far_woods() -> void:
 			continue
 		var at: Vector3 = Vector3(p.x, land.far_ground(p) - 0.4, p.y)
 		var ring: int = FAR_SECTORS if r > 105.0 else 0
-		sectors[ring + int(a / TAU * FAR_SECTORS) % FAR_SECTORS].append(
-			Scenery.at(at, _rng.randf() * 360.0, _rng.randf_range(0.9, 1.6))
-		)
+		var tree: Transform3D = Scenery.at(at, _rng.randf() * 360.0, _rng.randf_range(0.9, 1.5))
+		# Some stand tall and narrow, some low and broad: a wood has no even top.
+		var tall: float = _rng.randf_range(0.80, 1.45)
+		tree.basis = tree.basis.scaled(Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall)))
+		sectors[ring + int(a / TAU * FAR_SECTORS) % FAR_SECTORS].append(tree)
 	for i: int in sectors.size():
 		var spots: Array[Transform3D] = []
 		spots.assign(sectors[i])
