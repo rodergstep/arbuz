@@ -1,16 +1,28 @@
 class_name Companion
-extends Node3D
-## Tygrytsa, greybox placeholder: an orange capsule that follows the hero, points at the current
-## goal and gives hints when there is no progress (hint ladder in docs/design-system.md):
-## level 1 after 15 s (voiced hint, marker brighter), level 2 after +10 s (she runs ahead to
-## the goal and the marker glows more).
+extends Walker
+## Tygrytsa: she keeps beside the hero on her own two feet (round houses, over bridges), waits when he
+## stands, makes way when he comes at her, and rides along in his car. She points at the current goal and
+## gives hints when there is no progress (hint ladder in docs/design-system.md): level 1 after 15 s
+## (voiced hint, marker brighter), level 2 after +10 s (she runs ahead to the goal and the marker glows
+## more).
 
 signal hint_given(level: int)
 
 const HINT_DELAY: float = 15.0
 const ESCALATE_DELAY: float = 10.0
 const PROGRESS_STEP: float = 1.0
-const FOLLOW_SPEED: float = 3.0
+const RADIUS: float = 0.36
+## She may be a little quicker than he is, to catch up.
+const CATCH_UP: float = 4.7
+## Her place: this far to his side and behind him. She sets off when he is farther than LET_GO, or so near
+## that he walks into her.
+const BESIDE: float = 1.35
+const BEHIND: float = 0.6
+const LET_GO: float = 2.3
+const TOO_NEAR: float = 0.85
+## So far behind (or stuck so long) she comes back from where nobody looks.
+const LOST: float = 16.0
+const STUCK: float = 2.5
 ## The way to the goal: arrowheads of light this far ahead of him (or his car), gone near the goal.
 const WAY: Texture2D = preload("res://assets/ui/way_light.png")
 const WAY_AHEAD: float = 1.9
@@ -19,9 +31,6 @@ const WAY_HIDDEN: float = 3.0
 const FOLLOW_OFFSET: Vector3 = Vector3(1.4, 0.0, 1.0)
 
 var follow: Node3D
-## Where to step next: (where she is, where she wants to be, whose side to keep to) -> a place. A town
-## with a river sets it (RealRiver.way), so that she uses the bridges too.
-var way: Callable
 var goal: Node3D
 var goal_marker: GoalMarker
 ## The hint's line key in content/voice/lines.csv ("" = no hint).
@@ -33,8 +42,6 @@ var _idle: float = 0.0
 var _best_distance: float = INF
 var _level: int = 0
 var _way: Decal
-var _body: Node3D
-var _model: Node3D
 var _arm_l: Node3D
 var _arm_r: Node3D
 var _leg_l: Node3D
@@ -43,12 +50,26 @@ var _tail: Node3D
 var _head: Node3D
 var _walk_phase: float = 0.0
 var _point_time: float = 0.0
+var _resting: bool = true
+var _place: Vector3 = Vector3.ZERO
+var _replan: float = 0.0
+var _stuck: float = 0.0
+var _went_round: bool = false
+## Where she stands to show him the goal.
+var _help_at: Vector3 = Vector3.ZERO
+## Which side of him she keeps to, the way he goes, and how fast.
+var _hand: float = 1.0
+var _leader_was: Vector3 = Vector3.ZERO
+var _leader_way: Vector3 = Vector3(0, 0, -1)
+var _leader_pace: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group(CardView.PEOPLE)
-	_body = Node3D.new()
-	add_child(_body)
+	collision_layer = Blocks.LAYER_BUDDY
+	# She steps aside for him, never he for her.
+	collision_mask = Blocks.STILL | Blocks.LAYER_CAR | Blocks.LAYER_FRIEND | Blocks.LAYER_HERO
+	_build(RADIUS, 1.3)
 	_model = PeopleModel.make("tygrytsa")
 	_body.add_child(_model)
 	GoalMarker.keep_off(_model)
@@ -84,26 +105,131 @@ func _process(delta: float) -> void:
 	if follow == null:
 		return
 	var leader: Vector3 = follow.global_position
-	var target: Vector3 = leader + FOLLOW_OFFSET
-	var beside: Vector3 = leader
-	if _level >= 2 and goal != null:
-		beside = goal.global_position
-		target = beside + Vector3(1.2, 0.0, 0.0)
-	if way.is_valid():
-		target = way.call(global_position, target, beside)
-	var speed: float = FOLLOW_SPEED * (2.0 if _level >= 2 else 1.0)
-	var to: Vector3 = target - global_position
-	to.y = 0.0
-	var moving: bool = to.length() > 0.3
-	if moving:
-		global_position += to.limit_length(speed * delta * maxf(1.0, to.length() / 4.0))
-		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-to.x, -to.z), minf(1.0, 8.0 * delta))
-	_animate(delta, moving, speed * maxf(1.0, to.length() / 4.0))
 	_way.visible = goal != null
 	if goal == null:
 		return
 	_show_way(leader)
 	_track_progress(delta, leader)
+
+
+func _physics_process(delta: float) -> void:
+	if follow == null:
+		return
+	_watch_leader(delta)
+	var rides: bool = follow is Car
+	if rides:
+		_get_in()
+		return
+	if not _body.visible:
+		_get_out()
+	_go(delta, _wish(delta))
+	if _resting:
+		_look_round(delta)
+	_animate(delta, pace() > 0.2)
+
+
+## Her place in the car is inside it, where she can't be bumped into.
+func _get_in() -> void:
+	_body.visible = false
+	_shape.disabled = true
+	velocity = Vector3.ZERO
+	global_position = follow.global_position
+
+
+func _get_out() -> void:
+	_body.visible = true
+	_shape.disabled = false
+	_come_to(follow.global_position + Vector3(BESIDE, 0, BEHIND))
+
+
+## Suddenly at (or near) `spot`; only for when nobody sees it happen.
+func _come_to(spot: Vector3) -> void:
+	global_position = TownPaths.place_beside(self, follow.global_position, spot, [get_rid()])
+	velocity = Vector3.ZERO
+	_resting = true
+	_stuck = 0.0
+
+
+func _watch_leader(delta: float) -> void:
+	var here: Vector3 = follow.global_position
+	var step: Vector3 = _flat(here - _leader_was)
+	_leader_was = here
+	if step.length() > 1.0:
+		# He was put somewhere else.
+		_leader_pace = 0.0
+		return
+	_leader_pace = lerpf(_leader_pace, step.length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	if step.length() > 0.2 * delta:
+		_leader_way = _leader_way.slerp(step.normalized(), 1.0 - exp(-6.0 * delta)).normalized()
+
+
+## The velocity she would like now.
+func _wish(delta: float) -> Vector3:
+	var away: float = _flat(global_position - follow.global_position).length()
+	if _level >= 2 and away > LOST:
+		# He went his own way: back to him, and the hints begin anew.
+		reset_progress()
+	var helps: bool = _level >= 2 and goal != null
+	if _resting:
+		var wants: bool = away > LET_GO or away < TOO_NEAR or (_leader_pace > 1.0 and away > BESIDE + 0.3)
+		if helps:
+			wants = _flat(global_position - _help_at).length() > 1.0
+		if not wants:
+			return Vector3.ZERO
+		_resting = false
+		_replan = 0.0
+	_replan -= delta
+	if _stuck > 0.5 and not _went_round:
+		_went_round = true
+		if _go_round():
+			_replan = 1.5
+	if _replan <= 0.0:
+		_replan = 0.2
+		_place = _help_at if helps else _place_beside_him()
+		_path.plan(get_world_3d().navigation_map, global_position, _place)
+	var left: float = _path.left(global_position)
+	if (left < 0.3 and (helps or _leader_pace < 0.5)) or (helps and _stuck > STUCK):
+		_resting = true
+		return Vector3.ZERO
+	_stuck = _stuck + delta if pace() < 0.3 else 0.0
+	_went_round = _went_round and _stuck > 0.0
+	if away > LOST or (_stuck > STUCK and away > LET_GO):
+		if not helps and (away > LOST * 1.5 or not _is_seen()):
+			_come_to(follow.global_position + Vector3(BESIDE, 0, 4.0))
+			return Vector3.ZERO
+	var hurry: float = 0.0 if helps else _leader_pace
+	var fast: float = minf(hurry + 1.7 * left, _stopping(left) + hurry)
+	return _round(_path.way(global_position), left) * clampf(fast, 0.7, CATCH_UP)
+
+
+## Beside him and half a step back; the side she is on already, when there is room.
+func _place_beside_him() -> Vector3:
+	var right: Vector3 = _leader_way.cross(Vector3.UP).normalized()
+	var off: float = _flat(global_position - follow.global_position).dot(right)
+	if absf(off) > 0.5:
+		_hand = signf(off)
+	for side: float in [_hand, -_hand]:
+		var spot: Vector3 = follow.global_position + right * side * BESIDE - _leader_way * BEHIND
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+		if _flat(near - spot).length() < 0.35:
+			return spot
+	return follow.global_position - _leader_way * BESIDE
+
+
+## Standing, she looks at him, or at the goal while she gives a hint.
+func _look_round(delta: float) -> void:
+	var at: Vector3 = follow.global_position
+	if _point_time > 0.0 and goal != null:
+		at = goal.global_position
+	var to: Vector3 = _flat(at - global_position)
+	if to.length() > 0.3:
+		var yaw: float = atan2(-to.x, -to.z)
+		_body.rotation.y = lerp_angle(_body.rotation.y, yaw, 1.0 - exp(-5.0 * delta))
+
+
+func _is_seen() -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	return camera != null and camera.is_position_in_frustum(global_position + Vector3(0, 0.7, 0))
 
 
 ## Arrowheads of light on the ground just ahead of him, pointing to the goal; they fade when he is there.
@@ -139,11 +265,10 @@ func _track_progress(delta: float, leader: Vector3) -> void:
 
 ## Simple procedural animation on the model's joints: walk (legs, arms, bob), a happy tail,
 ## and pointing with the right arm while she gives a hint.
-func _animate(delta: float, moving: bool, speed: float) -> void:
-	if _model == null:
-		return
+func _animate(delta: float, moving: bool) -> void:
+	_point_time = maxf(0.0, _point_time - delta)
 	if PeopleModel.player_of(_model) != null:
-		PeopleModel.move(_model, speed if moving else 0.0)
+		PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
 		return
 	_walk_phase += delta * (9.0 if moving else 2.0)
 	var swing: float = sin(_walk_phase) * (0.6 if moving else 0.0)
@@ -159,7 +284,6 @@ func _animate(delta: float, moving: bool, speed: float) -> void:
 	if _head != null:
 		_head.rotation.z = sin(_walk_phase * 0.5) * (0.06 if moving else 0.03)
 	_model.position.y = absf(sin(_walk_phase)) * (0.06 if moving else 0.0)
-	_point_time = maxf(0.0, _point_time - delta)
 
 
 func _give_hint(level: int) -> void:
@@ -167,6 +291,9 @@ func _give_hint(level: int) -> void:
 	if PeopleModel.player_of(_model) != null:
 		PeopleModel.player_of(_model).play(&"point")
 	_level = level
+	if level >= 2 and goal != null:
+		var near: Vector3 = goal.global_position
+		_help_at = TownPaths.place_beside(self, near, near + Vector3(1.5, 0, 0.3), [get_rid()])
 	if goal_marker != null:
 		goal_marker.set_brightness(level)
 	if not hint_line.is_empty():

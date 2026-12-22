@@ -211,6 +211,8 @@ func _scan(model: String, at: Vector3, yaw: float) -> void:
 	var thing: Node3D = (load("%s/%s.glb" % [RealMaterials.MODELS_DIR, model]) as PackedScene).instantiate()
 	thing.transform = Scenery.at(at, yaw)
 	add_child(thing)
+	if at.y == 0.0:
+		Solids.attach(thing, model)
 
 
 func _fences() -> void:

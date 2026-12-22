@@ -1,0 +1,310 @@
+extends SceneTree
+## Dev check of bodies and movement: nobody goes through anything, nobody gets stuck, the steps fit the
+## speed. No window needed. The boy runs a tour of random clicks through the town; every physics step the
+## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
+## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
+##   --script res://tools/check_movement.gd -- --town=ukraine|england --case=things|tour|drive|ball
+
+const TOWNS: Dictionary[String, String] = {
+	"ukraine": "res://game/world/greybox/greybox_village.tscn",
+	"england": "res://game/world/england/england_town.tscn",
+}
+const STILL: int = 1 | 16
+const EVERYBODY: int = 1 | 16 | 4 | 32
+## Deeper than this (metres) counts as going through.
+const DEEP: float = 0.12
+
+var _town_name: String = "ukraine"
+var _case: String = "tour"
+var _town: Node3D
+var _hero: CharacterBody3D
+var _friend: CharacterBody3D
+var _car: CharacterBody3D
+var _fails: int = 0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--case="):
+			_case = arg.substr(7)
+		elif arg.begins_with("--town="):
+			_town_name = arg.substr(7)
+	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
+	var save: Node = root.get_node("SaveSystem")
+	save.set("save_dir", "user://dev_saves/movement_%s_%s" % [_town_name, _case])
+	save.call("load_profile")
+	root.get_node("EventLog").set("log_dir", "user://dev_logs")
+	_rng.seed = 5
+	var began: int = Time.get_ticks_msec()
+	_town = (load(TOWNS[_town_name]) as PackedScene).instantiate()
+	root.add_child(_town)
+	print("  town built in %d ms" % (Time.get_ticks_msec() - began))
+	(save.get("settings") as Dictionary)["microphone"] = false
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_hero = _town.get("hero")
+	_friend = _town.get("companion")
+	_car = _town.get("car")
+	(_town.get("learning") as Node).set("is_busy", func() -> bool: return true)
+	await _steps(30)
+	match _case:
+		"things":
+			await _into_things()
+		"tour":
+			await _tour()
+		"drive":
+			await _drive()
+		"ball":
+			await _ball()
+		_:
+			_judge("unknown case", false)
+	print("MOVEMENT %s %s fails=%d" % [_town_name, _case, _fails])
+	quit(mini(_fails, 1))
+
+
+## He runs straight at one thing of every kind, with the arrow keys' way of moving.
+func _into_things() -> void:
+	var seen: Dictionary[String, bool] = {}
+	for node: Variant in _town.find_children("*", "CollisionShape3D", true, false):
+		if not is_instance_valid(node):
+			continue
+		var shape: CollisionShape3D = node
+		var body: StaticBody3D = shape.get_parent() as StaticBody3D
+		if body == null or not body.collision_layer in [16, 32]:
+			continue
+		var size: Vector3 = shape.shape.get_debug_mesh().get_aabb().size.snappedf(0.3)
+		if seen.has(str(size)):
+			continue
+		var at: Vector3 = Vector3(shape.global_position.x, 0, shape.global_position.z)
+		var from: Vector3 = Vector3.INF
+		for turn: float in [0.0, 90.0, 180.0, 270.0]:
+			var spot: Vector3 = (
+				at + Vector3(0, 0, maxf(size.x, size.z) / 2.0 + 1.6).rotated(Vector3.UP, deg_to_rad(turn))
+			)
+			if _free(spot, 0.5):
+				from = spot
+				break
+		if from == Vector3.INF:
+			continue
+		seen[str(size)] = true
+		_hero.global_position = from
+		_hero.velocity = Vector3.ZERO
+		await _steps(5)
+		var deepest: float = 0.0
+		var way: Vector3 = (at - from).normalized()
+		_push(way)
+		for i: int in 90:
+			await physics_frame
+			deepest = maxf(deepest, _depth(_hero, EVERYBODY))
+		_push(Vector3.ZERO)
+		_judge("into %s: %.2f m deep" % [size, deepest], deepest < DEEP)
+
+
+## Random clicks all over the town.
+func _tour() -> void:
+	var area: Rect2 = _town.get("pointer").get("walk_area")
+	var worst: Array[float] = [0.0, 0.0]
+	var far: float = 0.0
+	var late: int = 0
+	var inside: Array[int] = [0, 0]
+	var arrived: int = 0
+	for i: int in 30:
+		var goal: Vector3 = Vector3(
+			_rng.randf_range(area.position.x, area.end.x), 0, _rng.randf_range(area.position.y, area.end.y)
+		)
+		_no_story()
+		_hero.call("go_to", goal)
+		var end: Vector3 = (_hero.get("_path") as RefCounted).call("end")
+		var frames: int = 0
+		while bool(_hero.call("is_walking")) and frames < 60 * 40:
+			await physics_frame
+			frames += 1
+			for k: int in 2:
+				var deep: float = _depth([_hero, _friend][k], EVERYBODY)
+				if deep > DEEP:
+					inside[k] += 1
+				worst[k] = maxf(worst[k], deep)
+			if frames % 300 == 0 and _flat(_hero.global_position - _friend.global_position) > 5.0:
+				print(
+					(
+						"  she is at %s, resting %s, stuck %.1f, visible %s, beside %s, he at %s"
+						% [
+							_friend.global_position.snappedf(0.1),
+							_friend.get("_resting"),
+							_friend.get("_stuck"),
+							_friend.visible,
+							_beside(_friend.global_position),
+							_hero.global_position.snappedf(0.1)
+						]
+					)
+				)
+			var gap: float = _flat(_hero.global_position - _friend.global_position)
+			far = maxf(far, gap)
+			late += int(gap > 5.0)
+		var miss: float = _flat(_hero.global_position - end)
+		if miss >= 1.0:
+			print("  beside him: ", _beside(_hero.global_position))
+		arrived += int(miss < 1.0)
+		if miss >= 1.0:
+			print(
+				(
+					"  stopped %.1f m short of %s at %s"
+					% [miss, end.snappedf(0.1), _hero.global_position.snappedf(0.1)]
+				)
+			)
+	_judge("he got where he was sent %d of 30" % arrived, arrived >= 28)
+	_judge("the boy: deepest %.2f m, %d steps inside something" % [worst[0], inside[0]], inside[0] == 0)
+	_judge("Tygrytsa: deepest %.2f m, %d steps inside something" % [worst[1], inside[1]], inside[1] == 0)
+	_judge("Tygrytsa was at most %.1f m away, %.1f s farther than 5 m" % [far, late / 60.0], far < 14.0)
+
+
+func _drive() -> void:
+	_town.call("_enter_car")
+	var deepest: float = 0.0
+	var inside: int = 0
+	var arrived: int = 0
+	for i: int in 16:
+		var goal: Vector3 = Vector3(_rng.randf_range(-34, 34), 0, _rng.randf_range(-27, 34))
+		_no_story()
+		_car.call("drive_to", goal)
+		var end: Vector3 = (_car.get("_path") as RefCounted).call("end")
+		var frames: int = 0
+		while bool(_car.get("_has_target")) and frames < 60 * 40:
+			await physics_frame
+			frames += 1
+			var deep: float = _depth(_car, STILL | 32)
+			deepest = maxf(deepest, deep)
+			inside += int(deep > DEEP)
+			if deep > DEEP:
+				print(
+					(
+						"  car %.2f deep at %s: %s"
+						% [deep, _car.global_position.snappedf(0.1), _beside(_car.global_position)]
+					)
+				)
+		var miss: float = _flat(_car.global_position - end)
+		arrived += int(miss < 3.0)
+		if miss >= 3.0:
+			print(
+				(
+					"  car %.1f m short of %s at %s"
+					% [miss, end.snappedf(0.1), _car.global_position.snappedf(0.1)]
+				)
+			)
+	_judge("the car got where it was sent %d of 16" % arrived, arrived >= 15)
+	_judge("the car: deepest %.2f m, %d steps inside something" % [deepest, inside], inside < 10)
+	_car.call("stop")
+	await _steps(90)
+	_town.call("_exit_car")
+	await _steps(5)
+	_judge(
+		"he and Tygrytsa stand free beside the car",
+		_depth(_hero, EVERYBODY) + _depth(_friend, EVERYBODY) < DEEP
+	)
+
+
+func _ball() -> void:
+	var ball: RigidBody3D = null
+	for node: Node in _town.find_children("*", "RigidBody3D", true, false):
+		ball = node
+	var from: Vector3 = ball.global_position
+	_hero.global_position = Vector3(from.x, 0, from.z + 2.5)
+	await _steps(5)
+	_push(Vector3(0, 0, -1))
+	var deepest: float = 0.0
+	for i: int in 60:
+		await physics_frame
+		var gap: float = _flat(_hero.global_position - ball.global_position)
+		deepest = maxf(deepest, 0.8 - gap)
+	_push(Vector3.ZERO)
+	await _steps(200)
+	var gone: Vector3 = ball.global_position - from
+	_judge(
+		"the ball rolled %s, he was %.2f m in it" % [gone.snappedf(0.1), deepest],
+		gone.z < -2.0 and deepest < DEEP
+	)
+	_judge(
+		"its word went with it",
+		_flat((ball.get_parent() as Node3D).global_position - ball.global_position) < 0.1
+	)
+
+
+## No talk and no ferry on the way.
+func _no_story() -> void:
+	_town.call("clear_marker")
+	_friend.call("set_goal", null)
+
+
+func _push(way: Vector3) -> void:
+	for pair: Array in [
+		["move_left", -way.x], ["move_right", way.x], ["move_up", -way.z], ["move_down", way.z]
+	]:
+		if float(pair[1]) > 0.01:
+			Input.action_press(pair[0], pair[1])
+		else:
+			Input.action_release(pair[0])
+
+
+func _steps(count: int) -> void:
+	for i: int in count:
+		await physics_frame
+
+
+static func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+## How deep the body stands in something solid (metres, sideways only: the ground doesn't count).
+func _depth(who: CharacterBody3D, mask: int) -> float:
+	var deepest: float = 0.0
+	var space: PhysicsDirectSpaceState3D = root.world_3d.direct_space_state
+	for node: Node in who.get_children():
+		var shape: CollisionShape3D = node as CollisionShape3D
+		if shape == null or shape.disabled:
+			continue
+		var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = shape.global_transform.translated(Vector3(0, 0.05, 0))
+		query.collision_mask = mask
+		query.exclude = [who.get_rid()]
+		var pairs: Array[Vector3] = space.collide_shape(query, 16)
+		for i: int in range(0, pairs.size(), 2):
+			var apart: Vector3 = pairs[i] - pairs[i + 1]
+			if absf(apart.y) < maxf(absf(apart.x), absf(apart.z)):
+				deepest = maxf(deepest, _flat(apart))
+	return deepest
+
+
+## Names and places of the solid things around a spot.
+func _beside(spot: Vector3) -> PackedStringArray:
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 1.3
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.transform.origin = spot + Vector3(0, 1.0, 0)
+	query.collision_mask = EVERYBODY | 64
+	var out: PackedStringArray = PackedStringArray()
+	for hit: Dictionary in root.world_3d.direct_space_state.intersect_shape(query, 8):
+		var body: Node3D = hit["collider"]
+		out.append(
+			"%s %s of %s" % [body.name, body.global_position.snappedf(0.1), body.get_parent().get("word_id")]
+		)
+	return out
+
+
+func _free(spot: Vector3, radius: float) -> bool:
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = radius
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.transform.origin = spot + Vector3(0, radius + 0.1, 0)
+	query.collision_mask = EVERYBODY
+	return root.world_3d.direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _judge(what: String, ok: bool) -> void:
+	print("%s %s" % ["ok  " if ok else "FAIL", what])
+	_fails += int(not ok)

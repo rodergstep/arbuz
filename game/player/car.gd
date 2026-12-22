@@ -1,8 +1,9 @@
 class_name Car
 extends CharacterBody3D
-## Forgiving arcade car (a box). Arrow keys point the way to drive (world-relative, so a toddler
-## never has to think about steering); a click on the ground drives there. Bumping bounces softly
-## with a funny sound; nothing breaks.
+## Forgiving arcade car. Arrow keys point the way to drive (world-relative, so a toddler never has to
+## think about steering); a click on the ground drives there, round houses and trees. It turns in arcs like
+## a car, tilts with the ground, and leans on its springs. Bumping bounces softly with a funny sound, then
+## it backs off and turns by itself, so he is never stuck at a wall; nothing breaks.
 
 signal bumped
 ## Driving events for the car's words (go, stop, left, right, horn).
@@ -15,6 +16,20 @@ const MAX_SPEED: float = 7.0
 const ACCEL: float = 8.5
 const BRAKE: float = 10.0
 const TURN_RATE: float = 2.6
+## The tightest circle it drives (metres).
+const TURN_RADIUS: float = 1.7
+## After a head-on bump it goes back this long, turning to where he wants to go.
+const BACK_TIME: float = 0.75
+const BACK_SPEED: float = 2.4
+## So many ways round somebody he tries before he stops.
+const TRIES: int = 6
+## Head-on enough to bounce; anything flatter slides along the wall.
+const HEAD_ON: float = 0.6
+## Half the distance between the axles, and between the wheels of one axle.
+const AXLES: float = 1.15
+const WHEELS: float = 0.75
+## How it leans on its springs (radians for each m/s²).
+const SPRINGS: float = 0.006
 const ARRIVE_RADIUS: float = 1.8
 const BUMP_COOLDOWN: float = 0.6
 const GRAVITY: float = 20.0
@@ -27,9 +42,18 @@ const ENGINE_FAST_DB: float = -17.0
 var driving: bool = false
 ## Which toy car: car_hatchback, car_jeep or car_van (assets/models).
 var model_name: String = "car_own"
+## The navigation map wide enough for a car (TownPaths.bake).
+var paths: RID
 
 var _speed: float = 0.0
-var _target: Vector3 = Vector3.ZERO
+var _path: PathWalk = PathWalk.new()
+var _back_timer: float = 0.0
+var _tries: int = 0
+## Body and collision tilt together with the ground.
+var _tilt: Node3D
+var _shape: CollisionShape3D
+var _lean: Vector2 = Vector2.ZERO
+var _speed_was: float = 0.0
 var _has_target: bool = false
 var _bump_timer: float = 0.0
 var _fall_speed: float = 0.0
@@ -49,15 +73,27 @@ var _last_yaw: float = 0.0
 
 func _ready() -> void:
 	collision_layer = Blocks.LAYER_CAR
-	collision_mask = Blocks.LAYER_WORLD
-	var shape: CollisionShape3D = CollisionShape3D.new()
+	collision_mask = Blocks.STILL | Blocks.LAYER_FRIEND | Blocks.LAYER_BALL
+	floor_max_angle = deg_to_rad(46.0)
+	floor_snap_length = 0.5
+	# As big as it looks. The box hangs clear of the ground; a round belly rolls over it.
+	_shape = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(1.8, 1.2, 3.0)
-	shape.shape = box
-	shape.position.y = 0.7
-	add_child(shape)
+	box.size = Vector3(1.86, 0.95, 3.6)
+	_shape.shape = box
+	_shape.position.y = 0.9
+	add_child(_shape)
+	var belly: CollisionShape3D = CollisionShape3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 0.55
+	belly.shape = ball
+	belly.position.y = 0.55
+	add_child(belly)
+	_path.reach = 1.0
+	_tilt = Node3D.new()
+	add_child(_tilt)
 	_body = Node3D.new()
-	add_child(_body)
+	_tilt.add_child(_body)
 	_body.add_child(ModelPainter.load_model(model_name))
 	_find_body_paint()
 	# Not positional: the camera is far above, and a toddler should always hear his car.
@@ -79,6 +115,11 @@ func _ready() -> void:
 	area.add_child(pick)
 	area.set_meta(&"car", self)
 	add_child(area)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		TownPaths.free_map(paths)
 
 
 ## Repaints the car's body (all shades of its main colour), keeping each shade's lightness.
@@ -135,7 +176,10 @@ func _find_body_paint() -> void:
 
 
 func drive_to(point: Vector3) -> void:
-	_target = point
+	if _has_target and _path.end().distance_to(point) < 1.0:
+		return  # Held on the same place.
+	_tries = 0
+	_path.plan(paths, global_position, point)
 	_has_target = true
 
 
@@ -161,18 +205,13 @@ func _physics_process(delta: float) -> void:
 			_has_target = false
 			want = Vector3(input.x, 0.0, input.y).normalized()
 		elif _has_target:
-			var to_target: Vector3 = _target - global_position
-			to_target.y = 0.0
-			if to_target.length() < ARRIVE_RADIUS:
+			if _path.left(global_position) < ARRIVE_RADIUS:
 				_has_target = false
 			else:
-				want = to_target.normalized()
+				want = _path.way(global_position)
+	_back_timer = maxf(0.0, _back_timer - delta)
 	if want != Vector3.ZERO:
-		var target_yaw: float = atan2(-want.x, -want.z)
-		rotation.y = rotate_toward(rotation.y, target_yaw, TURN_RATE * delta)
-		var facing: Vector3 = -transform.basis.z
-		var alignment: float = clampf(facing.dot(want), 0.45, 1.0)
-		_speed = move_toward(_speed, MAX_SPEED * alignment, ACCEL * delta)
+		_steer(want, delta)
 	else:
 		_speed = move_toward(_speed, 0.0, BRAKE * delta)
 	var forward: Vector3 = -transform.basis.z
@@ -180,8 +219,9 @@ func _physics_process(delta: float) -> void:
 	velocity = forward * _speed
 	velocity.y = -_fall_speed
 	move_and_slide()
-	if _hit_wall() and absf(_speed) > 2.0 and _bump_timer <= 0.0:
-		_bounce()
+	Solids.kick(self, absf(_speed))
+	_meet_walls(forward)
+	_follow_ground(delta)
 	_watch_motion(delta)
 	_update_engine()
 
@@ -221,17 +261,79 @@ func _watch_motion(delta: float) -> void:
 		_turn_time = move_toward(_turn_time, 0.0, delta)
 
 
-func _hit_wall() -> bool:
+## Wheels turn it only while it rolls: the slower, the smaller the turn.
+func _steer(want: Vector3, delta: float) -> void:
+	var target_yaw: float = atan2(-want.x, -want.z)
+	var rate: float = minf(TURN_RATE, maxf(absf(_speed), 0.4) / TURN_RADIUS)
+	rotation.y = rotate_toward(rotation.y, target_yaw, rate * delta)
+	if _back_timer > 0.0:
+		_speed = move_toward(_speed, -BACK_SPEED, ACCEL * delta)
+		return
+	var alignment: float = clampf((-transform.basis.z).dot(want), 0.45, 1.0)
+	_speed = move_toward(_speed, MAX_SPEED * alignment, ACCEL * delta)
+
+
+## Head-on it bounces; brushing past, it slides along and loses a little speed.
+func _meet_walls(forward: Vector3) -> void:
 	for i: int in get_slide_collision_count():
-		if get_slide_collision(i).get_normal().y < WALL_NORMAL_MAX_Y:
-			return true
-	return false
+		var hit: KinematicCollision3D = get_slide_collision(i)
+		var normal: Vector3 = hit.get_normal()
+		if normal.y > WALL_NORMAL_MAX_Y or hit.get_collider() is RollingBall:
+			continue
+		if -normal.dot(forward) * signf(_speed) < HEAD_ON:
+			_speed = move_toward(_speed, 0.0, absf(_speed) * 0.02)
+			continue
+		if _speed < 0.0:
+			_back_timer = 0.0
+			_speed = 0.0
+		elif _speed > 2.0 and _bump_timer <= 0.0:
+			_bounce()
+		else:
+			_speed = 0.0
+			if _back_timer <= 0.0:
+				_drive_round()
+			_back_timer = maxf(_back_timer, BACK_TIME)
+		return
+
+
+## A click sent him here and somebody stands in the way: another way round, or he stops.
+func _drive_round() -> void:
+	if not _has_target:
+		return
+	_tries += 1
+	if _tries > TRIES:
+		_has_target = false
+		return
+	_path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()])
+
+
+## Pitch and roll from the ground under the four wheels, softened by the springs.
+func _follow_ground(delta: float) -> void:
+	var ahead: Vector3 = -transform.basis.z * AXLES
+	var right: Vector3 = transform.basis.x * WHEELS
+	var rise: float = _ground(ahead) - _ground(-ahead)
+	var tip: float = _ground(right) - _ground(-right)
+	var goal: Vector3 = Vector3(atan2(rise, 2.0 * AXLES), 0.0, atan2(tip, 2.0 * WHEELS))
+	_tilt.rotation = _tilt.rotation.lerp(goal, 1.0 - exp(-12.0 * delta))
+	_shape.rotation = _tilt.rotation
+	# The nose lifts when it pulls away and dips when it brakes; in a bend it leans outwards.
+	var push: float = clampf((_speed - _speed_was) / maxf(delta, 0.001), -12.0, 12.0)
+	_speed_was = _speed
+	var side: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001) * _speed
+	var springs: Vector2 = Vector2(push, -clampf(side, -12.0, 12.0)) * SPRINGS
+	_lean = _lean.lerp(springs, 1.0 - exp(-6.0 * delta))
+	_body.rotation = Vector3(_lean.x, 0.0, _lean.y)
+
+
+func _ground(off: Vector3) -> float:
+	return Land.height(Vector2(global_position.x + off.x, global_position.z + off.z))
 
 
 func _bounce() -> void:
 	_bump_timer = BUMP_COOLDOWN
 	_speed = -_speed * 0.35
-	_has_target = false
+	_back_timer = BACK_TIME
+	_drive_round()
 	Sfx.play(&"boing")
 	EventLog.log_event(&"bump")
 	bumped.emit()
