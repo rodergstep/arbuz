@@ -117,7 +117,10 @@ func _open(way: Vector3, reach: float, mask: int) -> float:
 ## Shut in by somebody on no map: plans a way round. False when there is none.
 func _go_round() -> bool:
 	var map: RID = get_world_3d().navigation_map
-	return _path.detour(get_world_3d(), map, global_position, 0.4, [2.0, 3.5, 5.5], [get_rid()])
+	return (
+		_path.round_vehicle(get_world_3d(), map, global_position, 0.4, [get_rid()])
+		or _path.detour(get_world_3d(), map, global_position, 0.4, [2.0, 3.5, 5.5], [get_rid()])
+	)
 
 
 ## The speed from which it can still stop `left` metres on.

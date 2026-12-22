@@ -178,6 +178,12 @@ static func free_way(
 	return world.direct_space_state.cast_motion(query)[0]
 
 
+## Where feet stand at `spot`: on the ground, or on the bridge deck when the spot is well above the ground.
+static func feet(spot: Vector3) -> Vector3:
+	var ground: Vector3 = Land.place(Vector3(spot.x, 0.0, spot.z))
+	return spot if spot.y > ground.y + 0.5 else ground
+
+
 ## True when somebody of this radius can stand at `spot` (on the ground there).
 static func is_free(world: World3D, spot: Vector3, radius: float, skip: Array[RID] = []) -> bool:
 	var ball: SphereShape3D = SphereShape3D.new()
@@ -185,7 +191,7 @@ static func is_free(world: World3D, spot: Vector3, radius: float, skip: Array[RI
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = ball
 	# Clear of the ground itself, also where it slopes.
-	query.transform.origin = Land.place(Vector3(spot.x, radius + 0.35, spot.z))
+	query.transform.origin = feet(spot) + Vector3(0, radius + 0.35, 0)
 	query.collision_mask = Blocks.SOLID
 	query.exclude = skip
 	return world.direct_space_state.intersect_shape(query, 1).is_empty()

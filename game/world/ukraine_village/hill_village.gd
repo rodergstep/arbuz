@@ -151,7 +151,8 @@ func _threshold(deck: Vector3, yaw: float) -> void:
 	for p: Vector2 in [Vector2(2.2, -0.02), Vector2(3.1, 0.035), Vector2(4.3, 0.035), Vector2(6.2, -0.13)]:
 		for z: float in [-2.6, 2.6]:
 			points.append(Vector3(p.x, p.y, z))
-			points.append(Vector3(p.x, -0.3, z))
+			# Its sides slant too: whoever comes from beside the road walks up instead of catching a foot.
+			points.append(Vector3(p.x, -0.65, z * 1.5))
 	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	hull.points = points
 	var shape: CollisionShape3D = CollisionShape3D.new()

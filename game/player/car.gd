@@ -411,17 +411,18 @@ func _meet_walls(forward: Vector3) -> void:
 				_help = HELP_TIME
 				_helped += 1
 		elif _speed > 2.0 and _bump_timer <= 0.0:
-			_bounce()
+			_bounce(hit.get_collider() is AnimatableBody3D)
 		else:
 			_speed = 0.0
 			if _back_timer <= 0.0:
-				_drive_round()
+				_drive_round(hit.get_collider() is AnimatableBody3D)
 			_back_timer = maxf(_back_timer, BACK_TIME)
 		return
 
 
-## A click sent him here and somebody stands in the way: another way round, or he stops.
-func _drive_round() -> void:
+## A click sent him here and somebody stands in the way: another way round, or he stops. The bus (`backs_off`)
+## makes room by itself, so he waits longer for it.
+func _drive_round(backs_off: bool) -> void:
 	if not _has_target:
 		return
 	# Only bumps on one spot count.
@@ -429,7 +430,7 @@ func _drive_round() -> void:
 		_tries = 0
 		_tried_at = global_position
 	_tries += 1
-	if _tries > TRIES:
+	if _tries > (TRIES * 2 if backs_off else TRIES):
 		_has_target = false
 		return
 	if not _path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()]):
@@ -462,11 +463,11 @@ func _ground(off: Vector3) -> float:
 	return Land.height(Vector2(global_position.x + off.x, global_position.z + off.z))
 
 
-func _bounce() -> void:
+func _bounce(backs_off: bool) -> void:
 	_bump_timer = BUMP_COOLDOWN
 	_speed = -_speed * 0.35
 	_back_timer = BACK_TIME
-	_drive_round()
+	_drive_round(backs_off)
 	Sfx.play(&"boing")
 	EventLog.log_event(&"bump")
 	bumped.emit()

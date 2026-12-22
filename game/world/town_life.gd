@@ -5,6 +5,10 @@ extends Node3D
 ## word. Vehicles always stop for him: when the hero or his car is just ahead, they wait.
 
 const STOP_DISTANCE: float = 7.0
+## Half the width a bus needs, with room for a person beside it.
+const LANE: float = 1.9
+## For him it stops earlier: also when he stands at the kerb and may step out.
+const HIS_LANE: float = 3.2
 ## A vehicle starts its turn this far from a corner, in a bend of this radius (metres).
 const CORNER: float = 4.0
 const BEND: float = 4.0
@@ -132,7 +136,7 @@ func _drive(m: Dictionary, delta: float) -> void:
 		m["set_off"] = true
 		node.rotation.y = atan2(-dir.x, -dir.z)
 	ahead = -node.global_basis.z
-	node.global_position = _on_ground(node.global_position + Vector3(ahead.x, 0, ahead.z) * pace * delta)
+	node.global_position = _on_road(node.global_position + Vector3(ahead.x, 0, ahead.z) * pace * delta)
 	_lean(node, ahead)
 	var trail: Array = m.get_or_add("trail", [])
 	if trail.is_empty() or (trail.back()[0] as Vector3).distance_to(node.global_position) > 1.0:
@@ -157,10 +161,11 @@ func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bo
 	var mark: Array = trail.back()
 	var to: Vector3 = (mark[0] as Vector3) - node.global_position
 	to.y = 0.0
-	if _meets_car(node, to.limit_length(0.15)):
+	# Nose against nose they still touch after a short step back: only that step frees them.
+	if not _meets_car(node, Vector3.ZERO) and _meets_car(node, to.limit_length(0.15)):
 		return true
 	var step: float = BACK_SPEED * delta
-	node.global_position = _on_ground(node.global_position + to.limit_length(step))
+	node.global_position = _on_road(node.global_position + to.limit_length(step))
 	node.rotation.y = lerp_angle(node.rotation.y, float(mark[1]), minf(step / maxf(to.length(), step), 1.0))
 	m["next"] = mark[2]
 	if to.length() <= step:
@@ -171,10 +176,22 @@ func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bo
 ## Its wheels stay on a street that climbs: it lies on the ground under its front and its back.
 func _lean(node: Node3D, ahead: Vector3) -> void:
 	var half: Vector3 = Vector3(ahead.x, 0, ahead.z).normalized() * AXLE
-	var front: float = _on_ground(node.global_position + half).y
-	var back: float = _on_ground(node.global_position - half).y
+	var front: float = _on_road(node.global_position + half).y
+	var back: float = _on_road(node.global_position - half).y
 	node.rotation.x = atan2(front - back, AXLE * 2.0)
 	node.global_position.y = maxf((front + back) / 2.0, node.global_position.y - 0.1)
+
+
+## The road under a wheel: the ground, or the deck of a bridge.
+func _on_road(at: Vector3) -> Vector3:
+	var ground: Vector3 = _on_ground(at)
+	if Land.field == null:
+		return ground
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		ground + Vector3(0, 2.0, 0), ground, Blocks.LAYER_WORLD
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit["position"] if not hit.is_empty() else ground
 
 
 func _on_ground(at: Vector3) -> Vector3:
@@ -299,14 +316,25 @@ func _free_way(node: Node3D, motion: Vector3) -> float:
 
 ## True when the hero, his car or anybody else is just ahead: the vehicle waits (they always stop).
 func _blocked(node: Node3D, dir: Vector3) -> bool:
-	var others: Array[Node3D] = [town.hero, town.car]
+	var others: Array[Node3D] = []
+	if _in_lane(node, dir, town.hero, HIS_LANE):
+		others.append(town.hero)
+	if town.car.driving:  # Parked beside the street it is in nobody's way (see _meets_car).
+		others.append(town.car)
 	for m: Dictionary in _movers:
-		if m["node"] != node:
+		if m["node"] != node and (m.has("path") or _in_lane(node, dir, m["node"], LANE)):
 			others.append(m["node"])
 	for other: Node3D in others:
 		if other != null and other.visible and _in_front(node, dir, other.global_position):
 			return true
 	return false
+
+
+## A villager or a hen on the pavement holds up nobody; only one in the lane itself does.
+func _in_lane(node: Node3D, dir: Vector3, who: Node3D, half: float) -> bool:
+	var to: Vector3 = who.global_position - node.global_position
+	to.y = 0.0
+	return to.slide(Vector3(dir.x, 0, dir.z).normalized()).length() < half
 
 
 ## Moved by `step` its body would push into his car: beside it in a narrow lane it must not squeeze past.
