@@ -11,13 +11,16 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _waving: float = 0.0
 var _walking: bool = false
+## Metres a second it really goes, from where it was in the last frame.
 var _speed: float = 0.0
+var _was: Vector3 = Vector3.ZERO
 var _time: float = 0.0
 
 
 func setup(model_name: String) -> void:
 	_model = ModelPainter.load_model(model_name)
 	add_child(_model)
+	Solids.attach(self, "person")
 	_arm_l = _model.find_child("ArmL", true, false) as Node3D
 	_arm_r = _model.find_child("ArmR", true, false) as Node3D
 
@@ -41,9 +44,12 @@ func face(pos: Vector3) -> void:
 func walk_to(pos: Vector3, seconds: float, look_at: Vector3) -> void:
 	face(pos)
 	_walking = true
-	_speed = global_position.distance_to(pos) / maxf(seconds, 0.1)
+	_speed = 0.0
+	_was = global_position
 	var tween: Tween = create_tween()
-	tween.tween_property(self, "global_position", pos, seconds)
+	tween.tween_property(self, "global_position", Land.place(Vector3(pos.x, 0, pos.z)), seconds).set_trans(
+		Tween.TRANS_SINE
+	)
 	tween.tween_callback(
 		func() -> void:
 			_walking = false
@@ -58,7 +64,11 @@ func _process(delta: float) -> void:
 		_waving = maxf(0.0, _waving - delta)
 		if _walking or _waving == 0.0:
 			PeopleModel.wave(_model, false)
-			PeopleModel.move(_model, _speed if _walking else 0.0)
+			var step: float = global_position.distance_to(_was) / maxf(delta, 0.001)
+			_speed = lerpf(_speed, step, 1.0 - exp(-12.0 * delta))
+			_was = global_position
+			var at: Vector2 = Vector2(global_position.x, global_position.z)
+			PeopleModel.move(_model, _speed if _walking else 0.0, Land.normal(at))
 		else:
 			PeopleModel.wave(_model, true)
 		return

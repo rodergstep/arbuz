@@ -1,39 +1,34 @@
 class_name Hero
-extends CharacterBody3D
-## The hero: a little boy (assets/models/boy.glb) who swings his arms and legs as he walks.
-## Click to walk with pathfinding, hold to follow the cursor, arrow keys or the stick to walk
-## directly. Reports arrival; never judges anything.
+extends Walker
+## The hero: a little boy (assets/models/boy.glb). Click to walk with pathfinding, hold to follow the
+## cursor, arrow keys or the stick to walk directly; a stick pushed a little makes him stroll. Reports
+## arrival; never judges anything. How he moves is in Walker.
 
 signal arrived
 
-const SPEED: float = 4.0
-const TURN_SPEED: float = 10.0
-const GRAVITY: float = 20.0
+const RADIUS: float = 0.4
+## Nearer than this he is there.
+const THERE: float = 0.25
+## No nearer to the goal for this long: something is in the way, he tries another way round, a few times.
+const PATIENCE: float = 0.5
+const TRIES: int = 4
 
 ## When false, the move actions don't steer the hero (for example while choosing a card).
 var keyboard_enabled: bool = true
 
-var _agent: NavigationAgent3D
-var _body: Node3D
 var _has_target: bool = false
-var _model: Node3D
 var _limbs: Dictionary[String, Node3D] = {}
 var _walk_phase: float = 0.0
 var _hat: Node3D
+var _nearest: float = INF
+var _stuck: float = 0.0
+var _tries: int = 0
 
 
 func _ready() -> void:
 	collision_layer = Blocks.LAYER_HERO
-	collision_mask = Blocks.LAYER_WORLD | Blocks.LAYER_CAR
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	capsule.radius = 0.4
-	capsule.height = 1.4
-	shape.shape = capsule
-	shape.position.y = 0.7
-	add_child(shape)
-	_body = Node3D.new()
-	add_child(_body)
+	collision_mask = Blocks.SOLID
+	_build(RADIUS, 1.4)
 	_model = PeopleModel.make("boy")
 	_model.scale = Vector3.ONE * 1.35
 	_body.add_child(_model)
@@ -43,22 +38,23 @@ func _ready() -> void:
 		_limbs[joint] = _model.find_child(joint, true, false) as Node3D
 	if SaveSystem.settings.has("hat"):
 		set_hat(StringName(String(SaveSystem.settings["hat"])))
-	_agent = NavigationAgent3D.new()
-	_agent.radius = 0.4
-	_agent.path_desired_distance = 0.5
-	_agent.target_desired_distance = 0.7
-	_agent.path_height_offset = 0.5
-	add_child(_agent)
 
 
 func go_to(point: Vector3) -> void:
-	_agent.target_position = point
+	# While the button is held this comes many times a second: only a new goal starts the patience anew.
+	if not _has_target or _path.end().distance_to(point) > 1.0:
+		_nearest = INF
+		_stuck = 0.0
+		_tries = 0
+	elif _tries > 0:
+		return  # The same goal, and he is on his way round something.
+	_path.plan(get_world_3d().navigation_map, global_position, point)
 	_has_target = true
 
 
+## He comes to a stop in a step or so.
 func stop() -> void:
 	_has_target = false
-	velocity = Vector3.ZERO
 
 
 func is_walking() -> bool:
@@ -69,33 +65,47 @@ func _physics_process(delta: float) -> void:
 	var input: Vector2 = Vector2.ZERO
 	if keyboard_enabled:
 		input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	var dir: Vector3 = Vector3.ZERO
+	var wish: Vector3 = Vector3.ZERO
 	if input.length() > 0.1:
 		_has_target = false
-		dir = Vector3(input.x, 0.0, input.y)
+		wish = Vector3(input.x, 0.0, input.y) * RUN
 	elif _has_target:
-		if _agent.is_navigation_finished():
-			_has_target = false
-			arrived.emit()
+		wish = _along_path(delta)
+	_go(delta, wish)
+	_animate(delta, pace() > 0.2)
+
+
+func _along_path(delta: float) -> Vector3:
+	var left: float = _path.left(global_position)
+	if left < _nearest - 0.15:
+		_nearest = left
+		_stuck = 0.0
+	else:
+		_stuck += delta
+	if _stuck > PATIENCE:
+		_tries += 1
+		_stuck = 0.0
+		_nearest = INF
+		if _tries > TRIES:
+			left = 0.0
+		elif not _go_round():
+			# Shut in for now (a pig in the gateway): it makes way soon, so he tries the plain way again.
+			_path.plan(get_world_3d().navigation_map, global_position, _path.end())
+			left = _path.left(global_position)
 		else:
-			var next: Vector3 = _agent.get_next_path_position()
-			dir = next - global_position
-			dir.y = 0.0
-			dir = dir.normalized()
-	velocity.x = dir.x * SPEED
-	velocity.z = dir.z * SPEED
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
-	move_and_slide()
-	_animate(delta, dir.length() > 0.1)
-	if dir.length() > 0.1:
-		var target_yaw: float = atan2(-dir.x, -dir.z)
-		_body.rotation.y = lerp_angle(_body.rotation.y, target_yaw, minf(1.0, TURN_SPEED * delta))
+			left = _path.left(global_position)
+	if left < THERE:
+		_has_target = false
+		arrived.emit()
+		return Vector3.ZERO
+	# He slows down for the last steps instead of stopping dead.
+	return _round(_path.way(global_position), left) * clampf(_stopping(left), 0.8, RUN)
 
 
 ## Arms and legs swing while he walks; a small bob; standing still, a gentle sway.
 func _animate(delta: float, moving: bool) -> void:
 	if PeopleModel.player_of(_model) != null:
-		PeopleModel.move(_model, SPEED if moving else 0.0)
+		PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
 		return
 	_walk_phase += delta * (10.0 if moving else 2.0)
 	var swing: float = sin(_walk_phase) * (0.7 if moving else 0.0)

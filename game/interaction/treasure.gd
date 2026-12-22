@@ -9,6 +9,7 @@ var _art: Node3D
 var _twinkle: MeshInstance3D
 var _time: float = 0.0
 var _found: bool = false
+var _solid: StaticBody3D
 
 
 func setup(id: StringName) -> void:
@@ -24,6 +25,7 @@ func setup(id: StringName) -> void:
 	_art = Props.make(id)
 	_art.scale = Vector3.ONE * 0.8
 	add_child(_art)
+	_solid = Solids.attach(self, String(id))
 	var star: PrismMesh = PrismMesh.new()
 	star.size = Vector3(0.35, 0.35, 0.05)
 	_twinkle = Blocks.flat_mesh(star, Color(1.0, 0.9, 0.4), Vector3(0, 2.0, 0))
@@ -45,6 +47,8 @@ func find() -> void:
 	SaveSystem.mark_encountered("treasure:%s" % word_id)
 	Sfx.play(&"chime")
 	collision_layer = 0
+	if _solid != null:
+		_solid.queue_free()
 	_twinkle.visible = false
 	var tween: Tween = create_tween()
 	tween.tween_property(_art, "position:y", 1.2, 0.35).set_ease(Tween.EASE_OUT)

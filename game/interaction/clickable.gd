@@ -8,6 +8,10 @@ signal clicked(word_id: StringName)
 ## Everything clickable in the town, wherever it hangs in the tree.
 const GROUP: StringName = &"clickables"
 const LABEL_SECONDS: float = 2.5
+## A click counts this near to what he sees of the thing (metres each way), and a tiny thing is never
+## smaller than LEAST to click.
+const PICK_EDGE: float = 0.12
+const LEAST: float = 0.7
 
 @export var word_id: StringName
 @export var word_uk: String
@@ -46,6 +50,28 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	shape.shape = box
 	shape.position.y = pick_size.y / 2.0
 	add_child(shape)
+	_fit_pick.call_deferred(shape)
+
+
+## Only a click on the thing itself opens its card: the pick box shrinks to what is drawn.
+func _fit_pick(shape: CollisionShape3D) -> void:
+	if not is_inside_tree() or visual == null:
+		return
+	var seen: AABB = AABB()
+	var home: Transform3D = global_transform.affine_inverse()
+	for node: Node in visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		var part: AABB = home * mesh.global_transform * mesh.get_aabb()
+		seen = part if seen.size == Vector3.ZERO else seen.merge(part)
+	if seen.size == Vector3.ZERO:
+		return  # The town draws it (a house): the given area stands.
+	var size: Vector3 = (seen.size + Vector3.ONE * PICK_EDGE * 2.0).max(Vector3.ONE * LEAST)
+	var box: BoxShape3D = shape.shape
+	box.size = size.min(_size)
+	shape.position = seen.get_center()
+	if seen.size.y > _size.y:
+		# Of a tall thing (a tree) the lower part counts, as before.
+		shape.position.y = seen.position.y + box.size.y / 2.0
 
 
 ## The thing he stands closest to, within `reach` metres of its edge (for keyboard and gamepad).

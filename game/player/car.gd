@@ -1,8 +1,9 @@
 class_name Car
 extends CharacterBody3D
-## Forgiving arcade car (a box). Arrow keys point the way to drive (world-relative, so a toddler
-## never has to think about steering); a click on the ground drives there. Bumping bounces softly
-## with a funny sound; nothing breaks.
+## Forgiving arcade car. Arrow keys point the way to drive (world-relative, so a toddler never has to
+## think about steering); a click on the ground drives there, round houses and trees. It turns in arcs like
+## a car, tilts with the ground, and leans on its springs. Bumping bounces softly with a funny sound, then
+## it backs off and turns by itself, so he is never stuck at a wall; nothing breaks.
 
 signal bumped
 ## Driving events for the car's words (go, stop, left, right, horn).
@@ -14,7 +15,34 @@ signal honked
 const MAX_SPEED: float = 7.0
 const ACCEL: float = 8.5
 const BRAKE: float = 10.0
-const TURN_RATE: float = 2.6
+## The tightest turning (radians a second), at walking pace and at top speed.
+const TURN_RATE: float = 2.4
+const TURN_RATE_FAST: float = 1.7
+## Turning right round it slows down to this part of its speed.
+const SLOW: float = 0.42
+const SLOWEST: float = 0.25
+## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
+## circles round one for ever.
+const TURN_RADIUS: float = 0.8
+## The circle it likes best (metres).
+const ARC: float = 1.6
+## After a head-on bump it goes back this long, turning to where he wants to go.
+const BACK_TIME: float = 0.75
+const BACK_SPEED: float = 2.4
+## So many ways round somebody he tries before he stops.
+const TRIES: int = 6
+## Head-on enough to bounce; anything flatter slides along the wall.
+const HEAD_ON: float = 0.6
+## Half the distance between the axles, and between the wheels of one axle.
+const AXLES: float = 1.15
+const WHEELS: float = 0.75
+## How it leans on its springs (radians for each m/s²).
+const SPRINGS: float = 0.006
+## Wedged in for this long (seconds) it is helped out: rolled to where there is room, and turned.
+const JAMMED: float = 1.2
+const HELP_TIME: float = 2.5
+const HELP_SPEED: float = 1.2
+const HELP_TURN: float = 1.6
 const ARRIVE_RADIUS: float = 1.8
 const BUMP_COOLDOWN: float = 0.6
 const GRAVITY: float = 20.0
@@ -27,14 +55,32 @@ const ENGINE_FAST_DB: float = -17.0
 var driving: bool = false
 ## Which toy car: car_hatchback, car_jeep or car_van (assets/models).
 var model_name: String = "car_own"
+## The navigation map wide enough for a car (TownPaths.bake).
+var paths: RID
 
 var _speed: float = 0.0
-var _target: Vector3 = Vector3.ZERO
+var _path: PathWalk = PathWalk.new()
+var _back_timer: float = 0.0
+var _tries: int = 0
+var _tried_at: Vector3 = Vector3.INF
+## How long it has got nowhere, and where; then it is helped out for a moment.
+var _jam: float = 0.0
+var _jam_at: Vector3 = Vector3.INF
+var _help: float = 0.0
+## Helped out so many times without getting away.
+var _helped: int = 0
+var _turning: float = 0.0
+## Body and collision tilt together with the ground.
+var _tilt: Node3D
+var _shape: CollisionShape3D
+var _lean: Vector2 = Vector2.ZERO
+var _speed_was: float = 0.0
 var _has_target: bool = false
 var _bump_timer: float = 0.0
 var _fall_speed: float = 0.0
 var _body: Node3D
 var _moving: bool = false
+var _wheels: CarWheels
 ## Body paint: [mesh, surface, original colour] for every surface in the body's colour family.
 var _paint_parts: Array[Array] = []
 ## The realistic car has one glossy coat instead.
@@ -49,16 +95,29 @@ var _last_yaw: float = 0.0
 
 func _ready() -> void:
 	collision_layer = Blocks.LAYER_CAR
-	collision_mask = Blocks.LAYER_WORLD
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(1.8, 1.2, 3.0)
-	shape.shape = box
-	shape.position.y = 0.7
-	add_child(shape)
+	collision_mask = Blocks.STILL | Blocks.LAYER_FRIEND | Blocks.LAYER_BALL
+	floor_max_angle = deg_to_rad(46.0)
+	floor_snap_length = 0.5
+	# As big as it looks, with round bumpers. The hull hangs clear of the ground; a round belly rolls over it.
+	_shape = CollisionShape3D.new()
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = _hull(Vector3(0.93, 0.475, 1.8), 0.4)
+	_shape.shape = hull
+	_shape.position.y = 0.9
+	add_child(_shape)
+	var belly: CollisionShape3D = CollisionShape3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 0.55
+	belly.shape = ball
+	belly.position.y = 0.55
+	add_child(belly)
+	_path.reach = 1.0
+	_tilt = Node3D.new()
+	add_child(_tilt)
 	_body = Node3D.new()
-	add_child(_body)
+	_tilt.add_child(_body)
 	_body.add_child(ModelPainter.load_model(model_name))
+	_take_wheels()
 	_find_body_paint()
 	# Not positional: the camera is far above, and a toddler should always hear his car.
 	_engine = AudioStreamPlayer.new()
@@ -79,6 +138,31 @@ func _ready() -> void:
 	area.add_child(pick)
 	area.set_meta(&"car", self)
 	add_child(area)
+
+
+func _take_wheels() -> void:
+	var shells: Array[Node] = _body.find_children("*", "MeshInstance3D", true, false)
+	# The toy car of the old look comes in many pieces and keeps its stiff wheels.
+	if shells.size() == 1:
+		_wheels = CarWheels.take_from(shells[0] as MeshInstance3D)
+	if _wheels != null:
+		_tilt.add_child(_wheels)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		TownPaths.free_map(paths)
+
+
+## The corners of a box of this half size, cut off by `cut` as seen from above.
+static func _hull(half: Vector3, cut: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				out.append(Vector3(x * half.x, y * half.y, z * (half.z - cut)))
+				out.append(Vector3(x * (half.x - cut), y * half.y, z * half.z))
+	return out
 
 
 ## Repaints the car's body (all shades of its main colour), keeping each shade's lightness.
@@ -135,7 +219,10 @@ func _find_body_paint() -> void:
 
 
 func drive_to(point: Vector3) -> void:
-	_target = point
+	if _has_target and _path.end().distance_to(point) < 1.0:
+		return  # Held on the same place.
+	_tries = 0
+	_path.plan(paths, global_position, point)
 	_has_target = true
 
 
@@ -161,18 +248,16 @@ func _physics_process(delta: float) -> void:
 			_has_target = false
 			want = Vector3(input.x, 0.0, input.y).normalized()
 		elif _has_target:
-			var to_target: Vector3 = _target - global_position
-			to_target.y = 0.0
-			if to_target.length() < ARRIVE_RADIUS:
+			if _path.left(global_position) < ARRIVE_RADIUS:
 				_has_target = false
 			else:
-				want = to_target.normalized()
-	if want != Vector3.ZERO:
-		var target_yaw: float = atan2(-want.x, -want.z)
-		rotation.y = rotate_toward(rotation.y, target_yaw, TURN_RATE * delta)
-		var facing: Vector3 = -transform.basis.z
-		var alignment: float = clampf(facing.dot(want), 0.45, 1.0)
-		_speed = move_toward(_speed, MAX_SPEED * alignment, ACCEL * delta)
+				want = _path.way(global_position)
+	_back_timer = maxf(0.0, _back_timer - delta)
+	_watch_jam(delta)
+	if _help > 0.0 and _has_target and want != Vector3.ZERO:
+		_help_out(want, delta)
+	elif want != Vector3.ZERO:
+		_steer(want, delta)
 	else:
 		_speed = move_toward(_speed, 0.0, BRAKE * delta)
 	var forward: Vector3 = -transform.basis.z
@@ -180,8 +265,9 @@ func _physics_process(delta: float) -> void:
 	velocity = forward * _speed
 	velocity.y = -_fall_speed
 	move_and_slide()
-	if _hit_wall() and absf(_speed) > 2.0 and _bump_timer <= 0.0:
-		_bounce()
+	Solids.kick(self, absf(_speed))
+	_meet_walls(forward)
+	_follow_ground(delta)
 	_watch_motion(delta)
 	_update_engine()
 
@@ -221,17 +307,166 @@ func _watch_motion(delta: float) -> void:
 		_turn_time = move_toward(_turn_time, 0.0, delta)
 
 
-func _hit_wall() -> bool:
+## Wheels turn it only while it rolls: the slower, the smaller the turn.
+func _steer(want: Vector3, delta: float) -> void:
+	var target_yaw: float = atan2(-want.x, -want.z)
+	# A wide arc first; tighter and tighter when that doesn't bring it round (so it never circles for ever).
+	var off: bool = (-transform.basis.z).dot(want) < 0.4
+	_turning = _turning + delta if off else 0.0
+	var tight: float = smoothstep(1.2, 2.0, _turning)
+	var limit: float = lerpf(TURN_RATE, TURN_RATE_FAST, clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0))
+	var rate: float = minf(limit, maxf(absf(_speed), 1.4) / lerpf(ARC, TURN_RADIUS, tight))
+	_turn(rotate_toward(rotation.y, target_yaw, rate * delta))
+	var facing: float = (-transform.basis.z).dot(want)
+	if facing > 0.94 and _back_timer < BACK_TIME - 0.25:
+		# Room enough and the way ahead: no need to go back any farther.
+		_back_timer = 0.0
+	if _back_timer > 0.0:
+		_speed = move_toward(_speed, -BACK_SPEED, 2.0 * ACCEL * delta)
+		return
+	var push: float = ACCEL if _speed >= 0.0 else 2.0 * ACCEL
+	_speed = move_toward(_speed, MAX_SPEED * clampf(facing, lerpf(SLOW, SLOWEST, tight), 1.0), push * delta)
+
+
+## Sent somewhere and wedged in between things: after a second it gets help.
+func _watch_jam(delta: float) -> void:
+	_help = maxf(0.0, _help - delta)
+	if not _has_target or global_position.distance_to(_jam_at) > 0.8:
+		if _has_target and _help <= 0.0 and absf(_speed) > 2.0:
+			_helped = 0
+		_jam = 0.0
+		_jam_at = global_position
+		return
+	_jam += delta
+	if _jam > JAMMED:
+		_jam = 0.0
+		_help = HELP_TIME
+		_helped += 1
+
+
+## It rolls sideways out to where there is room (the way for cars has that everywhere) and turns there.
+func _help_out(want: Vector3, delta: float) -> void:
+	_speed = 0.0
+	_back_timer = 0.0
+	var room: Vector3 = NavigationServer3D.map_get_closest_point(paths, global_position) - global_position
+	room.y = 0.0
+	var step: Vector3 = room.limit_length(HELP_SPEED * delta)
+	var target_yaw: float = atan2(-want.x, -want.z)
+	var yaw: float = rotate_toward(rotation.y, target_yaw, HELP_TURN * delta)
+	if _helped < 6:
+		move_and_collide(step)
+		_turn(yaw)
+	else:
+		# Really wedged: better to brush through a twig than to stand here for ever.
+		global_position += step
+		rotation.y = yaw
+	if room.length() < 0.1 and absf(angle_difference(rotation.y, target_yaw)) < 0.1:
+		_help = 0.0
+
+
+## Turns to `yaw`. Where a corner of the car would swing into a house or a tree, the car gives way as much
+## as it turns; between two of them it goes on straight until there is room.
+func _turn(yaw: float) -> void:
+	var was: Transform3D = global_transform
+	var had_room: bool = _has_room()
+	var give: float = absf(angle_difference(rotation.y, yaw)) * 2.2
+	rotation.y = yaw
+	if not had_room or _has_room():
+		return
+	var room: Vector3 = NavigationServer3D.map_get_closest_point(paths, was.origin) - was.origin
+	room.y = 0.0
+	var side: Vector3 = was.basis.x
+	for way: Vector3 in [room.normalized(), side, -side, was.basis.z, -was.basis.z]:
+		global_position = was.origin + way * give
+		if _has_room():
+			return
+	global_transform = was
+
+
+## Nothing that stands still reaches into the car's hull.
+func _has_room() -> bool:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.transform = _shape.global_transform
+	query.collision_mask = Blocks.STILL
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Head-on it bounces; brushing past, it slides along and loses a little speed.
+func _meet_walls(forward: Vector3) -> void:
 	for i: int in get_slide_collision_count():
-		if get_slide_collision(i).get_normal().y < WALL_NORMAL_MAX_Y:
-			return true
-	return false
+		var hit: KinematicCollision3D = get_slide_collision(i)
+		var normal: Vector3 = hit.get_normal()
+		if normal.y > WALL_NORMAL_MAX_Y or hit.get_collider() is RollingBall:
+			continue
+		if -normal.dot(forward) * signf(_speed) < HEAD_ON:
+			_speed = move_toward(_speed, 0.0, absf(_speed) * 0.02)
+			continue
+		if _speed < 0.0:
+			_back_timer = 0.0
+			_speed = 0.0
+			if _has_target and _help <= 0.0:
+				# Something behind as well as in front.
+				_help = HELP_TIME
+				_helped += 1
+		elif _speed > 2.0 and _bump_timer <= 0.0:
+			_bounce()
+		else:
+			_speed = 0.0
+			if _back_timer <= 0.0:
+				_drive_round()
+			_back_timer = maxf(_back_timer, BACK_TIME)
+		return
+
+
+## A click sent him here and somebody stands in the way: another way round, or he stops.
+func _drive_round() -> void:
+	if not _has_target:
+		return
+	# Only bumps on one spot count.
+	if global_position.distance_to(_tried_at) > 4.0:
+		_tries = 0
+		_tried_at = global_position
+	_tries += 1
+	if _tries > TRIES:
+		_has_target = false
+		return
+	if not _path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()]):
+		# It cut a corner, or the way is free again: planned anew from here.
+		_path.plan(paths, global_position, _path.end())
+
+
+## Pitch and roll from the ground under the four wheels, softened by the springs.
+func _follow_ground(delta: float) -> void:
+	var ahead: Vector3 = -transform.basis.z * AXLES
+	var right: Vector3 = transform.basis.x * WHEELS
+	var rise: float = _ground(ahead) - _ground(-ahead)
+	var tip: float = _ground(right) - _ground(-right)
+	var goal: Vector3 = Vector3(atan2(rise, 2.0 * AXLES), 0.0, atan2(tip, 2.0 * WHEELS))
+	_tilt.rotation = _tilt.rotation.lerp(goal, 1.0 - exp(-12.0 * delta))
+	_shape.rotation = _tilt.rotation
+	# The nose lifts when it pulls away and dips when it brakes; in a bend it leans outwards.
+	var push: float = clampf((_speed - _speed_was) / maxf(delta, 0.001), -12.0, 12.0)
+	_speed_was = _speed
+	var side: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001) * _speed
+	var springs: Vector2 = Vector2(push, -clampf(side, -12.0, 12.0)) * SPRINGS
+	_lean = _lean.lerp(springs, 1.0 - exp(-6.0 * delta))
+	_body.rotation = Vector3(_lean.x, 0.0, _lean.y)
+	if _wheels != null:
+		var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
+		_wheels.roll(velocity.length() * signf(_speed), yaw_rate, delta)
+
+
+func _ground(off: Vector3) -> float:
+	return Land.height(Vector2(global_position.x + off.x, global_position.z + off.z))
 
 
 func _bounce() -> void:
 	_bump_timer = BUMP_COOLDOWN
 	_speed = -_speed * 0.35
-	_has_target = false
+	_back_timer = BACK_TIME
+	_drive_round()
 	Sfx.play(&"boing")
 	EventLog.log_event(&"bump")
 	bumped.emit()

@@ -16,8 +16,6 @@ const BRIDGES: Array[float] = [-22.0, 22.0]
 ## the duck over it), and how close it comes to a bridge.
 const BLOCK: float = 2.7
 const GAP: float = 2.85
-## Tygrytsa stays this far from the middle, except on a bridge.
-const BANK: float = 3.0
 const ENDS: float = 37.0
 ## How deep a swimming duck sits, so that its feet are under the water.
 const DUCK_DOWN: float = 0.15
@@ -73,28 +71,6 @@ static func build(town: Node3D, nav: Node3D) -> void:
 		bridge.position = Vector3(MIDDLE, 0, z)
 		town.add_child(bridge)
 	_dress_banks(town)
-	town.ready.connect(func() -> void: (town.get("companion") as Companion).way = way, CONNECT_ONE_SHOT)
-
-
-## Tygrytsa's next step from `from` towards `to`, beside `beside`: never into the water, and to the other
-## bank over the nearer bridge.
-static func way(from: Vector3, to: Vector3, beside: Vector3) -> Vector3:
-	var over: float = BRIDGES[1] if beside.z > 0.0 else BRIDGES[0]
-	if absf(to.x - MIDDLE) < BANK:
-		if absf(beside.z - over) < 2.6:
-			to.z = clampf(to.z, over - 2.0, over + 2.0)
-		else:
-			to.x = MIDDLE + BANK * (1.0 if beside.x > MIDDLE else -1.0)
-	var gate: float = BRIDGES[1] if from.z > 0.0 else BRIDGES[0]
-	var here: float = 1.0 if from.x > MIDDLE else -1.0
-	var there: float = 1.0 if to.x > MIDDLE else -1.0
-	var on_deck: bool = absf(to.x - MIDDLE) < BANK - 0.01
-	if absf(from.z - gate) < 2.3:
-		# On the bridge: right across first, then on.
-		if on_deck or (here == there and absf(from.x - MIDDLE) > BANK):
-			return to
-		return Vector3(MIDDLE + there * (BANK + 0.9), 0, clampf(to.z, gate - 2.0, gate + 2.0))
-	return Vector3(MIDDLE + here * (BANK + 0.9), 0, gate + 1.0) if on_deck or here != there else to
 
 
 ## Reeds in loose stands and stones at the water's edge, clear of the bridges and the ferry's landing.

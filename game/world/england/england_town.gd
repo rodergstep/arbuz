@@ -369,6 +369,8 @@ func _start_festival(walk: bool) -> void:
 		if npc.global_position.distance_to(spot) > 8.0:
 			npc.global_position = from
 		npc.walk_to(spot, 3.0, FESTIVAL_HERO)
+	# Everybody and everything has a new place: plan the ways anew when they stand.
+	get_tree().create_timer(3.2 if walk else 0.1).timeout.connect(_bake_navigation)
 
 
 func _fade_in() -> void:
@@ -500,7 +502,7 @@ func _build_scenery() -> void:
 	Scenery.solid(_nav, self, "post_box", Vector3(-12.5, 0, -8), 180.0, Vector3(0.7, 1.4, 0.7))
 	for spot: Vector3 in [Vector3(-12, 0, 9), Vector3(11, 0, 14.5)]:
 		Scenery.solid(_nav, self, "bench", spot, 180.0, Vector3(1.8, 0.8, 0.6))
-	Scenery.solid(_nav, self, "double_decker", Vector3(-29, 0, -26.4), 90.0, Vector3(7.8, 4, 2.6))
+	Scenery.solid(_nav, self, "double_decker", Vector3(-29, 0, -26.4), 90.0, Vector3(2.6, 4, 7.8))
 	# In the realistic town it stands past the barn, out of the play camera's way.
 	var tractor: Vector3 = Vector3(3.0, 0, -6.8) if PaintedMaterials.realistic else Vector3(-5.5, 0, 3.5)
 	Scenery.solid(_nav, self, "tractor", BARN_POS + tractor, 200.0, Vector3(2.2, 2, 3.2))
@@ -639,5 +641,4 @@ func _add_npc(model_name: String, pos: Vector3) -> StoryNpc:
 	add_child(npc)
 	npc.global_position = pos
 	npc.rotation.y = PI
-	# No collision: a character added after the navigation bake would block paths he walks.
 	return npc

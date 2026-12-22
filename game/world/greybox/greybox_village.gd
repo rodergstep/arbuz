@@ -131,7 +131,6 @@ func _ready() -> void:
 	_build_river()
 	_build_houses()
 	_build_scenery()
-	_bake_navigation()
 	_build_grass()
 	_build_actors()
 	_build_clickables()
@@ -140,6 +139,7 @@ func _ready() -> void:
 	life.setup(self)
 	_populate(life)
 	_build_story_cast()
+	_bake_navigation()
 	_build_camera()
 	_build_learning()
 	_treasure_hunt = TreasureHunt.new()
@@ -265,8 +265,10 @@ func _enter_car() -> void:
 func _exit_car() -> void:
 	car.driving = false
 	car.stop()
-	var side: Vector3 = car.global_transform.basis.x.normalized() * -2.2
-	hero.global_position = car.global_position + side
+	# On the driver's side, or wherever there is room to stand.
+	var side: Vector3 = car.global_transform.basis.x.normalized() * -1.8
+	var spot: Vector3 = TownPaths.place_beside(self, car.global_position, car.global_position + side)
+	hero.global_position = spot
 	hero.visible = true
 	hero.process_mode = Node.PROCESS_MODE_INHERIT
 	companion.follow = hero
@@ -878,7 +880,7 @@ func _build_scenery() -> void:
 	for spot: Vector3 in [Vector3(4, 0, 8), Vector3(30, 0, 6), Vector3(-4, 0, 30)]:
 		yard.append(Scenery.at(spot + Vector3(-2.3, 0, 3.6)))
 		yard.append(Scenery.at(spot + Vector3(2.3, 0, 3.6)))
-		add_child(Blocks.prop("gate", spot + Vector3(0, 0, 3.6)))
+		Scenery.solid(_nav, self, "gate", spot + Vector3(0, 0, 3.6), 0.0, Vector3.ZERO)
 	add_child(Scenery.scatter("pot_fence", yard))
 	# Wild poppies and cornflowers in the meadows, and soft bushes.
 	var meadow: Rect2 = Rect2(-37, -37, 74, 74)
@@ -905,13 +907,7 @@ func _make_door() -> void:
 
 
 func _bake_navigation() -> void:
-	var nav_mesh: NavigationMesh = NavigationMesh.new()
-	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nav_mesh.agent_radius = 0.5
-	nav_mesh.agent_height = 1.5
-	nav_mesh.agent_max_climb = 0.3
-	_nav.navigation_mesh = nav_mesh
-	_nav.bake_navigation_mesh(false)
+	car.paths = TownPaths.bake(self, _nav, hero_start, car_start, car.paths)
 
 
 func _build_actors() -> void:
@@ -975,6 +971,10 @@ func _build_clickables() -> void:
 		c.setup(thing["id"], thing["uk"], thing["en"], art, size)
 		add_child(c)
 		c.global_position = thing["pos"]
+		if thing["id"] == &"ball":
+			RollingBall.attach(c)
+		else:
+			Solids.attach(c, "lone_sunflower" if thing["id"] == &"sunflower" else String(thing["id"]))
 
 
 func _art_for(id: StringName) -> Node3D:
