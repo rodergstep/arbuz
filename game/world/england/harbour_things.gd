@@ -9,7 +9,7 @@ const FURNITURE: Array[Array] = [
 	["phone_box", Vector2(16.4, -31.0), 180.0, Vector3(1.1, 2.6, 1.1)],
 	["post_box", Vector2(-15.6, -6.3), 180.0, Vector3(0.7, 1.4, 0.7)],
 	["bench", Vector2(4.8, 14.6), 180.0, Vector3(1.8, 0.8, 0.6)],
-	["bench", Vector2(-17.8, 14.4), 208.0, Vector3(1.8, 0.8, 0.6)],
+	["bench", Vector2(-9.9, 0.4), 270.0, Vector3(1.8, 0.8, 0.6)],
 	["bench", Vector2(5.4, 32.6), 180.0, Vector3(1.8, 0.8, 0.6)],
 	["bench", Vector2(36.6, -44.0), 180.0, Vector3(1.8, 0.8, 0.6)],
 	["cafe_table", Vector2(10.4, -3.4), 20.0, Vector3(2.0, 1.0, 0.8)],
