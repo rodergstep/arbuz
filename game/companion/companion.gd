@@ -63,6 +63,9 @@ var _place: Vector3 = Vector3.ZERO
 var _replan: float = 0.0
 var _stuck: float = 0.0
 var _own_way: float = 0.0
+## Where she last got on, and how long ago.
+var _here: Vector3 = Vector3.ZERO
+var _here_for: float = 0.0
 var _went_round: bool = false
 ## Where she stands to show him the goal.
 var _help_at: Vector3 = Vector3.ZERO
@@ -230,7 +233,12 @@ func _wish(delta: float) -> Vector3:
 	if (left < 0.3 and (helps or _leader_pace < 0.5)) or (helps and _stuck > STUCK):
 		_resting = true
 		return Vector3.ZERO
-	_stuck = _stuck + delta if pace() < 0.3 else 0.0
+	# Stepping to and fro before a dog is getting nowhere too.
+	_here_for += delta
+	if _flat(global_position - _here).length() > 0.7:
+		_here = global_position
+		_here_for = 0.0
+	_stuck = _stuck + delta if pace() < 0.3 or _here_for > 1.0 else 0.0
 	_went_round = _went_round and _stuck > 0.0
 	if away > LOST or (_stuck > STUCK and away > LET_GO):
 		if not helps and (away > LOST * 1.5 or not _is_seen()):
