@@ -61,7 +61,7 @@ func _configure() -> void:
 		&"drive_home": land.on(-15.6, -14.0),
 		&"at_door": land.on(-5, -28.2),
 	}
-	treasures = [[&"teddy", land.on(8.0, 0.4)], [&"kite", land.on(-38, 37)], [&"star", land.on(16.4, -31.6)]]
+	treasures = [[&"teddy", land.on(9.4, -0.3)], [&"kite", land.on(-38, 37)], [&"star", land.on(16.4, -31.6)]]
 	learning_spots = [
 		[&"bridge", land.bridges[0], 3.5, Vector3(7, 4, 6)],
 		[&"bridge", land.bridges[1], 3.5, Vector3(7, 4, 6)],

@@ -19,7 +19,9 @@ const POLITE: float = 2.0
 ## His car stands in front of a vehicle this long (seconds): it drives back the way it came, up to TRAIL
 ## marks a metre apart, so a narrow bridge is never shut.
 const PATIENCE: float = 1.5
-const TRAIL: int = 14
+const TRAIL: int = 24
+## How long it then stands and lets him by.
+const HOLD: float = 6.0
 const BACK_SPEED: float = 2.2
 ## Half the way between the axles.
 const AXLE: float = 2.0
@@ -153,11 +155,14 @@ func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bo
 		and (_in_front(node, ahead, town.car.global_position, 1.5) or _meets_car(node, ahead * 0.3))
 	)
 	m["patience"] = float(m.get("patience", 0.0)) + delta if his else 0.0
+	m["hold"] = maxf(float(m.get("hold", 0.0)) - delta, 0.0)
 	if float(m["patience"]) < PATIENCE or trail.is_empty():
-		return false
+		# It has just made room: it stands until he has had time to pass, or they would dance for ever.
+		return float(m["hold"]) > 0.0 and town.car.driving
 	if _blocked(node, -ahead):
 		return true
 	m["pace"] = 0.0
+	m["hold"] = HOLD
 	var mark: Array = trail.back()
 	var to: Vector3 = (mark[0] as Vector3) - node.global_position
 	to.y = 0.0

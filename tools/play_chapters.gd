@@ -180,6 +180,17 @@ func _act(step: Resource) -> void:
 				await _click(_on_screen(card.global_position))
 				await _wait(1.0)
 				return
+	if (_town.get("car") as Node3D).get("driving") and not step.get("kind") in [0, 1]:
+		# He sat in the car again by a click on it: out with the action button.
+		_astray += 1
+		for down: bool in [true, false]:
+			var key: InputEventAction = InputEventAction.new()
+			key.action = &"use"
+			key.pressed = down
+			Input.parse_input_event(key)
+			await process_frame
+		_dodge = 1
+		return
 	var goal: Node3D = _goal(step)
 	if goal == null:
 		return
@@ -202,12 +213,13 @@ func _act(step: Resource) -> void:
 	# Not in sight, or something else is in front of it: go along the way there.
 	_heard = null
 	var at: Vector2 = _ahead(goal.global_position)
+	var where: Vector3 = goal.global_position
 	await _click(at)
 	await _wait(0.1)
 	if OS.get_cmdline_user_args().has("--verbose"):
-		print("  at %s to %s click %s heard %s" % [_who().global_position, goal.global_position, at, _heard])
+		print("  at %s to %s click %s heard %s" % [_who().global_position, where, at, _heard])
 	# A taxi or a dog stood there: next time a bit nearer.
-	var other: bool = _heard != null or _busy()
+	var other: bool = is_instance_valid(_heard) or _busy()
 	_dodge = _dodge + 1 if other else maxi(_dodge - 1, 0)
 	_astray += int(other)
 
@@ -243,7 +255,13 @@ func _ahead(goal: Vector3) -> Vector2:
 		var p: Vector3 = ground.call("place", Vector3(flat.x, 0.05, flat.z))
 		var spot: Vector2 = _on_screen(p)
 		if SCREEN.has_point(spot) and not ALBUM.has_point(spot) and p.distance_to(from) > 0.7:
-			(seen if _in_sight(p) else behind).append(spot)
+			# What he has just clicked by mistake he now clicks beside.
+			for aside: float in [0.0, 200.0, -200.0, 340.0, -340.0]:
+				var beside: Vector2 = spot + Vector2(aside, 0)
+				if aside == 0.0 or (_dodge > 0 and SCREEN.has_point(beside)):
+					if _dodge == 0 or (_town.get("pointer") as Node).call("_pick", beside) == null:
+						(seen if _in_sight(p) else behind).append(beside)
+						break
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]
 	if not behind.is_empty():
