@@ -27,6 +27,11 @@ SETS = {
     "thatch": ("reed_roof_04", 2048, "thatch"),
     "wood": ("brown_planks_03", 1024, "wood"),
     "bark": ("bark_brown_02", 1024, "bark"),
+    "brick": ("red_brick_03", 2048, "brick"),
+    "slate": ("roof_slates_03", 2048, "slate"),
+    "asphalt": ("asphalt_04", 1024, "asphalt"),
+    "paving": ("concrete_pavement", 2048, "paving"),
+    "ashlar": ("sandstone_blocks_05", 1024, "ashlar"),
 }
 IMPORT = """[remap]
 
@@ -121,6 +126,16 @@ def tone(a, how):
         return (a * 0.6 + grey * 0.4) * np.array([1.18, 1.0, 0.80]) * 1.1
     if how == "bark":
         return (flatten(a, 0.3) * 0.55 + grey * 0.45) * np.array([1.02, 0.95, 0.84])
+    if how == "brick":
+        return flatten(a, 0.5) * np.array([1.16, 0.98, 0.86])
+    if how == "slate":
+        return (flatten(a, 0.4) * 0.6 + grey * 0.4) * np.array([0.88, 0.94, 1.06])
+    if how == "asphalt":
+        return flatten(grey * np.array([0.52, 0.525, 0.54]), 0.4)
+    if how == "paving":
+        return flatten(a, 0.2) * np.array([1.38, 1.36, 1.30])
+    if how == "ashlar":
+        return flatten(a, 0.5) * 0.92
     return a
 
 
@@ -140,7 +155,7 @@ def make_set(name):
     source, size, how = SETS[name]
     folder = SRC / source
     maps = {role: load(folder / f"{source}_{role}_2k.jpg") for role in ("diff", "nor_gl", "arm")}
-    if how == "thatch":
+    if how in ("thatch", "slate"):
         maps = {role: cut_top(a, 0.09) for role, a in maps.items()}
     for role, file, px in (("diff", "albedo", size), ("nor_gl", "normal", size), ("arm", "orm", 1024)):
         a = tone(maps[role], how) if role == "diff" else maps[role]

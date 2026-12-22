@@ -3,7 +3,7 @@ extends SceneTree
 ## events through the input system and prints what each one did. It needs a window (headless has a
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
 ## --people=new uses the new boy and Tygrytsa.
-## --town=england checks the other town.
+## --town=england checks the other town; --real shows that town in the realistic look.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
 
@@ -31,6 +31,8 @@ func _initialize() -> void:
 		elif arg == "--people=new":
 			# Loaded here, not by name: that would compile it before the autoloads exist.
 			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
+		elif arg == "--real":
+			(load("res://game/world/england/england_town.gd") as GDScript).set("real", true)
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

@@ -5,6 +5,9 @@ extends SceneTree
 ## --card=hen also opens that word's learning card (at each --wait second) in the last shot's place.
 ## --time=evening|night runs the day forward first.
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
+## --town=england goes to the other town (shots bakery, cafe, street, behind, harbour,
+## square, toys, farm, terrace);
+## --real shows it in the realistic look (EnglandTown.real).
 ## --drive drives his car down the village road past the corner and times every frame.
 ## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
@@ -19,11 +22,22 @@ const SHOTS: Dictionary[String, Array] = {
 	"road": [Vector3(-23.4, 0, -4.5), -30.0],
 	"close": [Vector3(-24.6, 0, 1.2), 12.0],
 	"start": [Vector3(-14, 0, 8), 0.0],
+	# --town=england
+	"bakery": [Vector3(-6.2, 0, -5.2), 150.0],
+	"street": [Vector3(0.6, 0, -5.6), 20.0],
+	"behind": [Vector3(-8, 0, -18.6), 90.0],
+	"cafe": [Vector3(8.6, 0, -5.4), 165.0],
+	"harbour": [Vector3(-4, 0, -25.2), 160.0],
+	"square": [Vector3(-3, 0, 10.5), 160.0],
+	"toys": [Vector3(-25, 0, 9), -60.0],
+	"farm": [Vector3(24.5, 0, 27.5), 60.0],
+	"terrace": [Vector3(-3, 0, 37), 170.0],
 }
 const SETTLE: int = 110
 const MEASURE: int = 60
 
 var _tag: String = "corner"
+var _scene: String = "res://game/world/greybox/greybox_village.tscn"
 var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "start"])
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
@@ -49,6 +63,10 @@ func _initialize() -> void:
 			_shots = arg.substr(8).split(",")
 		elif arg.begins_with("--time="):
 			_time_of_day = arg.substr(7)
+		elif arg == "--town=england":
+			_scene = "res://game/world/england/england_town.tscn"
+		elif arg == "--real":
+			(load("res://game/world/england/england_town.gd") as GDScript).set("real", true)
 		elif arg == "--drive":
 			_drives = true
 		elif arg == "--people=new":
@@ -75,7 +93,7 @@ func _initialize() -> void:
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	var began: int = Time.get_ticks_msec()
-	_town = (load("res://game/world/greybox/greybox_village.tscn") as PackedScene).instantiate()
+	_town = (load(_scene) as PackedScene).instantiate()
 	root.add_child(_town)
 	# After the town has loaded the settings.
 	(save.get("settings") as Dictionary)["microphone"] = false

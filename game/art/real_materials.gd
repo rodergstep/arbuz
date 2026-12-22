@@ -25,10 +25,28 @@ const REPLACES: Dictionary[String, String] = {
 	"tractor": "tractor",
 	"car_own": "car",
 	"sunflower": "sunflower",
+	"bakery": "bakery",
+	"cafe": "cafe",
+	"phone_box": "phone_box",
+	"post_box": "post_box",
+	"lamp": "lamp",
+	"planter": "planter",
+	"cafe_table": "cafe_table",
+	"double_decker": "bus",
 }
 ## Those that also stand alone or move about (one mesh, no joints).
 const THINGS: Array[String] = [
-	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
+	"hata",
+	"tree",
+	"fence",
+	"hen",
+	"well",
+	"tractor",
+	"car_own",
+	"sunflower",
+	"bush",
+	"haystack",
+	"double_decker"
 ]
 ## New models that wait, with the new characters (PeopleModel.fresh), for the parent's yes.
 const WAITING: Array[String] = ["car_own"]
@@ -65,6 +83,15 @@ const COATS: Dictionary[String, Array] = {
 	"pearl": [Color(0.93, 0.90, 0.85), 0.16, 0.0, 0.8],
 	"gem_red": [Color(0.55, 0.01, 0.03), 0.04, 0.2, 1.0],
 	"gem_blue": [Color(0.02, 0.10, 0.55), 0.04, 0.2, 1.0],
+	"gloss_red": [Color(0.60, 0.022, 0.02), 0.32, 0.0, 0.6],
+	"gloss_blue": [Color(0.035, 0.11, 0.24), 0.34, 0.0, 0.6],
+	"gloss_green": [Color(0.03, 0.17, 0.09), 0.34, 0.0, 0.6],
+	"gloss_white": [Color(0.86, 0.85, 0.80), 0.4, 0.0, 0.3],
+	"gloss_cream": [Color(0.88, 0.79, 0.58), 0.4, 0.0, 0.3],
+	"iron_black": [Color(0.022, 0.024, 0.026), 0.4, 0.0, 0.4],
+	"brass": [Color(0.92, 0.66, 0.28), 0.24, 1.0, 0.0],
+	"gilt": [Color(1.0, 0.74, 0.32), 0.3, 1.0, 0.0],
+	"lead": [Color(0.30, 0.31, 0.33), 0.55, 0.3, 0.0],
 }
 ## name: [scanned set, tint, metres per repeat, normal strength]. The tint multiplies the scan.
 const SURFACES: Dictionary[String, Array] = {
@@ -83,6 +110,16 @@ const SURFACES: Dictionary[String, Array] = {
 	"cloth_navy": ["cloth", Color(0.04, 0.10, 0.30), 0.10, 0.8],
 	"ribbon_red": ["cloth", Color(0.66, 0.05, 0.05), 0.08, 0.5],
 	"bark": ["bark", Color(1.35, 1.30, 1.20), 1.0, 1.3],
+	"brick": ["brick", Color(1.0, 1.0, 1.0), 1.15, 1.3],
+	"slate": ["slate", Color(1.0, 1.0, 1.0), 3.4, 1.4],
+	"ashlar": ["ashlar", Color(1.0, 0.98, 0.94), 2.2, 1.4],
+	"sandstone": ["whitewash", Color(0.76, 0.68, 0.54), 0.9, 1.3],
+	"granite": ["whitewash", Color(0.60, 0.60, 0.59), 0.5, 1.5],
+	"soil": ["road_dust", Color(0.42, 0.36, 0.30), 1.0, 1.4],
+	"awning_yellow": ["cloth", Color(0.86, 0.50, 0.05), 0.12, 0.5],
+	"awning_green": ["cloth", Color(0.05, 0.32, 0.15), 0.12, 0.5],
+	"awning_white": ["cloth", Color(0.93, 0.90, 0.82), 0.12, 0.5],
+	"crust": ["whitewash", Color(0.72, 0.38, 0.13), 0.3, 1.0],
 }
 ## Plants built as geometry: [root colour, tip colour, dry share, light through, bend, roughness].
 const PLANTS: Dictionary[String, Array] = {
@@ -95,9 +132,14 @@ const PLANTS: Dictionary[String, Array] = {
 	"ray": [Color(0.80, 0.34, 0.01), Color(0.94, 0.55, 0.01), 0.0, 0.25, 0.07, 0.55],
 	"florets": [Color(0.16, 0.085, 0.03), Color(0.20, 0.11, 0.04), 0.0, 0.0, 0.07, 0.9],
 	"broadleaf": [Color(0.16, 0.27, 0.07), Color(0.26, 0.40, 0.11), 0.0, 0.5, 0.07, 0.55],
+	"petal_red": [Color(0.62, 0.03, 0.03), Color(0.80, 0.07, 0.04), 0.0, 0.4, 0.07, 0.5],
+	"petal_yellow": [Color(0.85, 0.52, 0.03), Color(0.97, 0.74, 0.08), 0.0, 0.4, 0.07, 0.5],
+	"petal_pink": [Color(0.86, 0.50, 0.52), Color(0.90, 0.32, 0.42), 0.0, 0.4, 0.07, 0.5],
 	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
 }
 
+## How bright the walls inside a shop are by day; at night they glow (DayNight).
+const SHOP_LIGHT: float = 0.35
 ## His own car, until he paints it another colour.
 const CAR_RED: Color = Color(0.70, 0.035, 0.03)
 
@@ -228,6 +270,21 @@ static func _plain(surface: String) -> StandardMaterial3D:
 			mat.albedo_color = Color(0.86, 0.87, 0.88) if surface == "chrome" else Color(0.80, 0.78, 0.72)
 			mat.metallic = 1.0 if surface == "chrome" else 0.0
 			mat.roughness = 0.14 if surface == "chrome" else 0.35
+		"pane":
+			# Shop windows and the phone box: he must see what is inside.
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_color = Color(0.35, 0.42, 0.45, 0.13)
+			mat.roughness = 0.03
+			mat.metallic_specular = 0.7
+		"indoors":
+			mat.vertex_color_use_as_albedo = true
+			mat.albedo_color = Color(0.86, 0.66, 0.42)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.62, 0.30)
+			mat.emission_energy_multiplier = SHOP_LIGHT
+		"lantern", "lamp_sign":
+			mat.albedo_color = Color(0.92, 0.90, 0.82)
+			mat.roughness = 0.25
 		"lamp_red", "lamp_amber":
 			mat.albedo_color = Color(0.55, 0.01, 0.01) if surface == "lamp_red" else Color(0.90, 0.36, 0.02)
 			mat.roughness = 0.12

@@ -13,6 +13,9 @@ const PRESETS: Dictionary = {
 }
 const ACTIVE: String = "play"
 
+## What the play camera looks at: him or his car (kept by ViewClear).
+static var focus: Vector3 = Vector3.ZERO
+
 
 static func name_in_use() -> String:
 	var wanted: String = OS.get_environment("ARBUZ_CAM")
@@ -79,6 +82,5 @@ class ViewClear:
 			return
 		var target: Node3D = car if drive_cam.priority > 10 else hero
 		RenderingServer.global_shader_parameter_set(&"view_cam", camera.global_position)
-		RenderingServer.global_shader_parameter_set(
-			&"view_focus", target.global_position + Vector3(0, 0.9, 0)
-		)
+		PlayCamera.focus = target.global_position + Vector3(0, 0.9, 0)
+		RenderingServer.global_shader_parameter_set(&"view_focus", PlayCamera.focus)

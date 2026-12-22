@@ -57,7 +57,7 @@ static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> Mesh
 	for path: Array in roads:
 		ends.append(path[0])
 		widths.append(path[1])
-	mat.set_shader_parameter(&"dice", _dice_image())
+	mat.set_shader_parameter(&"dice", dice_image())
 	mat.set_shader_parameter(&"path_count", roads.size())
 	ends.resize(16)
 	widths.resize(16)
@@ -70,8 +70,9 @@ static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> Mesh
 	return ground
 
 
-## Rolling fields beyond the edge, up to hills on the horizon, with trees along them.
-static func backdrop() -> Node3D:
+## Rolling fields beyond the edge, up to hills on the horizon, with trees along them. `shore`: north of
+## this z the land lies under water, up to low headlands and a far coast (the English harbour).
+static func backdrop(shore: float = -INF) -> Node3D:
 	var root_node: Node3D = Node3D.new()
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = 4
@@ -83,7 +84,7 @@ static func backdrop() -> Node3D:
 		for j: int in side:
 			var x: float = (float(i) / FAR_CELLS - 0.5) * FAR_SIZE
 			var z: float = (float(j) / FAR_CELLS - 0.5) * FAR_SIZE
-			st.add_vertex(Vector3(x, _far_height(noise, x, z), z))
+			st.add_vertex(Vector3(x, _far_height(noise, x, z, shore), z))
 	for i: int in FAR_CELLS:
 		for j: int in FAR_CELLS:
 			var a: int = i * side + j
@@ -111,7 +112,10 @@ static func backdrop() -> Node3D:
 		var p: Vector2 = Vector2(cos(a), sin(a)) * r
 		if maxf(absf(p.x), absf(p.y)) < 50.0 or noise.get_noise_2d(p.x * 3.1 + 90.0, p.y * 3.1) < 0.12:
 			continue
-		var y: float = _far_height(noise, p.x, p.y) - 0.3
+		var y: float = _far_height(noise, p.x, p.y, shore) - 0.3
+		if y < -0.7:
+			planted += 1
+			continue
 		var tree: Transform3D = Scenery.at(
 			Vector3(p.x, y, p.y), rng.randf() * 360.0, rng.randf_range(0.8, 1.5)
 		)
@@ -126,10 +130,17 @@ static func backdrop() -> Node3D:
 	return root_node
 
 
-static func _far_height(noise: FastNoiseLite, x: float, z: float) -> float:
+static func _far_height(noise: FastNoiseLite, x: float, z: float, shore: float) -> float:
 	var out: float = maxf(absf(x), absf(z)) - 46.0
 	var climb: float = smoothstep(0.0, 130.0, out)
-	return -0.18 + climb * (11.0 + 15.0 * noise.get_noise_2d(x, z)) + minf(maxf(out, 0.0), 30.0) * 0.012
+	var land: float = (
+		-0.18 + climb * (11.0 + 15.0 * noise.get_noise_2d(x, z)) + minf(maxf(out, 0.0), 30.0) * 0.012
+	)
+	if z >= shore:
+		return land
+	var headland: float = smoothstep(62.0, 110.0, absf(x) + (z - shore) * 0.12)
+	var far_coast: float = smoothstep(-150.0, -205.0, z)
+	return lerpf(-4.0, land, maxf(headland, far_coast) * smoothstep(0.0, -8.0, z - shore))
 
 
 ## Many copies of one mesh as a MultiMesh, placed round `centre`.
@@ -287,7 +298,7 @@ static func _throws() -> PackedByteArray:
 	return _dice
 
 
-static func _dice_image() -> ImageTexture:
+static func dice_image() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_L8, _throws()))
 
 

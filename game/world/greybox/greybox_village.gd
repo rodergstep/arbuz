@@ -703,12 +703,16 @@ func _build_ground() -> void:
 	)
 	if PaintedMaterials.realistic:
 		(ground.get_child(1) as MeshInstance3D).visible = false
-		add_child(RealVillage.ground_mesh())
+		add_child(_real_ground())
 	# Low fences at the edge so nobody leaves the village.
 	for side: Vector3 in [Vector3(0, 0.4, -40), Vector3(0, 0.4, 40)]:
 		Blocks.solid_box(_nav, side, Vector3(80, 0.8, 0.4), Color(0.85, 0.75, 0.55))
 	for side: Vector3 in [Vector3(-40, 0.4, 0), Vector3(40, 0.4, 0)]:
 		Blocks.solid_box(_nav, side, Vector3(0.4, 0.8, 80), Color(0.85, 0.75, 0.55))
+
+
+func _real_ground() -> Node3D:
+	return RealVillage.ground_mesh()
 
 
 func _build_grass() -> void:
@@ -881,8 +885,14 @@ func _build_scenery() -> void:
 
 
 ## The password door at door_pos (its house is built by the town).
+## A realistic town's own door model.
+func _door_leaf() -> String:
+	return ""
+
+
 func _make_door() -> void:
 	door = PasswordDoor.new()
+	door.leaf = _door_leaf()
 	add_child(door)
 	door.position = door_pos + Vector3(0, 0, 0.1)
 	door.cards_shown.connect(_on_cards_shown)

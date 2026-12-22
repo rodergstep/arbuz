@@ -19,6 +19,8 @@ signal cards_hidden
 const MAX_WRONG: int = 2
 const CARD_SPACING: float = 2.6
 
+## A realistic door model (RealMaterials) instead of the plain board; set it before adding the door.
+var leaf: String = ""
 var cards: Array[PasswordCard] = []
 var focused_index: int = 1
 
@@ -40,11 +42,18 @@ func _ready() -> void:
 	add_child(_panel)
 	# Hinge on the left edge: the door swings open around it.
 	_panel.position = Vector3(-0.8, 0.0, 0.0)
-	_panel.add_child(Blocks.box_mesh(Vector3(1.6, 2.4, 0.15), Color(0.55, 0.35, 0.2), Vector3(0.8, 1.2, 0)))
-	var knob: SphereMesh = SphereMesh.new()
-	knob.radius = 0.08
-	knob.height = 0.16
-	_panel.add_child(Blocks.mesh(knob, Color(1.0, 0.85, 0.3), Vector3(1.35, 1.1, 0.12)))
+	if leaf.is_empty():
+		var wood: Color = Color(0.55, 0.35, 0.2)
+		_panel.add_child(Blocks.box_mesh(Vector3(1.6, 2.4, 0.15), wood, Vector3(0.8, 1.2, 0)))
+		var knob: SphereMesh = SphereMesh.new()
+		knob.radius = 0.08
+		knob.height = 0.16
+		_panel.add_child(Blocks.mesh(knob, Color(1.0, 0.85, 0.3), Vector3(1.35, 1.1, 0.12)))
+	else:
+		var real_leaf: MeshInstance3D = MeshInstance3D.new()
+		real_leaf.mesh = RealMaterials.mesh(leaf)
+		real_leaf.rotation.y = PI
+		_panel.add_child(real_leaf)
 	_build_picture()
 	_cards_root = Node3D.new()
 	_cards_root.position = Vector3(0, 0, 3.2)
