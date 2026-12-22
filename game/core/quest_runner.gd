@@ -68,6 +68,19 @@ func notify_door_opened() -> void:
 		_advance()
 
 
+## He walked away from the asking door: the marker and the hint call him back to it.
+func notify_door_left() -> void:
+	if not _is(QuestStep.Kind.OPEN_DOOR) or index == 0:
+		return
+	var walk: QuestStep = chapter.steps[index - 1]
+	if walk.kind != QuestStep.Kind.WALK_TO or walk.places.is_empty():
+		return
+	index -= 1
+	EventLog.log_event(&"step", {"step": index, "kind": "WALK_TO", "again": true})
+	host.call("place_marker", host.call("place", walk.places[0]))
+	host.call("set_hint", host.get("marker"), walk.hint_line)
+
+
 func notify_talk_done() -> void:
 	if _is(QuestStep.Kind.TALK_TO):
 		_advance()

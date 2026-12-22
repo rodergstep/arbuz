@@ -58,4 +58,4 @@ prompt; default `talk:say_hello`), `card` (learning card word), `after` (cheer l
 `place_marker(pos: Vector3)`, `place(name: StringName) -> Vector3`, `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
 `say_when_free(line_key: String)`, `car_position() -> Vector3`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, and a `marker`
 property. The scene reports `notify_car_entered()`, `notify_marker_reached(&"hero"|&"car")`,
-`notify_door_question()`, `notify_door_opened()`, `notify_found()`, `notify_talk_done()`, `notify_ferry_done()`, `notify_collected()`.
+`notify_door_question()`, `notify_door_opened()`, `notify_door_left()` (he walked away while it asked: back to the walk step), `notify_found()`, `notify_talk_done()`, `notify_ferry_done()`, `notify_collected()`.

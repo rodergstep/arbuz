@@ -510,9 +510,8 @@ func _fade(to_dark: bool) -> void:
 
 
 func _on_marker_reached(body: Node3D) -> void:
-	if _find_target != null:
-		return
-	quest.notify_marker_reached(&"car" if body == car else &"hero")
+	if _find_target == null:
+		quest.notify_marker_reached(&"car" if body == car else &"hero")
 
 
 func _on_cards_shown() -> void:
@@ -523,6 +522,7 @@ func _on_cards_shown() -> void:
 
 func _on_cards_hidden() -> void:
 	hero.keyboard_enabled = true
+	quest.notify_door_left()
 
 
 func _on_door_opened(_word: StringName, _wrong: int) -> void:

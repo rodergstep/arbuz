@@ -167,12 +167,13 @@ func _on_hero_entered(_body: Node3D) -> void:
 
 func _on_hero_exited(_body: Node3D) -> void:
 	_hero_inside = false
-	if _active:
-		_active = false
-		_hide_question()
-		cards_hidden.emit()
-	elif _open:
+	if _open:
 		_close_and_rearm()
+		return
+	# Also when he goes before the question came: the quest calls him back.
+	_active = false
+	_hide_question()
+	cards_hidden.emit()
 
 
 func _open_door() -> void:

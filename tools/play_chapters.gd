@@ -24,6 +24,8 @@ var _astray: int = 0
 var _dodge: int = 0
 ## Where he was after each of his last clicks.
 var _trail: Array[Vector3] = []
+## So many clicks he makes only a few steps ahead.
+var _short: int = 0
 var _dodged_at: Vector3 = Vector3.INF
 var _heard: Variant
 var _fails: int = 0
@@ -128,7 +130,7 @@ func _step(chapter: Resource, index: int) -> void:
 		await _wait(0.5)
 		var now: Vector3 = _who().global_position
 		still = still + 0.5 if now.distance_to(last) < 0.15 else 0.0
-		_to_and_fro(now)
+		_to_and_fro(step, now)
 		longest = maxf(longest, still)
 		last = now
 	var word: String = str(step.get("word")) + str(step.get("places"))
@@ -141,8 +143,8 @@ func _step(chapter: Resource, index: int) -> void:
 	_picture("%s_%d" % [chapter.get("id"), index])
 
 
-## Back where he was some seconds ago: his clicks send him to and fro. Next time a click nearer on the way.
-func _to_and_fro(now: Vector3) -> void:
+## Back where he was some seconds ago: his clicks send him to and fro. Next time a click in short steps.
+func _to_and_fro(step: Resource, now: Vector3) -> void:
 	_trail.append(now)
 	if _trail.size() <= 12:
 		return
@@ -151,8 +153,11 @@ func _to_and_fro(now: Vector3) -> void:
 	for was: Vector3 in _trail:
 		far = maxf(far, was.distance_to(now))
 	if far < 3.0:
-		_dodge += 1
-		_dodged_at = now
+		var goal: Node3D = _goal(step)
+		# Beside the goal he looks at it again; far from it he goes on in short steps.
+		var beside: bool = goal != null and goal.global_position.distance_to(now) < 6.0
+		_dodge = 0
+		_short = 0 if beside else 10
 		_trail.clear()
 
 
@@ -213,7 +218,8 @@ func _act(step: Resource) -> void:
 	var goal: Node3D = _goal(step)
 	if goal == null:
 		return
-	var aim: Vector3 = goal.global_position + Vector3(0, 0.6 if goal is Area3D else 0.05, 0)
+	var up: float = 1.0 if step.get("kind") == 0 else (0.6 if goal is Area3D else 0.05)
+	var aim: Vector3 = goal.global_position + Vector3(0, up, 0)
 	var spot: Vector2 = _on_screen(aim)
 	var near: bool = goal.global_position.distance_to(_who().global_position) < 14.0
 	if near and _dodge == 0 and SCREEN.has_point(spot) and not ALBUM.has_point(spot) and _in_sight(aim):
@@ -285,6 +291,12 @@ func _ahead(goal: Vector3) -> Vector2:
 					if _dodge == 0 or (_town.get("pointer") as Node).call("_pick", beside) == null:
 						(seen if _in_sight(p) else behind).append(beside)
 						break
+	if _short > 0:
+		_short -= 1
+		for flat: Vector3 in way:
+			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
+			if from.distance_to(flat) > 2.5 and SCREEN.has_point(step_on):
+				return step_on
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]
 	if not behind.is_empty():
