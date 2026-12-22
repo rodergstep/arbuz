@@ -34,7 +34,7 @@ areas: []                 # filled in §4 — subset of: core-system | scene | u
 <!-- full mode. Fixed inputs, not decisions. -->
 
 - **Engine:** Godot 4.7.x standard, GDScript (typed), Compatibility renderer
-- **Addons:** <GUT, Dialogic 2, Phantom Camera, Beehave — the ones this feature uses>
+- **Addons:** <GUT, Phantom Camera — the ones this feature uses>
 - **Targets:** macOS (Apple Silicon = performance target), Windows later
 - **Inputs:** mouse/trackpad, touch, gamepad (Machenike G5 Pro: USB, 2.4G, Bluetooth)
 - **Conventions:** `docs/architecture-map.md` §Conventions

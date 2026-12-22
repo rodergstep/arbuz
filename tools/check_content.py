@@ -5,10 +5,16 @@
    translation by default, and then the raw file is left out of exported builds, so the game
    can't read it there (playtest bug: no card scenes in the app).
 2. Every sentence a learning card speaks (the first two examples of each word) has a scene in
-   content/words/scenes.csv, and every scene's things exist.
+   content/words/scenes.csv.
+3. Every line key in the code and the chapters is a row of content/voice/lines.csv, and every
+   word a chapter names is in the word list. A wrong key is silent in the game.
+4. Every text the game can say has its generated voice file. Without one the game falls back to
+   the computer's own voice, and nothing reports it.
 """
 import csv
+import importlib.util
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -34,9 +40,33 @@ for name in ("audio/sfx/engine_loop.ogg",):
     elif not imp.exists() or "loop=true" not in imp.read_text():
         problems.append(f"{name} must be imported with loop=true")
 
+words = {w["id"] for w in csv.DictReader((ROOT / "content/words/words.csv").open(encoding="utf-8"))}
+lines = {row["key"] for row in csv.DictReader((ROOT / "content/voice/lines.csv").open(encoding="utf-8"))}
+# Any "name:name" is a line key, except what the save remembers ("chapter:bakery", "word:duck")
+# and an animated property ("position:y").
+used = re.compile(r'"(?!chapter:|word:)([a-z][a-z0-9_]*:[a-z0-9_]{2,})"')
+for path in [*(ROOT / "game").rglob("*.gd"), *(ROOT / "content/chapters").glob("*.tres")]:
+    text = path.read_text(encoding="utf-8")
+    for key in sorted(set(used.findall(text)) - lines):
+        problems.append(f'{path.relative_to(ROOT)}: no line "{key}" in content/voice/lines.csv')
+    if path.suffix == ".tres":
+        for word in sorted(set(re.findall(r'^word = &"(\w+)"', text, re.M)) - words):
+            problems.append(f'{path.relative_to(ROOT)}: no word "{word}" in content/words/words.csv')
+
+# The generator knows every text and its file name; ask it instead of repeating its rules here.
+spec = importlib.util.spec_from_file_location("generate_voices", ROOT / "audio_gen/generate_voices.py")
+voices = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(voices)
+spoken = 0
+for lang, texts in voices.collect().items():
+    spoken += len(texts)
+    for text in sorted(texts):
+        if not (ROOT / "audio/voice" / lang / voices.voice_name(lang, text)).exists():
+            problems.append(f'no voice file ({lang}): "{text}" (run audio_gen/generate_voices.py)')
+
 if problems:
     print("Content check FAILED:")
     for p in problems:
         print("  -", p)
     sys.exit(1)
-print(f"Content check OK: {len(scenes)} scenes, all data files packed.")
+print(f"Content check OK: {len(scenes)} scenes, {len(lines)} lines, {spoken} voices, all data files packed.")
