@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import river_things  # noqa: E402
+import card_things  # noqa: E402
 import treasures  # noqa: E402
 import village_car  # noqa: E402
 import village_things  # noqa: E402
@@ -1204,6 +1205,7 @@ MODELS = {
 
 MODELS.update({name: lambda name=name: village_things.make(Builder, name) for name in village_things.SHAPES})
 MODELS.update({name: lambda name=name: river_things.make(Builder, name) for name in river_things.SHAPES})
+MODELS.update({name: lambda name=name: card_things.make(Builder, name) for name in card_things.SHAPES})
 MODELS.update({name: lambda name=name: treasures.make(Builder, name) for name in treasures.SHAPES})
 
 

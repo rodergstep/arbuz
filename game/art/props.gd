@@ -43,9 +43,7 @@ static func make(thing: StringName) -> Node3D:
 	elif thing == &"balloon":
 		thing = &"balloon_red"
 	if PaintedMaterials.realistic and PeopleModel.fresh and RealMaterials.PROPS.has(String(thing)):
-		var real: MeshInstance3D = MeshInstance3D.new()
-		real.mesh = RealMaterials.mesh(String(thing))
-		root.add_child(real)
+		_real(root, String(thing))
 		return root
 	var name: String = String(thing)
 	if name.begins_with("paint_pot_"):
@@ -61,6 +59,62 @@ static func make(thing: StringName) -> Node3D:
 	else:
 		_sphere(root, 0.3, Color(0.9, 0.8, 0.4), Vector3(0, 0.3, 0))
 	return root
+
+
+## A thing of the realistic look; those that move have their moving part apart ("Leaf", "Hand", wings).
+static func _real(root: Node3D, thing: String) -> void:
+	match thing:
+		"bird_flying":
+			_part(root, thing)
+			for side: float in [-1.0, 1.0]:
+				_wing(root, "bird_wing", side, Vector3(side * 0.085, 0.265, 0.045))
+		"butterfly":
+			# Its open wings are turned to the viewer.
+			var tilt: Node3D = Node3D.new()
+			tilt.position.y = 0.6
+			tilt.rotation.x = 1.0
+			tilt.scale = Vector3.ONE * 1.35
+			root.add_child(tilt)
+			_part(tilt, "butterfly_body").rotation.y = PI
+			for side: float in [-1.0, 1.0]:
+				var wing: MeshInstance3D = _wing(tilt, "butterfly_wing", side, Vector3.ZERO)
+				var scales: StandardMaterial3D = RealMaterials.get_material("wing").duplicate()
+				scales.albedo_color = Color(0.95, 0.36, 0.04)
+				wing.material_override = scales
+		"door":
+			_part(root, thing)
+			var leaf: MeshInstance3D = _part(root, "door_leaf")
+			leaf.name = "Leaf"
+			leaf.position.x = -0.6
+		"clock":
+			_part(root, thing)
+			var hand: MeshInstance3D = _part(root, "clock_hand")
+			hand.name = "Hand"
+			hand.position = Vector3(0, 0.98, 0.094)
+		"bus":
+			# The town's own red bus, at the size of the scenes.
+			var bus: MeshInstance3D = _part(root, thing)
+			bus.scale = Vector3.ONE * 0.46
+			bus.rotation.y = PI
+		_:
+			_part(root, thing)
+
+
+static func _part(root: Node3D, model: String) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.mesh = RealMaterials.mesh(model)
+	root.add_child(part)
+	return part
+
+
+static func _wing(root: Node3D, model: String, side: float, at: Vector3) -> MeshInstance3D:
+	var hinge: Node3D = Node3D.new()
+	hinge.name = "WingL" if side < 0.0 else "WingR"
+	hinge.position = at
+	root.add_child(hinge)
+	var wing: MeshInstance3D = _part(hinge, model)
+	wing.scale.x = side
+	return wing
 
 
 static func _builders() -> Dictionary[String, Callable]:

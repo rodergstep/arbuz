@@ -60,9 +60,11 @@ const ENGLISH: Dictionary[String, String] = {
 	"cow": "cow",
 	"sheep": "sheep",
 	"pig": "pig",
+	"cat": "cat",
+	"lion": "lion",
 }
 ## Of these, the animals of both towns and the cards also come with the new characters.
-const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig"]
+const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig", "cat", "lion"]
 ## Those that also stand alone or move about (one mesh, no joints).
 const THINGS: Array[String] = [
 	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
@@ -95,6 +97,24 @@ const PROPS: Array[String] = [
 	"star",
 	"umbrella",
 	"teapot",
+	"bird",
+	"bird_flying",
+	"butterfly",
+	"apple",
+	"egg",
+	"flour",
+	"milk",
+	"cup",
+	"sun",
+	"door",
+	"letter",
+	"clock",
+	"toy",
+	"arrow_left",
+	"arrow_right",
+	"bus",
+	"shoes",
+	"newspaper",
 ]
 ## Smooth coloured surfaces: [colour, roughness, metal, lacquer].
 const COATS: Dictionary[String, Array] = {
@@ -103,6 +123,7 @@ const COATS: Dictionary[String, Array] = {
 	"enamel_yellow": [Color(0.93, 0.66, 0.0), 0.3, 0.0, 0.8],
 	"enamel_green": [Color(0.05, 0.38, 0.10), 0.3, 0.0, 0.8],
 	"enamel_white": [Color(0.90, 0.89, 0.85), 0.3, 0.0, 0.8],
+	"enamel_orange": [Color(0.94, 0.30, 0.01), 0.3, 0.0, 0.8],
 	"wet_red": [Color(0.74, 0.04, 0.035), 0.08, 0.0, 1.0],
 	"wet_blue": [Color(0.05, 0.22, 0.74), 0.08, 0.0, 1.0],
 	"wet_yellow": [Color(0.96, 0.72, 0.01), 0.08, 0.0, 1.0],
@@ -113,6 +134,8 @@ const COATS: Dictionary[String, Array] = {
 	"bristle": [Color(0.50, 0.38, 0.22), 0.9, 0.0, 0.0],
 	"tin": [Color(0.72, 0.73, 0.74), 0.32, 1.0, 0.0],
 	"star_gold": [Color(1.0, 0.82, 0.05), 0.35, 0.0, 0.7],
+	"cat_eye": [Color(0.42, 0.62, 0.10), 0.1, 0.0, 1.0],
+	"lion_eye": [Color(0.86, 0.46, 0.05), 0.1, 0.0, 1.0],
 	"blush": [Color(0.93, 0.36, 0.16), 0.5, 0.0, 0.0],
 	"gold": [Color(1.0, 0.72, 0.26), 0.2, 1.0, 0.0],
 	"pearl": [Color(0.93, 0.90, 0.85), 0.16, 0.0, 0.8],
@@ -361,6 +384,24 @@ static func _plain(surface: String) -> StandardMaterial3D:
 		"icing", "glaze", "china", "berry":
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = {"icing": 0.6, "glaze": 0.22, "china": 0.15, "berry": 0.12}[surface]
+		"milk", "flour", "eggshell", "sackcloth", "paper", "tea", "leaf_skin", "shoe":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = (
+				{"milk": 0.25, "flour": 1.0, "eggshell": 0.45, "tea": 0.05, "leaf_skin": 0.4, "shoe": 0.5}
+				. get(surface, 0.9)
+			)
+			if surface == "sackcloth":
+				mat.normal_enabled = true
+				mat.normal_texture = texture("cloth", "normal.jpg")
+				mat.uv1_triplanar = true
+				mat.uv1_scale = Vector3.ONE * 5.0
+		"sunshine":
+			# The sun is light itself: no side of it is dark.
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.6
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.55, 0.0)
+			mat.emission_energy_multiplier = 0.45
 		"flame":
 			mat.albedo_color = Color(1.0, 0.74, 0.30)
 			mat.emission_enabled = true

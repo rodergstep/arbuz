@@ -30,6 +30,8 @@ static var _ways: Dictionary[String, Ways] = {}
 
 ## Off on the cards: there he should see its face.
 var grazes: bool = true
+## Turns its head this far back to the viewer (a card where it stands sideways).
+var glance: float = 0.0
 ## Lifts its head again and again, as if calling (a card where it says something).
 var calls: bool = false
 
@@ -77,6 +79,8 @@ static func _ways_of(model_name: String) -> Ways:
 		_ways["sheep"].graze = Vector2(-1.0, -0.45)
 		_ways["pig"] = Ways.new(0.38, 0.44, Vector3(0.0, 0.22, 0.12), 6.0)
 		_ways["dog"] = Ways.new(0.42, 0.48, Vector3(0.0, 0.42, 0.0), 11.0)
+		_ways["cat"] = Ways.new(0.34, 0.46, Vector3(0.0, 0.0, 0.30), 2.2)
+		_ways["lion"] = Ways.new(0.74, 0.36, Vector3(0.0, 0.34, 0.0), 2.0)
 		_ways["duck"] = Ways.new(0.14, 0.62, Vector3.ZERO, 0.0)
 		_ways["duck"].waddle = 0.12
 	return _ways[model_name]
@@ -133,6 +137,8 @@ func _move_body(delta: float) -> void:
 		sin(_time * 0.9) * 0.05, sin(_time * 0.37) * sin(_time * 0.83 + 1.0) * 0.45, sin(_time * 0.53) * 0.06
 	)
 	look *= lerpf(1.0, 0.25, maxf(_walk, down))
+	if glance != 0.0:
+		look.y = glance + look.y * 0.35
 	look.x += sin(step * 2.0) * 0.05 * _walk + sin(_time * 7.0) * 0.05 * down
 	if calls:
 		var call_out: float = fmod(_time, 1.6) / 0.7

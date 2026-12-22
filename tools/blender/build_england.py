@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import animal_bones  # noqa: E402
 import build_village as bv  # noqa: E402
 from build_village import fbm  # noqa: E402
+import card_animals  # noqa: E402
 import farm_animals  # noqa: E402
 import party  # noqa: E402
 import village_car as vc  # noqa: E402
@@ -1519,6 +1520,7 @@ MODELS = {
     "flower_bed": flower_bed,
     "duck": duck,
     "dog": dog,
+    **{name: lambda make=make: make(Builder) for name, make in card_animals.ANIMALS.items()},
     "cow": lambda: farm_animals.cow(Builder),
     "sheep": lambda: farm_animals.sheep(Builder),
     "pig": lambda: farm_animals.pig(Builder),

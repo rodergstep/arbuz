@@ -122,6 +122,12 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	# As many real pixels as the window shows, so the picture stays crisp on a big screen.
 	var zoom: float = clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 2.0)
 	_viewport.size = Vector2i(PICTURE.size * zoom)
+	if not _is_there(entry.id, focus):
+		# A door or a person teaches this word: the thing itself must be seen from the first moment.
+		for sentence: String in entry.examples_en:
+			if CardStage.has_scene(sentence):
+				_act_out(sentence)
+				break
 	_word_en.text = entry.en
 	_fit_word()
 	var key: String = "word:%s" % entry.id
@@ -220,6 +226,21 @@ func _line(text: String, lang: StringName, run: int) -> void:
 		await get_tree().create_timer(0.2, true).timeout
 	if run == _run:
 		await get_tree().create_timer(LINE_PAUSE, true).timeout
+
+
+## True when the thing the word names stands where the live picture looks.
+func _is_there(word_id: StringName, focus: Vector3) -> bool:
+	if word_id == &"car":
+		return true  # His own car, which the town finds itself.
+	for node: Node in get_tree().get_nodes_in_group(Clickable.GROUP):
+		var thing: Clickable = node as Clickable
+		if thing != null and thing.word_id == word_id and thing.is_visible_in_tree():
+			if (
+				thing.global_position.distance_to(focus) < 6.0
+				or thing.picture_focus().distance_to(focus) < 3.0
+			):
+				return true
+	return false
 
 
 ## Shows the sentence happening in the picture, in the stage's own little world.

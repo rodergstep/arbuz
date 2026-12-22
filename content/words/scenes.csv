@@ -8,7 +8,7 @@ The road goes around the village.,road,hata stand -3.5 -4; hata stand 3.5 -4; ca
 This is a big house.,grass,house grow 0 -1.5,1.6
 I live in a house.,grass,house stand 0 -2.5; tygrytsa arrive 3 2 0.3 0 1,1.5
 The tree is tall.,grass,tree grow 0 -0.5,1.5
-The tree is green.,grass,tree stand -1.8 -0.5; tree stand 1.8 -1.2; bird float 0 0.5 2.8,1.5
+The tree is green.,grass,tree stand -1.8 -0.5; tree stand 1.8 -1.2; bird float 0 1.4 1.0,1.5
 This is my car.,grass,car stand 1 0; tygrytsa wave -1.8 1,1.3
 The car goes fast.,road,car move -9 0 9 0 6,1.4
 The flower is yellow.,grass,flower grow 0 0,0.8
@@ -22,8 +22,8 @@ The dog says woof.,grass,dog say 0 0 Woof!,0.8
 The dog is my friend.,grass,dog stand 0.9 0; tygrytsa wave -0.9 0,0.9
 The fence is around the village.,grass,fence stand -2.2 0; fence stand 0 0; fence stand 2.2 0; hata stand 0 -3.5,1.5
 The car stops at the fence.,grass,fence stand 0 0; car arrive 0 -8 0 -1.8 2.5,1.4
-"Open the door, please.",grass,door open 0 0; tygrytsa stand -1.7 0.8,1.1
-The door is open.,grass,door open 0 0,1
+"Open the door, please.",grass,door open 0 0; tygrytsa stand -1.8 0.8,1.35
+The door is open.,grass,door open 0 0,1.3
 The lion says roar.,grass,lion say 0 0 Roar!,1
 The lion is big.,grass,lion grow 0 0,1.1
 The cat says meow.,grass,cat say 0 0 Meow!,0.7
@@ -34,11 +34,11 @@ Hello! How are you?,grass,tygrytsa wave -1 0; postman wave 1 0,1.1
 Say hello to the postman.,grass,postman say 0 0 Hello!,1
 Bye bye!,grass,tygrytsa wave 0 0,0.9
 Say bye to the village.,grass,tygrytsa wave 0 1; hata stand -3 -2.5; hata stand 3 -3,1.7
-Here is a letter for you.,grass,letter float 0 0 0.8,0.5
-The postman brings a letter.,grass,house stand 1.8 -2.5; postman arrive -5 0.5 -0.3 0.5 1.2,1.4
+Here is a letter for you.,grass,letter float 0 0 0.35,0.5
+The postman brings a letter.,grass,house stand 1.8 -2.5; postman arrive -5 0.5 -0.6 0.5 1.2; letter arrive -4.4 0.8 0 0.8 1.2 0.75,1.4
 The postman has a big bag.,grass,postman stand 0 0,0.8
 The postman says hello.,grass,postman say 0 0 Hello!,1
-The car goes on the ferry.,sea,ferry stand 0 -2; car arrive 8 2.5 0 -1.6 2,2.2
+The car goes on the ferry.,sea,ferry stand 0 -0.4; car arrive 1.5 7 0 0.2 2,2
 The ferry goes to England.,sea,ferry move -10 -2 10 -2 1.6,2.4
 The clock says tick tock.,grass,clock tick 0 0,0.8
 The clock is on the tower.,town,clock_tower stand 0 -2,3.6
@@ -72,7 +72,7 @@ I drink milk.,kitchen,tygrytsa stand -0.6 0; milk eat 0.5 0.5,0.8
 Milk for the cake.,kitchen,milk stand -0.6 0; cake stand 0.6 0,0.7
 The balloon is red.,grass,balloon_red stand 0 0,1
 A red apple.,grass,apple spin 0 0,0.5
-The sky is blue.,sky,cloud drift -5 -4 4.2; cloud drift 1 -5 5.2; cloud drift 5 -3 3.6; bird drift -2 -1 3.0,1
+The sky is blue.,sky,cloud drift -5 -4 4.2; cloud drift 1 -5 5.2; cloud drift 5 -3 3.6; bird drift -2 1.5 2.9,1
 A blue balloon.,grass,balloon_blue stand 0 0,1
 The sun is yellow.,sky,sun float 0 -2 3.8; cloud drift -4 -4 4.6; cloud drift 3 -5 5.4,1
 A yellow balloon.,grass,balloon_yellow stand 0 0,1
@@ -97,20 +97,20 @@ Two eggs for the cake.,kitchen,egg count 0 0 2,0.7
 Three apples.,grass,apple count 0 0 3,0.8
 "One, two, three!",grass,ball count 0 0 3,0.9
 Four legs on a cow.,farm,cow move -3 0.5 3 0.5 0.6,1
-"One, two, three, four!",grass,duck count 0 0 4,1.2
-Five little ducks.,grass,duck count 0 0 5,1.4
-"One, two, three, four, five!",grass,apple count 0 0 5,1.2
+"One, two, three, four!",grass,duck count 0 0 4,0.85
+Five little ducks.,grass,duck count 0 0 5,0.95
+"One, two, three, four, five!",grass,apple count 0 0 5,0.95
 The clock maker fixes clocks.,town,clockmaker stand -1 0; clock tick 1 0.3,1
 The clock maker says tick tock.,town,clockmaker say 0 0 Tick tock!,1
 It is a party!,grass,tygrytsa wave 0 0; balloon_red stand -2 -1; balloon_blue stand 2 -1; balloon_yellow stand -1 -2; cake stand 1.2 1,1.3
-A party with balloons and cake.,grass,cake stand 0 0.5; balloon_green fly -2 -1; balloon_red fly 2 -1,1.2
+A party with balloons and cake.,grass,cake stand 0 0.5; balloon_green float -1.6 -0.6 0.15; balloon_red float 1.6 -0.6 0.15,1.1
 The car can go!,road,car move -8 0 8 0 4,1.4
-"Ready, steady, go!",road,tygrytsa wave -2.5 -1.6; car move -8 0 8 0 3.5,1.4
+"Ready, steady, go!",road,tygrytsa wave 1.9 1.7; car move -8 0 8 0 3.5,1.4
 The car stops.,road,car arrive -9 0 0 0 3,1.3
 "Stop, car, stop!",road,tygrytsa wave 2.5 -1.6; car arrive -9 0 0.5 0 3,1.3
-Turn left!,road,arrow_left float 0 -1.5 2.6; car move 7 0 -7 0 2,1.4
+Turn left!,road,arrow_left float 0 0 2.15; car move 7 0 -7 0 2,1.2
 The duck is on the left.,grass,arrow_left float -1.6 0 1.8; duck stand -1.6 0; ball stand 1.6 0,1
-Turn right!,road,arrow_right float 0 -1.5 2.6; car move -7 0 7 0 2,1.4
+Turn right!,road,arrow_right float 0 0 2.15; car move -7 0 7 0 2,1.2
 The ball is on the right.,grass,arrow_right float 1.6 0 1.8; ball stand 1.6 0; duck stand -1.6 0,1
 Beep beep! The horn!,road,car say 0 0 Beep beep!,1.2
 The car has a horn.,road,car stand 0 0; tygrytsa wave -2.4 0.5,1.2
@@ -119,7 +119,7 @@ I hug my teddy.,grass,tygrytsa stand -0.5 0; teddy stand 0.45 0.3,0.8
 The kite flies high.,sky,kite drift 0 -2 3.6; cloud drift -4 -4 5,1
 A red kite in the sky.,sky,kite float 0 -1 3.4,0.9
 The star shines.,night,star float 0 0 1.4,0.7
-A little yellow star.,night,star spin 0 0,0.6
+A little yellow star.,night,star float 0 0 0.35,0.5
 Open the umbrella!,grass,umbrella grow 0 0; cloud float 0 -2 3.6,0.9
 A big blue umbrella.,grass,umbrella spin 0 0,0.9
 The teapot is hot.,kitchen,teapot steam 0 0,0.6
@@ -133,26 +133,26 @@ We go by taxi.,road,tygrytsa wave -2.5 -1.6; taxi move -8 0 8 0 2.5,1.4
 The hen says cluck.,farm,hen say 0 0 Cluck!,0.8
 It is raining.,rain,cloud float -1.5 -2 3.4; cloud float 2 -3 3.8,1
 "Drip, drop, rain!",rain,umbrella stand 0 0; tygrytsa stand 0 0.4,1
-The butterfly flies.,grass,butterfly fly 0 0,1
-A butterfly on a flower.,grass,flower stand 0 0; butterfly float 0 0.1 1.0,0.6
-A big sun hat.,grass,sun_hat grow 0 0; sun float 2 -3 3.4,0.7
+The butterfly flies.,grass,butterfly fly 0 0,0.75
+A butterfly on a flower.,grass,flower stand 0 0; butterfly float 0.3 0.35 0.75,0.7
+A big sun hat.,grass,sun_hat grow 0 0 0.12,0.7
 I put on my hat.,grass,tygrytsa stand 0 0; sun_hat float 0 0.05 1.3,0.8
-A blue cap.,grass,cap spin 0 0,0.5
-The cap is on my head.,grass,boy stand 0 0; cap float 0 0.05 1.48,0.8
+A blue cap.,grass,cap spin 0 0 0.08,0.5
+The cap is on my head.,grass,boy stand 0 0; cap wear 0 0.05 1.48,0.8
 Grandma has a basket.,grass,grandma stand 0 0,0.9
 "Hello, grandma!",grass,grandma wave 0.9 0; tygrytsa wave -0.9 0.3,1
 The girl has a flower crown.,grass,girl stand 0 0,0.7
 The girl waves hello.,grass,girl wave 0 0,0.75
-The man reads the paper.,town,man stand 0 0,0.9
+The man reads the paper.,town,man stand 0 0; newspaper stand 0 0.42 1.02,0.8
 The man has a cap.,town,man wave 0 0,0.9
-The woman has an umbrella.,town,woman stand 0 0,0.9
+The woman has an umbrella.,town,woman stand 0 0; umbrella stand 0.42 0.12 0.75,1
 The woman says hello.,town,woman say 0 0 Hello!,1
 "Ring, ring! The bell rings.",grass,bell say 0 0 Ring ring!,0.5
 A shiny bell.,grass,bell spin 0 0,0.4
 It is night.,night,moon float 1.5 -2 3.4; lamp glow -1.5 0,1.2
 "Good night, moon!",night,tygrytsa wave 0 0.5; moon float 1.6 -2 3.2,1.1
 It is day.,sky,sun float 0 -2 3.8; cloud drift -4 -4 4.6,1
-The sun is up.,grass,sun float 0 -2 3.2; tree stand -2 -1,1.2
+The sun is up.,grass,sun float 1.3 -2 3.2; tree stand -2 -1,1.2
 We live in Ukraine.,grass,hata stand 0 -2.5; sunflower stand -2.5 0.5; sunflower stand 2.6 0.3,1.6
 Sunflowers grow in Ukraine.,grass,sunflower grow -1.2 0; sunflower grow 1.2 -0.5,1.1
 The red bus is in England.,town,double_decker stand 0 -1,2.2
