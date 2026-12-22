@@ -13,6 +13,7 @@ var door: PasswordDoor
 var _face: MeshInstance3D
 var _ring: MeshInstance3D
 var _face_mat: StandardMaterial3D
+var _crafted: bool = UiTokens.crafted
 var _say_timer: float = 0.0
 
 
@@ -24,6 +25,9 @@ func _ready() -> void:
 	box.size = SIZE + Vector3(0.3, 0.3, 0.3)
 	shape.shape = box
 	add_child(shape)
+	if _crafted:
+		_build_crafted()
+		return
 	_ring = Blocks.flat_box_mesh(SIZE + Vector3(0.36, 0.36, -0.04), Color(0.95, 0.55, 0.2))
 	_ring.position.z = -0.03
 	add_child(_ring)
@@ -36,6 +40,34 @@ func _ready() -> void:
 	mark.modulate = Color(0.45, 0.4, 0.35)
 	mark.position.z = SIZE.z / 2.0 + 0.01
 	add_child(mark)
+
+
+## Linen in a wooden frame with a stitched question mark; a golden frame shows which one is chosen.
+func _build_crafted() -> void:
+	_ring = Blocks.flat_box_mesh(SIZE + Vector3(0.26, 0.26, -0.04), Color(1.0, 0.76, 0.22))
+	_ring.position.z = -0.03
+	add_child(_ring)
+	add_child(Blocks.box_mesh(SIZE - Vector3(0.02, 0.02, 0.0), Color(0.36, 0.24, 0.14), Vector3.ZERO))
+	_face = picture_board(load("res://assets/ui/door_card.png"), Vector2(SIZE.x, SIZE.y))
+	_face.position.z = SIZE.z / 2.0 + 0.005
+	_face_mat = _face.mesh.surface_get_material(0)
+	add_child(_face)
+
+
+## A flat picture standing in the world, as bright by night as by day.
+static func picture_board(image: Texture2D, size: Vector2) -> MeshInstance3D:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = size
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = image
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	quad.material = mat
+	var board: MeshInstance3D = MeshInstance3D.new()
+	board.mesh = quad
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return board
 
 
 func _process(delta: float) -> void:
@@ -62,6 +94,13 @@ func wiggle() -> void:
 
 
 func glow() -> void:
+	if _crafted:
+		_ring.visible = true
+		_ring.scale = Vector3(1.07, 1.06, 1.0)
+		_face_mat.albedo_color = Color(1.7, 1.35, 0.55)
+		scale = Vector3.ONE * 1.2
+		celebrate()
+		return
 	_face_mat.emission_enabled = true
 	_face_mat.emission = Color(1.0, 0.85, 0.3)
 	_face_mat.emission_energy_multiplier = 2.5

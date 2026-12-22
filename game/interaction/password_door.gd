@@ -19,6 +19,8 @@ signal cards_hidden
 const MAX_WRONG: int = 2
 const CARD_SPACING: float = 2.6
 
+## A realistic door model (RealMaterials) instead of the plain board; set it before adding the door.
+var leaf: String = ""
 var cards: Array[PasswordCard] = []
 var focused_index: int = 1
 
@@ -40,11 +42,18 @@ func _ready() -> void:
 	add_child(_panel)
 	# Hinge on the left edge: the door swings open around it.
 	_panel.position = Vector3(-0.8, 0.0, 0.0)
-	_panel.add_child(Blocks.box_mesh(Vector3(1.6, 2.4, 0.15), Color(0.55, 0.35, 0.2), Vector3(0.8, 1.2, 0)))
-	var knob: SphereMesh = SphereMesh.new()
-	knob.radius = 0.08
-	knob.height = 0.16
-	_panel.add_child(Blocks.mesh(knob, Color(1.0, 0.85, 0.3), Vector3(1.35, 1.1, 0.12)))
+	if leaf.is_empty():
+		var wood: Color = Color(0.55, 0.35, 0.2)
+		_panel.add_child(Blocks.box_mesh(Vector3(1.6, 2.4, 0.15), wood, Vector3(0.8, 1.2, 0)))
+		var knob: SphereMesh = SphereMesh.new()
+		knob.radius = 0.08
+		knob.height = 0.16
+		_panel.add_child(Blocks.mesh(knob, Color(1.0, 0.85, 0.3), Vector3(1.35, 1.1, 0.12)))
+	else:
+		var real_leaf: MeshInstance3D = MeshInstance3D.new()
+		real_leaf.mesh = RealMaterials.mesh(leaf)
+		real_leaf.rotation.y = PI
+		_panel.add_child(real_leaf)
 	_build_picture()
 	_cards_root = Node3D.new()
 	_cards_root.position = Vector3(0, 0, 3.2)
@@ -137,6 +146,10 @@ func pick(card: PasswordCard) -> void:
 	Speech.say(card.word_en, Speech.LANG_EN, true)
 	if _wrong >= MAX_WRONG:
 		var answer: PasswordCard = _answer_card()
+		if UiTokens.crafted:
+			# The golden frame moves to the glowing card, so only one stands out.
+			focused_index = cards.find(answer)
+			_update_focus()
 		answer.glow()
 		Speech.line("door:glow", _answer)
 		Speech.line("door:glow_word", _answer)
@@ -198,6 +211,14 @@ func _build_picture() -> void:
 	_picture.position = Vector3(0, 3.6, 3.9)
 	_picture.texture = _picture_view.get_texture()
 	_picture.add_child(frame)
+	if UiTokens.crafted:
+		var wood: MeshInstance3D = PasswordCard.picture_board(
+			load("res://assets/ui/door_frame.png"), Vector2(2.9, 2.2)
+		)
+		wood.position.z = 0.02
+		_picture.add_child(wood)
+		# Clear of the cards below it.
+		_picture.position.y = 4.05
 	_picture.visible = false
 	add_child(_picture)
 

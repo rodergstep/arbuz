@@ -81,6 +81,8 @@ static func prop(
 	inst.position = pos
 	inst.rotation_degrees.y = yaw_deg
 	inst.scale = scale_by
+	if Scenery.OCCLUDERS.has(model_name):
+		inst.set_instance_shader_parameter(&"occlude", 1.0)
 	return inst
 
 

@@ -20,6 +20,17 @@ static var _merged: Dictionary[String, ArrayMesh] = {}
 
 
 static func load_model(model_name: String) -> Node3D:
+	if PeopleModel.stands_in(model_name):
+		return PeopleModel.make(model_name)
+	if PaintedMaterials.realistic and RealMaterials.stands_in(model_name):
+		if RealMaterials.ANIMALS.has(model_name):
+			return AnimalMoves.make(model_name, load("%s/%s.glb" % [RealMaterials.MODELS_DIR, model_name]))
+		var real: Node3D = Node3D.new()
+		real.name = model_name
+		var part: MeshInstance3D = MeshInstance3D.new()
+		part.mesh = RealMaterials.mesh(RealMaterials.replacement(model_name))
+		real.add_child(part)
+		return real
 	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])
 	if scene == null:
 		push_warning("ModelPainter: missing model %s" % model_name)
@@ -66,8 +77,21 @@ static func paint(root: Node) -> void:
 			var original: Material = mesh_inst.get_active_material(i)
 			var color: Color = Color.WHITE
 			if original is BaseMaterial3D:
-				color = (original as BaseMaterial3D).albedo_color
+				var base: BaseMaterial3D = original
+				if has_own_maps(base):
+					continue
+				color = base.albedo_color
+				if base.albedo_texture != null:
+					mesh_inst.set_surface_override_material(
+						i, PaintedMaterials.make_textured(base.albedo_texture)
+					)
+					continue
 			mesh_inst.set_surface_override_material(i, PaintedMaterials.make(color))
+
+
+## A model that brings normal or roughness maps is finished: its materials stay as they are.
+static func has_own_maps(mat: BaseMaterial3D) -> bool:
+	return mat.normal_texture != null or mat.roughness_texture != null or mat is ORMMaterial3D
 
 
 ## A static prop as one mesh: all parts merged, one surface per colour, painted. Far fewer draw
@@ -77,7 +101,9 @@ static func paint(root: Node) -> void:
 static func merged_mesh(
 	model_name: String, sway_colors: Array[Color] = [], sway: float = 0.06, exclude: Array[String] = []
 ) -> ArrayMesh:
-	var key: String = "%s|%s|%s|%s" % [model_name, sway_colors, sway, exclude]
+	if PaintedMaterials.realistic and RealMaterials.replacement(model_name) != "":
+		return RealMaterials.mesh(RealMaterials.replacement(model_name), exclude)
+	var key: String = "%s|%s|%s|%s|%s" % [model_name, sway_colors, sway, exclude, PaintedMaterials.realistic]
 	if _merged.has(key):
 		return _merged[key]
 	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])

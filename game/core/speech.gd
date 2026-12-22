@@ -16,6 +16,8 @@ const TTS_VOLUME: int = 85
 const TTS_RATE: float = 0.9
 ## Silence between two queued lines: a calm pace without slowing the voice itself.
 const LINE_GAP: float = 0.5
+## The voices have a bus of their own, so its loudness can move the speaker's mouth.
+const BUS: StringName = &"Voice"
 
 var _voices: Dictionary[StringName, String] = {}
 var _tts: bool = false
@@ -25,12 +27,17 @@ var _queue: Array[PackedStringArray] = []
 var _player: AudioStreamPlayer
 var _tts_busy: bool = false
 var _tts_wait: float = 0.0
+var _speaker: String = ""
 var _gap: float = 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var bus: int = AudioServer.bus_count
+	AudioServer.add_bus(bus)
+	AudioServer.set_bus_name(bus, BUS)
 	_player = AudioStreamPlayer.new()
+	_player.bus = BUS
 	add_child(_player)
 	_load_lines()
 	apply_volume()
@@ -112,6 +119,18 @@ func is_speaking() -> bool:
 	return not _queue.is_empty() or _player.playing or _tts_busy
 
 
+## How far the speaker's mouth is open right now, 0..1, from how loud the voice is ("" = Tygrytsa).
+func mouth_open(speaker: String = "") -> float:
+	if speaker != _speaker:
+		return 0.0
+	if _tts_busy:
+		return 0.5 + 0.5 * sin(Time.get_ticks_msec() / 55.0)
+	if not _player.playing:
+		return 0.0
+	var loud: float = AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index(BUS), 0)
+	return smoothstep(-34.0, -8.0, loud)
+
+
 ## True when this language can be heard at all (a file or a system voice).
 func can_speak(lang: StringName) -> bool:
 	return _tts and _voices.has(lang) or DirAccess.dir_exists_absolute("%s/%s" % [VOICE_DIR, lang])
@@ -153,6 +172,7 @@ func _process(delta: float) -> void:
 		return
 	var item: PackedStringArray = _queue.pop_front()
 	var lang: StringName = StringName(item[1])
+	_speaker = item[2] if item.size() > 2 else ""
 	var path: String = voice_path(item[0], lang, item[2] if item.size() > 2 else "")
 	if ResourceLoader.exists(path):
 		_player.stream = load(path)

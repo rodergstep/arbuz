@@ -8,6 +8,9 @@
 export_credentials.cfg
 *.translation
 
+# Python
+__pycache__/
+
 # Builds, playtest logs, PR drafts
 build/
 

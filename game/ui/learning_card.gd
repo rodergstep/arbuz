@@ -6,17 +6,24 @@ extends CanvasLayer
 ## while it is spoken (CardStage; the live picture stays when a sentence has no scene). Tap, click or
 ## Space skips. The game waits behind it.
 
+signal opened
 signal closed(word_id: StringName, skipped: bool)
 
-const PICTURE_SIZE: Vector2i = Vector2i(440, 440)
-const CARD_SIZE: Vector2 = Vector2(1040, 540)
+## Where things sit on the card picture (assets/ui/learning_card.png, made by tools/blender/render_ui.py).
+const CARD_SIZE: Vector2 = Vector2(1160, 610)
+const PICTURE: Rect2 = Rect2(53, 53, 694, 504)
+const WORDS: Rect2 = Rect2(774, 98, 346, 414)
+const PICTURE_WINDOW: Shader = preload("res://game/ui/picture_window.gdshader")
 const MAX_SENTENCES: int = 2
+## Things that guide him in the world (Tygrytsa's pointer) and don't belong in the picture.
+const GUIDE_LAYER: int = 11
 const LINE_PAUSE: float = 0.5
 const SILENT_LINE_SECONDS: float = 2.2
 
 var is_open: bool = false
 
-var _panel: PanelContainer
+var _panel: Control
+var _still: WorldStill
 var _viewport: SubViewport
 var _camera: Camera3D
 var _word_en: Label
@@ -37,56 +44,61 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(UiTokens.INK, 0.35)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(dim)
+	_still = WorldStill.new()
+	root.add_child(_still)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(center)
-	_panel = PanelContainer.new()
+	_panel = Control.new()
 	_panel.custom_minimum_size = CARD_SIZE
+	_panel.pivot_offset = CARD_SIZE / 2.0
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = UiTokens.BG_PAPER
-	style.set_corner_radius_all(40)
-	style.set_content_margin_all(36)
-	style.shadow_color = Color(0, 0, 0, 0.25)
-	style.shadow_size = 16
-	_panel.add_theme_stylebox_override("panel", style)
 	center.add_child(_panel)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 40)
-	_panel.add_child(row)
-	var frame: SubViewportContainer = SubViewportContainer.new()
-	frame.custom_minimum_size = Vector2(PICTURE_SIZE)
-	frame.stretch = true
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(frame)
+	for look: StringName in [&"CardShadow", &"CardPanel"]:
+		var layer_panel: Panel = Panel.new()
+		layer_panel.theme_type_variation = look
+		layer_panel.size = CARD_SIZE
+		layer_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		layer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_panel.add_child(layer_panel)
 	_viewport = SubViewport.new()
-	_viewport.size = PICTURE_SIZE
+	_viewport.size = Vector2i(PICTURE.size)
+	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	frame.add_child(_viewport)
+	add_child(_viewport)
+	var picture: TextureRect = TextureRect.new()
+	picture.texture = _viewport.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.position = PICTURE.position
+	picture.size = PICTURE.size
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glass: ShaderMaterial = ShaderMaterial.new()
+	glass.shader = PICTURE_WINDOW
+	glass.set_shader_parameter(&"size", PICTURE.size)
+	picture.material = glass
+	_panel.add_child(picture)
 	_camera = Camera3D.new()
 	_camera.fov = 45.0
+	_camera.set_cull_mask_value(GUIDE_LAYER, false)
 	_viewport.add_child(_camera)
 	var words: VBoxContainer = VBoxContainer.new()
+	words.position = WORDS.position
+	words.size = WORDS.size
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", 18)
-	row.add_child(words)
-	_word_en = _label(UiTokens.SIZE_TITLE, UiTokens.ACCENT_SKY)
+	words.add_theme_constant_override("separation", 6)
+	_panel.add_child(words)
+	_word_en = _label(&"CardWord")
 	words.add_child(_word_en)
-	_word_uk = _label(UiTokens.SIZE_SUBTITLE, UiTokens.INK)
+	_word_uk = _label(&"CardWordUk")
 	words.add_child(_word_uk)
 	_mic = MicBubble.new()
 	_mic.shown = false
 	words.add_child(_mic)
-	_sentence = _label(UiTokens.SIZE_BODY, UiTokens.INK)
+	_sentence = _label(&"CardSentence")
 	_sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sentence.custom_minimum_size = Vector2(480, 120)
+	_sentence.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_sentence.custom_minimum_size = Vector2(WORDS.size.x, 126)
 	words.add_child(_sentence)
 	visible = false
 
@@ -97,13 +109,27 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_entry = entry
 	_run += 1
 	is_open = true
+	opened.emit()
+	_still.freeze()
 	_skipped = false
 	_viewport.world_3d = get_viewport().world_3d
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_camera.global_position = view_from
-	_camera.look_at(focus + Vector3(0, 0.8, 0))
+	var target: Vector3 = focus + Vector3(0, 0.8, 0)
+	var space: PhysicsDirectSpaceState3D = _viewport.world_3d.direct_space_state
+	_camera.global_position = CardView.clear(get_tree(), space, target, view_from)
+	_camera.look_at(target)
 	_camera.current = true
+	# As many real pixels as the window shows, so the picture stays crisp on a big screen.
+	var zoom: float = clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 2.0)
+	_viewport.size = Vector2i(PICTURE.size * zoom)
+	if not _is_there(entry.id, focus):
+		# A door or a person teaches this word: the thing itself must be seen from the first moment.
+		for sentence: String in entry.examples_en:
+			if CardStage.has_scene(sentence):
+				_act_out(sentence)
+				break
 	_word_en.text = entry.en
+	_fit_word()
 	var key: String = "word:%s" % entry.id
 	_first_time = not SaveSystem.has_encountered(key)
 	SaveSystem.mark_encountered(key)
@@ -111,9 +137,8 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_word_uk.visible = _first_time
 	_sentence.text = ""
 	visible = true
-	_panel.scale = Vector2(0.8, 0.8)
-	_panel.pivot_offset = CARD_SIZE / 2.0
-	var tween: Tween = create_tween()
+	_panel.scale = Vector2(0.86, 0.86)
+	var tween: Tween = create_tween().set_parallel()
 	(
 		tween
 		. tween_property(_panel, "scale", Vector2.ONE, UiTokens.MOTION_TRANSITION)
@@ -135,6 +160,7 @@ func close() -> void:
 	VoiceListener.cancel()
 	_mic.shown = false
 	visible = false
+	_still.thaw()
 	_leave_stage()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	EventLog.log_event(&"learning_moment_closed", {"word_id": String(_entry.id), "skipped": _skipped})
@@ -202,6 +228,21 @@ func _line(text: String, lang: StringName, run: int) -> void:
 		await get_tree().create_timer(LINE_PAUSE, true).timeout
 
 
+## True when the thing the word names stands where the live picture looks.
+func _is_there(word_id: StringName, focus: Vector3) -> bool:
+	if word_id == &"car":
+		return true  # His own car, which the town finds itself.
+	for node: Node in get_tree().get_nodes_in_group(Clickable.GROUP):
+		var thing: Clickable = node as Clickable
+		if thing != null and thing.word_id == word_id and thing.is_visible_in_tree():
+			if (
+				thing.global_position.distance_to(focus) < 6.0
+				or thing.picture_focus().distance_to(focus) < 3.0
+			):
+				return true
+	return false
+
+
 ## Shows the sentence happening in the picture, in the stage's own little world.
 func _act_out(sentence: String) -> void:
 	if not CardStage.has_scene(sentence):
@@ -229,9 +270,20 @@ func _celebrate() -> void:
 	tween.tween_property(_word_en, "modulate", Color.WHITE, 0.6)
 
 
-func _label(font_size: int, color: Color) -> Label:
+## Long words ("butterfly", "clock maker") get smaller letters once, before the card is seen.
+func _fit_word() -> void:
+	_word_en.remove_theme_font_size_override("font_size")
+	var font: Font = _word_en.get_theme_font("font")
+	var font_size: int = _word_en.get_theme_font_size("font_size")
+	var width: float = font.get_string_size(_word_en.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if width > WORDS.size.x - 8.0:
+		var fitted: int = floori(font_size * (WORDS.size.x - 8.0) / width)
+		_word_en.add_theme_font_size_override("font_size", fitted)
+
+
+func _label(look: StringName) -> Label:
 	var label: Label = Label.new()
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
+	label.theme_type_variation = look
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

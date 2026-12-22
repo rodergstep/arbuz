@@ -5,6 +5,8 @@ extends Area3D
 
 signal clicked(word_id: StringName)
 
+## Everything clickable in the town, wherever it hangs in the tree.
+const GROUP: StringName = &"clickables"
 const LABEL_SECONDS: float = 2.5
 
 @export var word_id: StringName
@@ -12,6 +14,8 @@ const LABEL_SECONDS: float = 2.5
 @export var word_en: String
 
 var visual: Node3D
+## It looks along -z (animals, people, vehicles): its picture is taken from the front.
+var has_face: bool = false
 var _label: Label3D
 var _label_timer: float = 0.0
 var _height: float = 2.0
@@ -20,6 +24,7 @@ var _highlight: StandardMaterial3D
 var _highlight_time: float = 0.0
 var _hop_timer: float = 0.0
 var _ring: MeshInstance3D
+var _size: Vector3
 
 
 ## Builds the pick area around the given visual; height places the word label.
@@ -28,6 +33,8 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	word_uk = uk
 	word_en = en
 	visual = art
+	add_to_group(GROUP)
+	_size = pick_size
 	_height = pick_size.y + 0.6
 	_footprint = maxf(pick_size.x, pick_size.z) / 2.0
 	add_child(art)
@@ -39,6 +46,18 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	shape.shape = box
 	shape.position.y = pick_size.y / 2.0
 	add_child(shape)
+
+
+## The thing he stands closest to, within `reach` metres of its edge (for keyboard and gamepad).
+static func nearest(tree: SceneTree, from: Vector3, reach: float) -> Clickable:
+	var best: Clickable = null
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var thing: Clickable = node
+		var away: float = thing.global_position.distance_to(from) - thing._footprint
+		if away < reach and thing.is_visible_in_tree():
+			reach = away
+			best = thing
+	return best
 
 
 func activate(show_word: bool = true) -> void:
@@ -55,13 +74,45 @@ func activate(show_word: bool = true) -> void:
 		)
 
 
-## Says the word aloud (used when no learning moment can open).
-## A good camera spot for picturing this thing, scaled to its size.
+## The point a learning card looks at (the card itself looks 0.8 m above it): the middle of the thing.
+func picture_focus() -> Vector3:
+	var box: AABB = _box()
+	return global_position if box.size == Vector3.ZERO else box.get_center() - Vector3(0, 0.8, 0)
+
+
+## A good camera spot for picturing this thing, scaled to its size: a hen fills the picture too.
 func picture_view() -> Vector3:
+	var box: AABB = _box()
 	var distance: float = clampf(_height * 1.3, 2.5, 9.0)
-	return global_position + Vector3(0.55, 0.5, 0.67).normalized() * distance
+	var target: Vector3 = global_position
+	if box.size != Vector3.ZERO:
+		distance = clampf(box.size.length() * 1.75, 1.5, 12.0)
+		target = box.get_center()
+	var side: Vector3 = Vector3(0.55, 0.42, 0.67)
+	if has_face:
+		side = Basis(Vector3.UP, global_rotation.y) * Vector3(0.62, 0.32, -0.8)
+	return target + side.normalized() * distance
 
 
+## The space it takes up in the world: its look, or its pick area when the town draws it (a house).
+func _box() -> AABB:
+	var box: AABB = AABB() if visual == null else box_of(visual)
+	if box.size == Vector3.ZERO and _size != Vector3.ZERO:
+		return AABB(global_position - Vector3(_size.x, 0.0, _size.z) / 2.0, _size)
+	return box
+
+
+## The world box round everything drawn under `art`.
+static func box_of(art: Node3D) -> AABB:
+	var box: AABB = AABB()
+	for node: Node in art.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if box.size == Vector3.ZERO else box.merge(part)
+	return box
+
+
+## Says the word aloud (used when no learning moment can open).
 func say_name() -> void:
 	Speech.line("thing:click", WordDB.get_word(word_id), true, "word:%s" % word_id)
 

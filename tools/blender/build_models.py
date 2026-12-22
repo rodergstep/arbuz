@@ -31,6 +31,22 @@ GLASS = (0.72, 0.86, 0.96, 1)
 LIGHT = (1.0, 0.93, 0.6, 1)
 CHROME = (0.78, 0.80, 0.84, 1)
 CAR_GLASS = (0.30, 0.48, 0.68, 1)
+WALL = (0.97, 0.95, 0.90, 1)
+THATCH = (0.80, 0.63, 0.34, 1)
+SHUTTER = (0.36, 0.58, 0.82, 1)
+WOOD = (0.55, 0.38, 0.24, 1)
+LEAF = (0.32, 0.60, 0.34, 1)
+PETAL = (1.0, 0.80, 0.18, 1)
+SEEDS = (0.40, 0.25, 0.14, 1)
+STEM = (0.38, 0.62, 0.30, 1)
+FLOWER_RED = (0.88, 0.30, 0.32, 1)
+STONE = (0.72, 0.70, 0.66, 1)
+BARK = (0.38, 0.26, 0.18, 1)
+BARK_DARK = (0.26, 0.17, 0.12, 1)
+LEAF_LIGHT = (0.46, 0.72, 0.38, 1)
+LEAF_DARK = (0.22, 0.46, 0.28, 1)
+THATCH_DARK = (0.66, 0.50, 0.26, 1)
+THATCH_LIGHT = (0.90, 0.74, 0.42, 1)
 
 _materials = {}
 
@@ -121,85 +137,333 @@ def limb(name, joint, length, radius, material, parent, end_material=None):
     return pivot
 
 
+def cone(name, loc, r1, r2, depth, material, parent=None, rot=(0, 0, 0), verts=12, bevel=0.0):
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
+    return finish(bpy.context.active_object, name, material, parent, smooth=True, bevel=bevel)
+
+
+def tree_trunk(root, height, radius, bark, bark_dark, branches=()):
+    """A tapering trunk with flared roots, dark bark ridges and branch stubs."""
+    cone("Trunk", (0, 0, height / 2), radius, radius * 0.62, height, bark, root, verts=12)
+    for i in range(5):
+        a = math.tau * i / 5 + 0.3
+        cone("Root%d" % i, (math.cos(a) * radius * 0.95, math.sin(a) * radius * 0.95, 0.12), radius * 0.38, radius * 0.1, 0.5, bark, root,
+             rot=(math.sin(a) * 0.75, -math.cos(a) * 0.75, 0), verts=8)
+    for i in range(6):
+        a = math.tau * i / 6
+        r = radius * 0.86
+        cylinder("Ridge%d" % i, (math.cos(a) * r, math.sin(a) * r, height * 0.45), radius * 0.1, height * 0.8, bark_dark, root, verts=6)
+    for i, (x, y, z) in enumerate(branches):
+        length = math.hypot(x, y)
+        cylinder("Branch%d" % i, (x / 2, y / 2, height * 0.8 + z / 2), radius * 0.2, math.hypot(length, z), bark, root,
+                 rot=(math.atan2(y, 1e-6) * 0 + math.atan2(math.hypot(x, y), z) * (y / max(length, 1e-6)),
+                      -math.atan2(math.hypot(x, y), z) * (x / max(length, 1e-6)), 0), verts=8)
+
+
+def foliage(root, centres, light, mid, dark, seed, segs=14, sink=0.0):
+    """Leaf clumps: lighter on top and towards the sun, darker underneath, so the crown reads as volume."""
+    import random
+    rng = random.Random(seed)
+    top = max(c[2] + c[3] for c in centres)
+    bottom = min(c[2] - c[3] for c in centres)
+    for i, (x, y, z, r) in enumerate(centres):
+        t = (z - bottom) / max(top - bottom, 1e-6)
+        colour = light if t > 0.7 else (mid if t > 0.35 else dark)
+        sphere("Leaves%d" % i, (x, y, z), (r, r, r * 0.88), colour, root, segs)
+        # a smaller highlight clump on the sunny shoulder
+        if t > 0.35:
+            sphere("Sun%d" % i, (x + r * 0.28, y - r * 0.2, z + r * 0.42), (r * 0.55, r * 0.55, r * 0.42), light, root, 10)
+        # underside shade clump
+        sphere("Under%d" % i, (x - r * 0.1, y + r * 0.1, z - r * 0.5), (r * 0.7, r * 0.7, r * 0.4), dark, root, 10)
+        # Satellite puffs round the edge break the round silhouette into leaf clusters.
+        for k in range(5):
+            ang = rng.random() * math.tau
+            lift = rng.uniform(-0.2, 0.75)
+            flat = math.sqrt(1 - lift * lift)
+            px, py, pz = x + math.cos(ang) * r * 0.82 * flat, y + math.sin(ang) * r * 0.82 * flat, z + lift * r * 0.8
+            puff = r * rng.uniform(0.34, 0.5)
+            tone = light if lift > 0.4 else (mid if lift > -0.05 else dark)
+            sphere("Puff%d_%d" % (i, k), (px, py, pz), (puff, puff, puff * 0.85), tone, root, 8)
+
+
+def crown_centres(rng_seed, count, spread, base_z, height, r_min, r_max):
+    import random
+    rng = random.Random(rng_seed)
+    out = []
+    for i in range(count):
+        a = rng.random() * math.tau
+        d = spread * math.sqrt(rng.random())
+        z = base_z + height * rng.random()
+        shrink = 1.0 - 0.55 * ((z - base_z) / height)  # narrower at the top
+        out.append((math.cos(a) * d * shrink, math.sin(a) * d * shrink, z, rng.uniform(r_min, r_max) * (0.75 + 0.25 * shrink)))
+    out.append((0, 0, base_z + height * 1.02, r_max * 0.85))
+    return out
+
+
+
+def bake_shading(low=0.80, noise=0.05):
+    """Bakes hand-painted-style detail into vertex colours (glTF COLOR_0), multiplied over each
+    material's base colour by the painted shader: contact shading near the ground and a little
+    per-vertex mottling. Normalised over the whole model so it reads as one object."""
+    import random
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    zs = [(o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices]
+    if not zs:
+        return
+    z0, z1 = min(zs), max(zs)
+    span = max(z1 - z0, 1e-6)
+    for o in meshes:
+        if o.name.startswith(("Eye", "Shine", "Smile")):
+            continue
+        attr = o.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        for i, v in enumerate(o.data.vertices):
+            w = o.matrix_world @ v.co
+            t = min(max((w.z - z0) / span, 0.0), 1.0)
+            k = low + (1.0 - low) * min(t * 3.0, 1.0) ** 0.6
+            rng = random.Random(int(w.x * 997) * 31 + int(w.y * 991) * 17 + int(w.z * 983))
+            k = min(1.0, k * (1.0 - noise * rng.random()))
+            attr.data[i].color = (k, k, k, 1.0)
+
+
+# --- Hand-painted textures: procedural paint baked to an image on a UV-unwrapped mesh ----------
+# The game's painted shader reads the image as the base colour (game/art/model_painter.gd), so a
+# character can carry real painted detail (fur stripes, cream cheeks, hair strands) instead of one
+# flat colour. Everything is generated here, so the models stay original and reproducible.
+
+def _rgb(nodes, colour):
+    n = nodes.new("ShaderNodeRGB")
+    n.outputs[0].default_value = to_linear(colour)
+    return n.outputs[0]
+
+
+def _axis(nodes, links, coord, axis, absolute=False):
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coord.outputs["Object"], sep.inputs[0])
+    out = sep.outputs["XYZ".index(axis)]
+    if absolute:
+        ab = nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        links.new(out, ab.inputs[0])
+        out = ab.outputs[0]
+    return out
+
+
+def _ramp(nodes, links, value, a, b, c, d):
+    """Maps value from [a, b] to [c, d] (clamped)."""
+    m = nodes.new("ShaderNodeMapRange")
+    m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = a, b
+    m.inputs["To Min"].default_value, m.inputs["To Max"].default_value = c, d
+    links.new(value, m.inputs["Value"])
+    return m.outputs["Result"]
+
+
+def _math(nodes, links, op, a, b=None):
+    m = nodes.new("ShaderNodeMath")
+    m.operation = op
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            m.inputs[i].default_value = v
+        else:
+            links.new(v, m.inputs[i])
+    return m.outputs[0]
+
+
+def _mix(nodes, links, fac, a, b, blend="MIX"):
+    m = nodes.new("ShaderNodeMix")
+    m.data_type = "RGBA"
+    m.blend_type = blend
+    if isinstance(fac, (int, float)):
+        m.inputs[0].default_value = fac
+    else:
+        links.new(fac, m.inputs[0])
+    links.new(a, m.inputs[6])
+    links.new(b, m.inputs[7])
+    return m.outputs[2]
+
+
+def paint_fur(nodes, links, spec):
+    """Fur: a base colour, optional cream area, wavy dark stripes with a mask, a soft fur noise.
+    spec keys: base, dark, cream, dir (stripe bands axis), scale, stripe_mask(coord)->socket,
+    cream_mask(coord)->socket, noise_scale."""
+    coord = nodes.new("ShaderNodeTexCoord")
+    col = _rgb(nodes, spec["base"])
+    if "cream_mask" in spec:
+        col = _mix(nodes, links, spec["cream_mask"](nodes, links, coord), col, _rgb(nodes, spec["cream"]))
+    if "dir" in spec:
+        wave = nodes.new("ShaderNodeTexWave")
+        wave.wave_type, wave.bands_direction, wave.wave_profile = "BANDS", spec["dir"], "SAW"
+        wave.inputs["Scale"].default_value = spec["scale"]
+        wave.inputs["Distortion"].default_value = spec.get("distortion", 4.0)
+        wave.inputs["Detail"].default_value = 2.0
+        wave.inputs["Detail Scale"].default_value = 1.6
+        links.new(coord.outputs["Object"], wave.inputs["Vector"])
+        stripe = _ramp(nodes, links, wave.outputs["Fac"], spec.get("cut", 0.7), spec.get("cut", 0.7) + 0.06, 0.0, 1.0)
+        if "stripe_mask" in spec:
+            stripe = _math(nodes, links, "MULTIPLY", stripe, spec["stripe_mask"](nodes, links, coord))
+        col = _mix(nodes, links, stripe, col, _rgb(nodes, spec["dark"]))
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = spec.get("noise_scale", 70.0)
+    noise.inputs["Detail"].default_value = 4.0
+    links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    grey = _ramp(nodes, links, noise.outputs["Fac"], 0.3, 0.7, 0.86, 1.04)
+    return _mix(nodes, links, 1.0, col, grey, "MULTIPLY")
+
+
+def bake_painted(obj, spec, size=256, painter=None):
+    """UV-unwraps obj, bakes the procedural paint to an image and leaves a material that uses the
+    image as its base colour (so glTF exports a real texture)."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.025)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    m = bpy.data.materials.new("paint_" + obj.name)
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs[0], out.inputs[0])
+    links.new((painter or paint_fur)(nodes, links, spec), bsdf.inputs["Base Color"])
+    img = bpy.data.images.new("tex_" + obj.name, size, size)
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nodes.active = tex
+    obj.data.materials.clear()
+    obj.data.materials.append(m)
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=8)
+    for n in list(nodes):
+        if n not in (out, bsdf, tex):
+            nodes.remove(n)
+    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    img.pack()
+    if os.environ.get("BOUNDS"):
+        ws = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        print("BOUNDS", obj.name, [(round(min(getattr(w, a) for w in ws), 3), round(max(getattr(w, a) for w in ws), 3)) for a in "xyz"])
+    return obj
+
+
+def paint_scarf(nodes, links, spec):
+    """A headscarf: a colour with small flowers (soft round dots from a cell pattern)."""
+    coord = nodes.new("ShaderNodeTexCoord")
+    vor = nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = spec.get("scale", 26.0)
+    links.new(coord.outputs["Object"], vor.inputs["Vector"])
+    dots = _ramp(nodes, links, vor.outputs["Distance"], 0.14, 0.2, 1.0, 0.0)
+    col = _mix(nodes, links, dots, _rgb(nodes, spec["base"]), _rgb(nodes, spec["dot"]))
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 90.0
+    links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    return _mix(nodes, links, 1.0, col, _ramp(nodes, links, noise.outputs["Fac"], 0.3, 0.7, 0.9, 1.03), "MULTIPLY")
+
+
+def paint_torso(torso, base, overlay, mask):
+    """Bakes a clean, soft-edged overlay (apron, overalls, waistcoat) onto a torso as a texture."""
+    bake_painted(torso, dict(base=base, dark=base, cream=overlay, noise_scale=140.0, cream_mask=mask), 256)
+
+
 def export(name):
+    bake_shading()
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, name + ".glb")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True)
+    path = os.path.join(OUT, os.environ.get("EXPORT_AS", name) + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True, export_vertex_color="ACTIVE")
     print("wrote", path)
 
 
 def build_tygrytsa():
     """Tygrytsa: an original, round, cheerful tigress in a vyshyvanka. About 1.25 m tall.
 
-    Toddler-friendly proportions: a big round head with large shiny eyes, fluffy white cheeks,
-    stripes on her head, back, arms and legs, a ringed tail, and an embroidered shirt with a
-    red-and-black diamond band at the hem, the collar and the cuffs. Joints: LegL/LegR (hips),
-    ArmL/ArmR (shoulders), Head (neck), Tail (tail base).
+    Soft, sculpted (metaball) head, body, limbs and tail with hand-painted fur: orange with
+    wavy dark stripes and cream cheeks/belly baked to image textures. Big shiny eyes, round ears,
+    whiskers, an embroidered shirt (red-and-black diamonds at hem, collar and cuffs).
+    Joints: LegL/LegR (hips), ArmL/ArmR (shoulders), Head (neck), Tail (tail base).
     """
     reset()
-    o, c, d = mat("fur", ORANGE), mat("cream", CREAM), mat("stripe", DARK)
+    c, d = mat("cream", CREAM), mat("stripe", DARK)
     s, e = mat("shirt", SHIRT), mat("embroidery", EMBROIDERY)
     ed, pink = mat("embroidery_dark", EMBROIDERY_DARK), mat("nose", PINK)
     white = mat("eye_white", (1.0, 1.0, 1.0, 1))
+    fur_mat = mat("fur", ORANGE)
+    stripes = dict(base=ORANGE, dark=(0.17, 0.10, 0.08, 1), cream=(0.98, 0.88, 0.72, 1), noise_scale=90.0)
     root = empty("Tygrytsa", (0, 0, 0))
-    # Legs (hip joints): short and sturdy, a stripe each, round cream paws.
+    # Legs: plump and soft, ringed with stripes, round cream paws with toe bumps.
     for side, x in (("L", -0.12), ("R", 0.12)):
-        leg = limb("Leg" + side, (x, 0, 0.3), 0.2, 0.09, o, root, c)
-        box("LegStripe" + side, (x, 0.0, 0.2), (0.19, 0.19, 0.035), d, leg, 0.01)
-        sphere("Paw" + side, (x, 0.05, 0.06), (0.11, 0.14, 0.07), c, leg, 12)
+        leg = empty("Leg" + side, (x, 0, 0.3), root)
+        part = blob("LegFur" + side, [((x, 0, 0.2), 0.17, (1, 1, 1.3)), ((x, 0.01, 0.1), 0.15, (1, 1, 1.1))], fur_mat, leg, res=0.02, decimate=0.5)
+        bake_painted(part, dict(stripes, dir="Z", scale=7.0, cut=0.55, distortion=2.0), 256)
+        set_parent(part, leg)
+        blob("Paw" + side, [((x, 0.045, 0.06), 0.17, (1.0, 1.3, 0.62))], c, leg, res=0.02, decimate=0.5)
+        for k in range(3):
+            sphere("Toe%s%d" % (side, k), (x + (k - 1) * 0.05, 0.165, 0.05), (0.028, 0.03, 0.028), c, leg, 8)
     body = empty("Body", (0, 0, 0.3), root)
-    # A round tummy under the shirt.
-    sphere("Belly", (0, 0, 0.42), (0.27, 0.25, 0.22), o, body)
-    sphere("Shirt", (0, 0, 0.55), (0.28, 0.26, 0.24), s, body)
-    # Embroidered band at the hem: alternating red and black diamonds all the way round.
+    belly = blob("Belly", [((0, 0, 0.4), 0.3, (1.0, 0.95, 0.8)), ((0, 0.01, 0.36), 0.28, (1, 1, 0.8))], fur_mat, body, res=0.02, decimate=0.5)
+    bake_painted(belly, dict(stripes, dir="Z", scale=5.0, cut=0.55, distortion=2.0,
+                             cream_mask=lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Y"), 0.22, 0.28, 0.0, 1.0)), 256)
+    set_parent(belly, body)
+    blob("Shirt", [((0, 0, 0.5), 0.38, (1.0, 0.97, 0.8)), ((0, 0, 0.64), 0.3, (0.95, 0.9, 0.7))], s, body, res=0.02, decimate=0.5)
     for i in range(14):
         a = math.tau * i / 14
-        box("Hem%d" % i, (math.sin(a) * 0.27, math.cos(a) * 0.25, 0.42), (0.05, 0.02, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), -a))
+        box("Hem%d" % i, (math.sin(a) * 0.205, math.cos(a) * 0.195, 0.38), (0.05, 0.02, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), -a))
     bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.76), major_radius=0.14, minor_radius=0.03)
     finish(bpy.context.active_object, "Collar", e, body)
     for i, z in enumerate((0.71, 0.64, 0.57, 0.5)):
-        box("Diamond%d" % i, (0, 0.255, z), (0.05, 0.025, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), 0))
-    for i, z in enumerate((0.5, 0.62)):
-        box("BackStripe%d" % i, (0, -0.25, z), (0.16, 0.03, 0.035), d, body, 0.01)
-    # Arms (shoulder joints): shirt sleeves with embroidered cuffs, striped fur hands.
+        box("Diamond%d" % i, (0, 0.195 - 0.01 * i, z), (0.05, 0.025, 0.05), e if i % 2 == 0 else ed, body, 0.0, (0, math.radians(45), 0))
+    # Arms: soft sleeves with embroidered cuffs and furry paws with finger bumps.
     for side, x in (("L", -0.27), ("R", 0.27)):
-        arm = limb("Arm" + side, (x, 0, 0.72), 0.27, 0.07, s, root, o)
-        bpy.ops.mesh.primitive_torus_add(location=(x, 0, 0.53), major_radius=0.072, minor_radius=0.022)
+        arm = empty("Arm" + side, (x, 0, 0.72), root)
+        blob("Sleeve" + side, [((x, 0, 0.66), 0.15), ((x * 1.03, 0, 0.58), 0.15, (1, 1, 1.2))], s, arm, res=0.02, decimate=0.5)
+        bpy.ops.mesh.primitive_torus_add(location=(x * 1.03, 0, 0.53), major_radius=0.072, minor_radius=0.022)
         finish(bpy.context.active_object, "Cuff" + side, e, arm)
-        box("HandStripe" + side, (x, 0.0, 0.47), (0.13, 0.13, 0.025), d, arm, 0.01)
-    # Head: big and round (toddler proportions).
+        hand = blob("HandFur" + side, [((x * 1.03, 0.0, 0.46), 0.13, (1, 1, 1.0)), ((x * 1.03 - 0.03 * (1 if x > 0 else -1), 0.05, 0.44), 0.06)], fur_mat, arm, res=0.02, decimate=0.5)
+        bake_painted(hand, dict(stripes, dir="Z", scale=9.0, cut=0.55, distortion=2.0), 128)
+        set_parent(hand, arm)
+    # Head: big, round and soft: skull blended with fluffy cheeks.
     head = empty("Head", (0, 0, 0.82), root)
-    sphere("Skull", (0, 0, 1.0), (0.34, 0.31, 0.3), o, head, 28)
-    for x in (-1, 1):
-        sphere("Cheek%+d" % x, (x * 0.16, 0.2, 0.9), (0.13, 0.1, 0.1), c, head, 16)
-        sphere("CheekTuft%+d" % x, (x * 0.31, 0.05, 0.9), (0.07, 0.06, 0.05), c, head, 10)
-    sphere("Muzzle", (0, 0.25, 0.92), (0.12, 0.08, 0.08), c, head, 16)
-    sphere("Nose", (0, 0.32, 0.96), (0.05, 0.03, 0.035), pink, head, 12)
-    sphere("Mouth", (0, 0.31, 0.87), (0.03, 0.01, 0.012), d, head, 8)
-    # Big eyes: white, a dark iris, two shines.
+    skull = blob("Skull", [((0, 0, 1.0), 0.52, (1.0, 0.95, 0.9)), ((-0.15, 0.08, 0.9), 0.25), ((0.15, 0.08, 0.9), 0.25),
+                           ((-0.25, 0.0, 0.9), 0.15), ((0.25, 0.0, 0.9), 0.15)], fur_mat, head, res=0.015, decimate=0.5)
+    forehead = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 1.1, 1.2, 0.0, 1.0)
+    sides = lambda n, l, co: _ramp(n, l, _axis(n, l, co, "X", True), 0.24, 0.3, 0.0, 1.0)
+    cheeks = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.1, 0.22, 0.0, 0.85), _ramp(n, l, _axis(n, l, co, "Z"), 1.02, 0.9, 0.0, 1.0))
+    bake_painted(skull, dict(stripes, dir="X", scale=5.0, cut=0.55, distortion=2.0,
+                             stripe_mask=lambda n, l, co: _math(n, l, "MAXIMUM", forehead(n, l, co), sides(n, l, co)),
+                             cream_mask=cheeks), 512)
+    set_parent(skull, head)
+    blob("Muzzle", [((0, 0.27, 0.92), 0.17, (1.0, 0.8, 0.7))], c, head, res=0.015, decimate=0.5)
+    sphere("Nose", (0, 0.35, 0.96), (0.05, 0.03, 0.035), pink, head, 12)
+    sphere("Mouth", (0, 0.34, 0.87), (0.03, 0.01, 0.012), d, head, 8)
     for x in (-0.12, 0.12):
-        sphere("EyeWhite%+.0f" % (x * 100), (x, 0.25, 1.05), (0.075, 0.04, 0.085), white, head, 16)
-        sphere("Eye%+.0f" % (x * 100), (x, 0.285, 1.04), (0.055, 0.02, 0.065), d, head, 14)
-        sphere("Shine%+.0f" % (x * 100), (x + 0.02, 0.305, 1.07), (0.018,) * 3, white, head, 8)
-        sphere("Shine2%+.0f" % (x * 100), (x - 0.015, 0.303, 1.02), (0.009,) * 3, white, head, 6)
-        box("Brow%+.0f" % (x * 100), (x, 0.27, 1.16), (0.07, 0.02, 0.018), d, head, 0.005, (0, math.radians(-12 if x < 0 else 12), 0))
-    # Round ears with pink inside.
+        sphere("EyeWhite%+.0f" % (x * 100), (x, 0.28, 1.05), (0.075, 0.04, 0.085), white, head, 16)
+        sphere("Eye%+.0f" % (x * 100), (x, 0.318, 1.04), (0.055, 0.02, 0.065), d, head, 14)
+        sphere("Shine%+.0f" % (x * 100), (x + 0.02, 0.338, 1.07), (0.018,) * 3, white, head, 8)
+        sphere("Shine2%+.0f" % (x * 100), (x - 0.015, 0.336, 1.02), (0.009,) * 3, white, head, 6)
+        box("Brow%+.0f" % (x * 100), (x, 0.29, 1.16), (0.07, 0.02, 0.018), d, head, 0.005, (0, math.radians(-12 if x < 0 else 12), 0))
     for x in (-0.22, 0.22):
-        ear = sphere("Ear%+.0f" % (x * 100), (x, 0.0, 1.27), (0.1, 0.06, 0.1), o, head, 16)
-        sphere("EarIn%+.0f" % (x * 100), (x, 0.035, 1.27), (0.06, 0.02, 0.06), pink, ear, 10)
-    # Forehead stripes and side stripes.
-    for i, x in enumerate((-0.08, 0.0, 0.08)):
-        box("HeadStripe%d" % i, (x, 0.2, 1.24), (0.028, 0.08, 0.1 if i == 1 else 0.07), d, head, 0.008, (math.radians(-35), 0, 0))
+        ear = blob("Ear%+.0f" % (x * 100), [((x, 0.0, 1.27), 0.22, (1.0, 0.6, 1.0))], fur_mat, head, res=0.015, decimate=0.5)
+        bake_painted(ear, dict(stripes, noise_scale=90.0), 64)
+        set_parent(ear, head)
+        sphere("EarIn%+.0f" % (x * 100), (x, 0.035, 1.27), (0.06, 0.02, 0.06), pink, head, 10)
+    for i, x in enumerate((-0.04, 0.0, 0.04)):
+        cone("Tuft%d" % i, (x, 0.04, 1.31), 0.035, 0.0, 0.1, fur_mat, head, rot=(math.radians(-10), math.radians(15 * (i - 1)), 0), verts=8)
     for x in (-1, 1):
-        for k in range(2):
-            box("SideStripe%+d%d" % (x, k), (x * 0.32, 0.0, 1.0 + k * 0.08), (0.03, 0.12, 0.03), d, head, 0.008, (0, 0, math.radians(20 * x)))
-    # Tail: a curve of four pieces from the tail base, dark rings, dark tip.
+        for k, dz in enumerate((-0.03, 0.0, 0.03)):
+            cylinder("Whisker%+d%d" % (x, k), (x * 0.2, 0.32, 0.93 + dz * 2.0), 0.004, 0.22, c, head,
+                     (math.radians(90 + 12 * (k - 1)), 0, 0), 6)
+    # Tail: a thick, curling, ringed tail from the tail base with a dark tip.
     tail = empty("Tail", (0, -0.24, 0.4), root)
-    for i in range(4):
-        z = 0.4 + 0.08 * i
-        y = -0.28 - 0.09 * i
-        cylinder("Tail%d" % i, (0, y, z), 0.045, 0.14, o if i % 2 == 0 else d, tail, (math.radians(-60 + 18 * i), 0, 0), 12)
-    sphere("TailTip", (0, -0.62, 0.72), (0.055,) * 3, d, tail, 10)
+    tail_fur = blob("TailFur", [((0, -0.3, 0.42), 0.17), ((0, -0.4, 0.5), 0.16), ((0, -0.47, 0.62), 0.15), ((0, -0.5, 0.75), 0.14), ((0, -0.46, 0.86), 0.12)], fur_mat, tail, res=0.02, decimate=0.5)
+    bake_painted(tail_fur, dict(stripes, dir="Y", scale=5.0, cut=0.5, distortion=0.5), 128)
+    set_parent(tail_fur, tail)
+    blob("TailTip", [((0, -0.45, 0.93), 0.12)], d, tail, res=0.02, decimate=0.5)
     export("tygrytsa")
 
 
@@ -338,37 +602,60 @@ def build_van():
 
 
 def build_hata():
-    """A Ukrainian hata: white walls, a soft thatched roof, blue shutters, flower boxes. 5 x 4.5 m."""
+    """A Ukrainian hata: whitewashed walls with a painted blue skirting, a deep layered thatched
+    roof with a ridge and eyebrow window, blue shutters with flower boxes, a wooden door with a
+    step, a chimney and a woodpile. 5 x 4.5 m."""
     reset()
     root = empty("Hata", (0, 0, 0))
     box("Walls", (0, 0, 1.4), (5.0, 4.4, 2.8), mat("wall", WALL), root, 0.12)
     box("Plinth", (0, 0, 0.12), (5.2, 4.6, 0.24), mat("plinth", (0.55, 0.42, 0.34, 1)), root, 0.05)
-    # Thatched roof: a deep rounded hip, overhanging
-    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=4.3, radius2=0.6, depth=2.2, location=(0, 0, 3.85), rotation=(0, 0, math.radians(45)))
-    roof = bpy.context.active_object
-    roof.scale = (1.0, 0.92, 1.0)
-    finish(roof, "Roof", mat("thatch", THATCH), root, smooth=True, bevel=0.25)
-    # Door (front faces +Y = Godot -Z) and windows with blue shutters and flower boxes
+    box("Skirting", (0, 0, 0.45), (5.06, 4.46, 0.5), mat("skirt", SHUTTER), root, 0.06)
+    # Thatched roof: stacked overhanging hip layers, shaggy bands in three straw tones, and a ridge.
+    tones = [mat("thatch_dark", THATCH_DARK), mat("thatch", THATCH), mat("thatch_light", THATCH_LIGHT)]
+    for i, (r, z, h) in enumerate(((4.5, 3.05, 0.9), (3.9, 3.55, 0.9), (3.2, 4.05, 0.9), (2.4, 4.5, 0.9), (1.5, 4.9, 0.8))):
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=r, radius2=r * 0.72, depth=h, location=(0, 0, z), rotation=(0, 0, math.radians(45)))
+        layer = bpy.context.active_object
+        layer.scale = (1.0, 0.92, 1.0)
+        finish(layer, "Thatch%d" % i, tones[i % 3], root, smooth=True, bevel=0.12)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.9, radius2=0.2, depth=0.6, location=(0, 0, 5.4), rotation=(0, 0, math.radians(45)))
+    finish(bpy.context.active_object, "RoofTop", tones[2], root, smooth=True, bevel=0.1)
+    # Eyebrow dormer window in the front of the roof.
+    box("DormerWall", (0, 1.55, 3.9), (0.9, 0.5, 0.7), mat("wall", WALL), root, 0.05)
+    box("DormerGlass", (0, 1.82, 3.9), (0.5, 0.05, 0.45), mat("glass", GLASS), root, 0.02)
+    box("DormerRoof", (0, 1.62, 4.35), (1.2, 0.8, 0.2), tones[1], root, 0.08, (-0.5, 0, 0))
+    # Door (front faces +Y = Godot -Z) with panels, handle and a stone step.
     box("Door", (0, 2.21, 1.0), (0.9, 0.08, 1.9), mat("wood", WOOD), root, 0.04)
+    box("DoorPanelL", (-0.2, 2.26, 1.2), (0.3, 0.03, 0.6), mat("bark", BARK), root, 0.01)
+    box("DoorPanelR", (0.2, 2.26, 1.2), (0.3, 0.03, 0.6), mat("bark", BARK), root, 0.01)
+    sphere("Handle", (0.3, 2.3, 1.0), (0.04,) * 3, mat("brass", (0.85, 0.7, 0.3, 1)), root, 8)
+    box("Step", (0, 2.5, 0.08), (1.4, 0.7, 0.16), mat("stone", STONE), root, 0.05)
     for x in (-1.6, 1.6):
         box("Window%+.0f" % x, (x, 2.21, 1.6), (0.8, 0.06, 0.8), mat("glass", GLASS), root, 0.03)
+        box("Sill%+.0f" % x, (x, 2.27, 1.16), (1.0, 0.16, 0.08), mat("stone", STONE), root, 0.02)
+        box("Mullion%+.0f" % x, (x, 2.25, 1.6), (0.05, 0.04, 0.8), mat("wall", WALL), root, 0.01)
         for sx in (-0.55, 0.55):
             box("Shutter%+.0f%+.0f" % (x, sx), (x + sx, 2.23, 1.6), (0.3, 0.06, 0.85), mat("shutter", SHUTTER), root, 0.03)
-        box("FlowerBox%+.0f" % x, (x, 2.33, 1.12), (0.9, 0.22, 0.18), mat("wood", WOOD), root, 0.03)
-        for i, fx in enumerate((-0.3, 0.0, 0.3)):
-            sphere("Flower%+.0f%d" % (x, i), (x + fx, 2.36, 1.28), (0.09,) * 3, mat("flower_red", FLOWER_RED) if i != 1 else mat("petal", PETAL), root, 10)
-    box("Chimney", (1.2, -0.8, 4.4), (0.5, 0.5, 1.1), mat("wall", WALL), root, 0.05)
+        box("FlowerBox%+.0f" % x, (x, 2.33, 1.0), (0.9, 0.22, 0.18), mat("wood", WOOD), root, 0.03)
+        for i, fx in enumerate((-0.33, -0.11, 0.11, 0.33)):
+            sphere("Flower%+.0f%d" % (x, i), (x + fx, 2.36, 1.17), (0.09,) * 3, mat("flower_red", FLOWER_RED) if i % 2 == 0 else mat("petal", PETAL), root, 10)
+            sphere("FLeaf%+.0f%d" % (x, i), (x + fx, 2.34, 1.1), (0.1, 0.08, 0.06), mat("leaf", LEAF), root, 8)
+    # Brick chimney with a cap.
+    box("Chimney", (1.2, -0.8, 4.9), (0.55, 0.55, 1.4), mat("brick", (0.78, 0.40, 0.30, 1)), root, 0.05)
+    box("ChimneyCap", (1.2, -0.8, 5.65), (0.7, 0.7, 0.12), mat("stone", STONE), root, 0.03)
+    # A little woodpile by the wall.
+    for i in range(4):
+        cylinder("Log%d" % i, (-2.7, 0.4 + 0.0 * i, 0.12 + 0.2 * (i // 2)), 0.1, 1.2, mat("wood", WOOD), root,
+                 rot=(math.radians(90), 0, 0), verts=8).location.y = 0.0 + 0.26 * (i % 2) - 0.1 + 0.13 * (i // 2)
     export("hata")
 
 
 def build_tree():
-    """A round, soft tree: three leafy balls on a short trunk. About 4.5 m."""
+    """A lush round tree: tapering bark trunk with roots and ridges, a layered crown of leaf clumps
+    in three greens. About 5 m."""
     reset()
     root = empty("Tree", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 1.0), 0.22, 2.0, mat("wood", WOOD), root, verts=10)
-    crown = empty("Crown", (0, 0, 2.2), root)
-    for x, y, z, r in ((0, 0, 3.0, 1.3), (0.8, 0.3, 2.6, 0.9), (-0.7, -0.4, 2.7, 0.95), (0.1, -0.6, 3.6, 0.8)):
-        sphere("Leaves%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.92), mat("leaf", LEAF), crown, 16)
+    tree_trunk(root, 2.3, 0.26, mat("bark", BARK), mat("bark_dark", BARK_DARK), ((0.5, 0.1, 0.5), (-0.45, -0.2, 0.6)))
+    foliage(root, crown_centres(7, 11, 1.05, 2.5, 1.7, 0.7, 1.0), mat("leaf_light", LEAF_LIGHT), mat("leaf", LEAF), mat("leaf_dark", LEAF_DARK), 7)
     export("tree")
 
 
@@ -452,6 +739,29 @@ def english_windows(root, front_y, xs, zs):
             box("Pane%+.0f%+.0f" % (x * 10, z * 10), (x, front_y + 0.02, z), (0.62, 0.05, 0.76), mat("glass", GLASS), root, 0.01)
 
 
+def brick_courses(root, width, depth, height, z0=0.45, step=0.32):
+    """Thin pale mortar lines round the walls so plain brick reads as laid brick."""
+    mortar = mat("mortar", (0.80, 0.72, 0.62, 1))
+    z = z0
+    while z < height - 0.2:
+        for sy in (-1, 1):
+            box("CourseF%+d_%.0f" % (sy, z * 100), (0, sy * (depth / 2 + 0.004), z), (width - 0.1, 0.012, 0.025), mortar, root, 0.0)
+        for sx in (-1, 1):
+            box("CourseS%+d_%.0f" % (sx, z * 100), (sx * (width / 2 + 0.004), 0, z), (0.012, depth - 0.1, 0.025), mortar, root, 0.0)
+        z += step
+
+
+def slate_rows(root, a_deg, y0, z0, width, rows, dark, light):
+    """Overlapping rows of slate tiles down a roof slope (a_deg: the slope's tilt about X)."""
+    a = math.radians(a_deg)
+    for i in range(rows):
+        sl = (-1.2 + 2.4 * i / (rows - 1))
+        y = y0 + sl * math.cos(a)
+        z = z0 + sl * math.sin(a)
+        n = (-math.sin(a) * 0.1, math.cos(a) * 0.1)
+        box("Slate%d_%.0f" % (i, a_deg), (0, y + n[0], z + n[1]), (width, 0.34, 0.04), light if i % 2 else dark, root, 0.01, (a, 0, 0))
+
+
 def build_english_house():
     """A red-brick English house: two storeys, slate roof, white window frames, a chimney. 5 x 4.5 m."""
     reset()
@@ -464,7 +774,19 @@ def build_english_house():
     finish(roof, "RoofBase", mat("slate", SLATE), root, smooth=False)
     for sy in (-1, 1):
         box("RoofSide%+d" % sy, (0, sy * 1.15, 5.05), (5.5, 2.6, 0.18), mat("slate", SLATE), root, 0.04, (math.radians(-35 * sy), 0, 0))
+    brick_courses(root, 5.0, 4.4, 4.2)
+    dark_slate, light_slate = mat("slate_dark", (0.20, 0.22, 0.28, 1)), mat("slate_light", (0.34, 0.37, 0.44, 1))
+    for sy in (-1, 1):
+        slate_rows(root, -35 * sy, sy * 1.15, 5.05, 5.4, 8, dark_slate, light_slate)
+    box("Ridge", (0, 0, 5.58), (5.5, 0.22, 0.14), dark_slate, root, 0.03)
     box("Chimney", (1.6, -0.6, 5.7), (0.6, 0.6, 1.4), mat("brick", BRICK), root, 0.04)
+    box("ChimneyCap", (1.6, -0.6, 6.45), (0.78, 0.78, 0.12), mat("trim", TRIM), root, 0.02)
+    for px in (-0.15, 0.15):
+        cylinder("Pot%+.0f" % (px * 100), (1.6 + px, -0.6, 6.7), 0.1, 0.4, mat("clay", (0.74, 0.38, 0.26, 1)), root, verts=10)
+    for x in (-1.6, 1.6):
+        box("Lintel%+.0f" % x, (x, 2.24, 1.9), (1.05, 0.1, 0.14), mat("trim", TRIM), root, 0.02)
+        box("Sill%+.0f" % x, (x, 2.27, 0.78), (1.0, 0.16, 0.08), mat("trim", TRIM), root, 0.02)
+    sphere("Knocker", (0.3, 2.3, 1.2), (0.045,) * 3, mat("brass", (0.85, 0.7, 0.3, 1)), root, 8)
     box("Door", (0, 2.22, 1.0), (0.95, 0.08, 2.0), mat("door_blue", (0.22, 0.36, 0.62, 1)), root, 0.04)
     box("Step", (0, 2.45, 0.08), (1.4, 0.5, 0.16), mat("trim", TRIM), root, 0.02)
     english_windows(root, 2.21, (-1.6, 1.6), (1.3,))
@@ -481,6 +803,8 @@ def build_shop(name, awning):
     box("ShopWindow", (-1.6, 2.51, 1.3), (2.2, 0.06, 1.6), mat("glass", GLASS), root, 0.03)
     box("WindowFrame", (-1.6, 2.5, 1.3), (2.4, 0.04, 1.8), mat("trim", TRIM), root, 0.02)
     box("Door", (1.4, 2.52, 1.05), (1.0, 0.08, 2.1), mat("trim", TRIM), root, 0.04)
+    brick_courses(root, 6.0, 5.0, 4.0)
+    box("Cornice", (0, 0, 3.92), (6.2, 5.2, 0.14), mat("trim", TRIM), root, 0.03)
     box("Sign", (0, 2.55, 3.1), (4.0, 0.12, 0.7), mat("sign", awning), root, 0.06)
     for i in range(6):
         colour = awning if i % 2 == 0 else TRIM
@@ -584,11 +908,9 @@ def build_cherry_tree():
     """A cherry tree in an orchard (вишня): a soft crown of white-pink blossom with red cherries."""
     reset()
     root = empty("CherryTree", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 0.8), 0.16, 1.6, mat("wood", WOOD), root, verts=8)
-    for x, y, z in ((-0.4, 0.1, 1.7), (0.35, 0.3, 1.8)):
-        cylinder("Branch%+.0f" % (x * 10), (x * 0.5, y * 0.5, z - 0.2), 0.07, 0.8, mat("wood", WOOD), root, (math.radians(25 * (1 if y > 0 else -1)), math.radians(35 * (1 if x > 0 else -1)), 0), 6)
-    for x, y, z, r in ((0, 0, 2.4, 1.0), (0.75, 0.2, 2.1, 0.75), (-0.7, -0.2, 2.15, 0.8), (0.1, -0.55, 2.9, 0.65), (-0.2, 0.55, 2.8, 0.6)):
-        sphere("Blossom%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.85), mat("blossom", BLOSSOM), root, 14)
+    tree_trunk(root, 1.7, 0.2, mat("bark", (0.42, 0.28, 0.22, 1)), mat("bark_dark", BARK_DARK), ((0.4, 0.1, 0.5), (-0.4, -0.1, 0.5)))
+    # Blossom in three pinks: a lighter top, a deeper shaded underside.
+    foliage(root, crown_centres(5, 9, 0.9, 1.9, 1.1, 0.5, 0.8), mat("blossom_light", (0.96, 0.74, 0.82, 1)), mat("blossom", (0.90, 0.62, 0.74, 1)), mat("blossom_dark", (0.74, 0.46, 0.60, 1)), 5)
     for i in range(10):
         a = math.tau * i / 10
         sphere("Cherry%d" % i, (math.cos(a) * 0.95, math.sin(a) * 0.95, 2.0 + 0.3 * math.sin(i * 1.7)), (0.08,) * 3, mat("cherry", CHERRY), root, 8)
@@ -718,12 +1040,13 @@ IRON = (0.12, 0.12, 0.14, 1)
 
 
 def build_oak():
-    """A big English oak: a wide, dark, lumpy crown on a thick trunk. About 7 m."""
+    """A big English oak: thick gnarled trunk with roots and branches, a wide crown of many leaf
+    clumps in three oak greens. About 7 m."""
     reset()
     root = empty("Oak", (0, 0, 0))
-    cylinder("Trunk", (0, 0, 1.3), 0.38, 2.6, mat("wood", WOOD), root, verts=10)
-    for x, y, z, r in ((0, 0, 3.9, 1.9), (1.5, 0.4, 3.3, 1.3), (-1.5, -0.3, 3.4, 1.35), (0.4, -1.4, 3.5, 1.2), (-0.3, 1.4, 3.6, 1.2), (0.2, 0.1, 5.1, 1.2)):
-        sphere("Leaves%+.0f%+.0f" % (x * 10, y * 10), (x, y, z), (r, r, r * 0.85), mat("oak", OAK), root, 14)
+    tree_trunk(root, 2.9, 0.42, mat("bark", BARK), mat("bark_dark", BARK_DARK), ((1.0, 0.3, 0.9), (-1.0, -0.2, 1.0), (0.2, -1.0, 0.8)))
+    light, mid, dark = (0.38, 0.62, 0.32, 1), OAK, (0.16, 0.36, 0.22, 1)
+    foliage(root, crown_centres(11, 16, 2.0, 3.2, 2.4, 0.95, 1.45), mat("oak_light", light), mat("oak", mid), mat("oak_dark", dark), 11, 12)
     export("oak")
 
 
@@ -880,48 +1203,63 @@ def build_bush():
 
 
 def build_boy():
-    """The hero: an original little boy, about 1.1 m. Toddler proportions (a big round head), big
-    friendly eyes, rosy cheeks, a tuft of brown hair, a sunny yellow T-shirt with a blue star,
-    blue shorts, red trainers with white soles, and a small orange backpack.
+    """The hero: an original little boy, about 1.1 m. Soft sculpted (metaball) head, body and limbs
+    with hand-painted textures (skin with rosy cheeks, brown hair with lighter strands, fabric
+    speckle on the shirt). Big friendly eyes, a tuft of hair, a sunny yellow T-shirt with a blue
+    star, blue shorts, red trainers with white soles and laces, a small orange backpack.
     Joints: LegL/LegR (hips), ArmL/ArmR (shoulders), Head (neck)."""
     reset()
-    skin, hair = mat("skin", (0.98, 0.82, 0.70, 1)), mat("hair", (0.45, 0.28, 0.16, 1))
-    shirt, star = mat("tshirt", (1.0, 0.82, 0.22, 1)), mat("star", (0.25, 0.50, 0.88, 1))
-    shorts, shoe = mat("shorts", (0.26, 0.42, 0.78, 1)), mat("shoe", (0.88, 0.22, 0.22, 1))
+    skin_c, hair_c = (0.98, 0.82, 0.70, 1), (0.45, 0.28, 0.16, 1)
+    skin = mat("skin", skin_c)
+    shirt_c, shorts_c = (1.0, 0.82, 0.22, 1), (0.26, 0.42, 0.78, 1)
+    star, shoe = mat("star", (0.25, 0.50, 0.88, 1)), mat("shoe", (0.88, 0.22, 0.22, 1))
     sole, white = mat("sole", (0.98, 0.98, 0.96, 1)), mat("eye_white", (1.0, 1.0, 1.0, 1))
-    dark, cheek = mat("eye_dark", (0.18, 0.12, 0.10, 1)), mat("cheek", (0.96, 0.62, 0.60, 1))
+    dark = mat("eye_dark", (0.18, 0.12, 0.10, 1))
+    plain = dict(base=skin_c, dark=skin_c, cream=skin_c, noise_scale=120.0)
     root = empty("Boy", (0, 0, 0))
     for side, x in (("L", -0.1), ("R", 0.1)):
-        leg = limb("Leg" + side, (x, 0, 0.36), 0.26, 0.065, skin, root, skin)
-        cylinder("ShortsLeg" + side, (x, 0, 0.3), 0.085, 0.14, shorts, leg, verts=14)
-        sphere("Shoe" + side, (x, 0.04, 0.07), (0.08, 0.13, 0.065), shoe, leg, 14)
+        leg = empty("Leg" + side, (x, 0, 0.36), root)
+        part = blob("LegSkin" + side, [((x, 0, 0.25), 0.13, (1, 1, 1.6))], skin, leg, res=0.012, decimate=0.5)
+        bake_painted(part, dict(plain), 64)
+        set_parent(part, leg)
+        blob("ShortsLeg" + side, [((x, 0, 0.32), 0.17, (1, 1, 0.9))], mat("shorts", shorts_c), leg, res=0.012, decimate=0.5)
+        blob("Shoe" + side, [((x, 0.04, 0.07), 0.14, (1.0, 1.5, 0.75))], shoe, leg, res=0.012, decimate=0.5)
         box("Sole" + side, (x, 0.04, 0.02), (0.15, 0.24, 0.03), sole, leg, 0.01)
+        for k in range(2):
+            box("Lace%s%d" % (side, k), (x, 0.06 + 0.03 * k, 0.125 - 0.01 * k), (0.1, 0.012, 0.012), white, leg, 0.003)
     body = empty("Body", (0, 0, 0.36), root)
-    sphere("Hips", (0, 0, 0.4), (0.2, 0.16, 0.12), shorts, body, 16)
-    sphere("Torso", (0, 0, 0.55), (0.21, 0.17, 0.2), shirt, body, 18)
-    # A five-point star on the chest.
+    sphere("Hips", (0, 0, 0.4), (0.2, 0.16, 0.12), mat("shorts", shorts_c), body, 16)
+    torso = blob("Torso", [((0, 0, 0.55), 0.32, (1.0, 0.85, 0.95)), ((0, 0, 0.62), 0.26, (0.95, 0.85, 0.8))], mat("tshirt", shirt_c), body, res=0.012, decimate=0.5)
+    bake_painted(torso, dict(base=shirt_c, dark=shirt_c, cream=shirt_c, noise_scale=140.0), 128)
+    set_parent(torso, body)
     for i in range(5):
         a = math.tau * i / 5 + math.pi / 2
-        box("StarRay%d" % i, (math.cos(a) * 0.035, 0.165, 0.56 + math.sin(a) * 0.035), (0.03, 0.015, 0.07), star, body, 0.0, (0, -a + math.pi / 2, 0))
-    sphere("StarMid", (0, 0.168, 0.56), (0.035, 0.012, 0.035), star, body, 10)
+        box("StarRay%d" % i, (math.cos(a) * 0.035, 0.17, 0.56 + math.sin(a) * 0.035), (0.03, 0.015, 0.07), star, body, 0.0, (0, -a + math.pi / 2, 0))
+    sphere("StarMid", (0, 0.173, 0.56), (0.035, 0.012, 0.035), star, body, 10)
     box("Backpack", (0, -0.2, 0.56), (0.24, 0.1, 0.24), mat("backpack", (0.95, 0.55, 0.2, 1)), body, 0.04)
     for side, x in (("L", -0.23), ("R", 0.23)):
-        arm = limb("Arm" + side, (x, 0, 0.7), 0.26, 0.055, skin, root, skin)
-        sphere("Sleeve" + side, (x, 0, 0.66), (0.075, 0.075, 0.08), shirt, arm, 12)
+        arm = empty("Arm" + side, (x, 0, 0.7), root)
+        part = blob("ArmSkin" + side, [((x, 0, 0.56), 0.1, (1, 1, 2.0)), ((x, 0.01, 0.46), 0.12)], skin, arm, res=0.012, decimate=0.5)
+        bake_painted(part, dict(plain), 64)
+        set_parent(part, arm)
+        sphere("Sleeve" + side, (x, 0, 0.66), (0.075, 0.075, 0.08), mat("tshirt", shirt_c), arm, 12)
+        sphere("Thumb" + side, (x + (0.03 if x > 0 else -0.03), 0.04, 0.47), (0.02, 0.025, 0.02), skin, arm, 8)
     head = empty("Head", (0, 0, 0.76), root)
-    sphere("Face", (0, 0, 0.95), (0.25, 0.23, 0.24), skin, head, 28)
+    face = blob("Face", [((0, 0, 0.95), 0.43, (1.0, 0.94, 0.96)), ((-0.1, 0.05, 0.88), 0.18), ((0.1, 0.05, 0.88), 0.18)], skin, head, res=0.01, decimate=0.5)
+    blush = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.05, 0.1, 0.0, 0.85), _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.14, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 0.93, 0.86, 0.0, 1.0)))
+    bake_painted(face, dict(base=skin_c, dark=skin_c, cream=(0.97, 0.60, 0.58, 1), noise_scale=150.0, cream_mask=blush), 256)
+    set_parent(face, head)
     for x in (-1, 1):
         sphere("Ear%+d" % x, (x * 0.24, 0, 0.94), (0.045, 0.03, 0.06), skin, head, 10)
-    # Hair: a soft cap with a few tufts and a fringe.
-    sphere("HairCap", (0, -0.03, 1.03), (0.26, 0.24, 0.19), hair, head, 24)
-    for i, (x, y) in enumerate(((-0.1, 0.15), (0.0, 0.18), (0.1, 0.15))):
-        sphere("Fringe%d" % i, (x, y, 1.1), (0.07, 0.05, 0.05), hair, head, 10)
-    sphere("Tuft", (0.02, -0.02, 1.22), (0.05, 0.04, 0.07), hair, head, 10)
+    hair = blob("HairCap", [((0, -0.03, 1.03), 0.45, (1.0, 0.95, 0.72)), ((-0.1, 0.12, 1.1), 0.12), ((0.0, 0.14, 1.12), 0.12), ((0.1, 0.12, 1.1), 0.12), ((0.02, -0.02, 1.2), 0.1)], mat("hair", hair_c), head, res=0.01, decimate=0.5)
+    bake_painted(hair, dict(base=hair_c, dark=(0.62, 0.40, 0.22, 1), cream=hair_c, dir="X", scale=9.0, cut=0.6, distortion=2.5, noise_scale=100.0,
+                            stripe_mask=lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 0.95, 1.1, 0.25, 0.55)), 128)
+    set_parent(hair, head)
     for x in (-0.085, 0.085):
         sphere("EyeWhite%+.0f" % (x * 1000), (x, 0.2, 0.96), (0.05, 0.03, 0.06), white, head, 14)
         sphere("Eye%+.0f" % (x * 1000), (x, 0.225, 0.955), (0.035, 0.015, 0.045), dark, head, 12)
         sphere("Shine%+.0f" % (x * 1000), (x + 0.012, 0.24, 0.975), (0.012,) * 3, white, head, 6)
-        sphere("Cheek%+.0f" % (x * 1000), (x * 1.7, 0.17, 0.88), (0.045, 0.02, 0.03), cheek, head, 10)
+        box("Brow%+.0f" % (x * 1000), (x, 0.205, 1.02), (0.06, 0.015, 0.014), mat("hair", hair_c), head, 0.004, (0, math.radians(-10 if x < 0 else 10), 0))
     sphere("Nose", (0, 0.235, 0.91), (0.025, 0.02, 0.02), skin, head, 8)
     bpy.ops.mesh.primitive_torus_add(location=(0, 0.215, 0.86), major_radius=0.045, minor_radius=0.01, rotation=(math.radians(90), 0, 0))
     o = bpy.context.active_object
@@ -929,7 +1267,7 @@ def build_boy():
     bpy.ops.mesh.select_all(action="DESELECT")
     bpy.ops.object.mode_set(mode="OBJECT")
     for v in o.data.vertices:
-        v.select = v.co.y > -0.005  # local after rotation: keep the lower half as a smile
+        v.select = v.co.y > -0.005
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.delete(type="VERT")
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -974,6 +1312,9 @@ def blob(name, elements, material, parent=None, res=0.025, decimate=0.35, thresh
     o.name = name
     o.data.materials.append(material)
     bpy.ops.object.shade_smooth()
+    if os.environ.get("BOUNDS") and name in os.environ["BOUNDS"].split(","):
+        ws = [o.matrix_world @ v.co for v in o.data.vertices]
+        print("BOUNDS", name, [(round(min(getattr(w, a) for w in ws), 3), round(max(getattr(w, a) for w in ws), 3)) for a in "xyz"])
     if parent is not None:
         set_parent(o, parent)
     return o
@@ -1201,30 +1542,43 @@ def person(root, c):
         leg = empty("Leg" + side, (x, 0, 0.82), root)
         blob("LegShape" + side, [((x, 0, 0.6), 0.2, (1, 1, 2.2)), ((x, 0, 0.3), 0.18, (1, 1, 2.2))], trousers, leg)
         blob("Shoe" + side, [((x, 0.05, 0.07), 0.16, (0.9, 1.5, 0.6))], shoes, leg)
+        box("Sole" + side, (x, 0.06, 0.012), (0.17, 0.3, 0.024), mat("sole", (0.2, 0.17, 0.15, 1)), leg, 0.01)
     torso = blob("Torso", [((0, 0, 0.98), 0.48 * belly, (1.0, 0.85 * belly, 0.85)), ((0, 0, 1.24), 0.44, (1.05, 0.75, 0.8))], shirt, root, decimate=0.6)
     for side, x in (("L", -0.3), ("R", 0.3)):
         arm = empty("Arm" + side, (x, 0, 1.34), root)
         blob("Sleeve" + side, [((x, 0, 1.28), 0.17), ((x * 1.05, 0, 1.08), 0.15, (1, 1, 1.5))], shirt, arm)
         blob("Hand" + side, [((x * 1.07, 0.02, 0.9), 0.13)], skin, arm)
+        sphere("Thumb" + side, (x * 1.07 + (0.09 if x > 0 else -0.09) * -1, 0.1, 0.93), (0.045, 0.06, 0.04), skin, arm, 10)
+        for k in range(3):
+            sphere("Finger%s%d" % (side, k), (x * 1.07 + (k - 1) * 0.045, 0.04, 0.79), (0.032, 0.04, 0.06), skin, arm, 8)
+    # Shirt details: a turned-down collar, three buttons and a belt with a brass buckle.
+    light_shirt = tuple(min(1.0, v * 1.25 + 0.05) for v in c["shirt"][:3]) + (1,)
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0.02, 1.4), major_radius=0.17, minor_radius=0.045)
+    finish(bpy.context.active_object, "Collar", mat("collar_" + c["name"], light_shirt), root)
+    for i, (by, bz) in enumerate(((0.33, 1.2), (0.36, 1.08), (0.4, 0.97))):
+        sphere("Button%d" % i, (0, by * 1.0, bz), (0.028, 0.02, 0.028), mat("button", (0.95, 0.92, 0.85, 1)), root, 8)
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.86), major_radius=0.285 * belly, minor_radius=0.022)
+    belt = bpy.context.active_object
+    belt.scale = (1.0, 0.86, 1.0)
+    finish(belt, "Belt", mat("belt", (0.25, 0.16, 0.1, 1)), root)
+    box("Buckle", (0, 0.25 * belly, 0.86), (0.08, 0.03, 0.06), mat("brass", (0.85, 0.7, 0.3, 1)), root, 0.01)
     head = empty("Head", (0, 0, 1.42), root)
     blob("Neck", [((0, 0, 1.42), 0.14)], skin, head)
     face = blob("Face", [((0, 0, 1.62), 0.42, (1.0, 0.95, 1.0))], skin, head, decimate=0.6)
+    skin_c = c.get("skin", SKIN)
+    blush = lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.06, 0.13, 0.0, 0.9), _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.16, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.66, 1.5, 0.0, 1.0)))
+    bake_painted(face, dict(base=skin_c, dark=skin_c, cream=(0.95, 0.56, 0.54, 1), noise_scale=130.0, cream_mask=blush), 256)
     blob("Nose", [((0, 0.25, 1.58), 0.08)], skin, head)
     for x in (-1, 1):
         blob("Ear%+d" % x, [((x * 0.25, 0, 1.6), 0.08, (0.6, 1, 1.2))], skin, head)
         shiny_eye("Eye%+d" % x, (x * 0.085, 0.235, 1.67), 0.034, head)
-        sphere("Cheek%+d" % x, (x * 0.15, 0.215, 1.56), (0.05, 0.015, 0.032), mat("cheek", (0.95, 0.52, 0.5, 1)), head, 8)
         box("Brow%+d" % x, (x * 0.085, 0.245, 1.735), (0.065, 0.015, 0.018), hair, head, 0.005)
-    bpy.ops.mesh.primitive_torus_add(location=(0, 0.25, 1.51), major_radius=0.055, minor_radius=0.013, rotation=(math.radians(90), 0, 0))
-    smile = bpy.context.active_object
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    for v in smile.data.vertices:
-        v.select = v.co.y > 0.0
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.delete(type="VERT")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    finish(smile, "Smile", mat("mouth", (0.45, 0.2, 0.2, 1)), head)
+    # A smile: a short arc of small beads set on the face surface (robust against head shape).
+    for k, mx in enumerate((-0.06, -0.035, -0.012, 0.012, 0.035, 0.06)):
+        mz = 1.52 - 0.012 + 0.028 * (mx / 0.06) ** 2 * 1.0 - 0.0
+        inside = 1 - (mx / 0.241) ** 2 - ((mz - 1.62) / 0.24) ** 2
+        my = 0.229 * math.sqrt(max(inside, 0.01)) + 0.004
+        sphere("SmileBead%d" % k, (mx, my, mz), (0.012, 0.01, 0.012), mat("mouth", (0.45, 0.2, 0.2, 1)), head, 6)
     style = c.get("hair_style", "short")
     if style == "short":
         blob("Hair", [((0, -0.04, 1.74), 0.42, (1.02, 1.0, 0.7)), ((0, 0.12, 1.78), 0.22, (1.3, 0.6, 0.5))], hair, head)
@@ -1232,6 +1586,12 @@ def person(root, c):
         blob("Hair", [((0, -0.05, 1.72), 0.43, (1.02, 1.0, 0.75)), ((0, -0.2, 1.9), 0.2)], hair, head)
     elif style == "bald":
         blob("Hair", [((x, -0.05, 1.62), 0.16, (0.6, 1.2, 0.8)) for x in (-0.22, 0.22)], hair, head)
+    hair_obj = bpy.data.objects.get("Hair")
+    if hair_obj is not None:
+        hc = c["hair"]
+        light = tuple(min(1.0, v * 1.35 + 0.05) for v in hc[:3]) + (1,)
+        bake_painted(hair_obj, dict(base=hc, dark=light, cream=hc, dir="X", scale=9.0, cut=0.6, distortion=2.5, noise_scale=100.0,
+                                    stripe_mask=lambda n, l, co: _ramp(n, l, _axis(n, l, co, "Z"), 1.6, 1.85, 0.25, 0.55)), 128)
     if c.get("beard"):
         blob("Beard", [((0, 0.12, 1.46), 0.3, (1.0, 0.7, 0.75)), ((0, 0.18, 1.4), 0.2)], hair, head)
         blob("Moustache", [((x, 0.25, 1.54), 0.07, (1.2, 0.6, 0.5)) for x in (-0.05, 0.05)], hair, head)
@@ -1266,7 +1626,8 @@ def build_baker():
     reset()
     root = empty("Baker", (0, 0, 0))
     head, torso = person(root, {"name": "baker", "shirt": (0.98, 0.97, 0.94, 1), "trousers": (0.30, 0.30, 0.34, 1), "hair": (0.75, 0.45, 0.25, 1), "belly": 1.18, "hair_style": "bun"})
-    paint(torso, mat("apron", (0.95, 0.62, 0.42, 1)), lambda p: p.y > 0.1 and p.z < 1.2)
+    paint_torso(torso, (0.98, 0.97, 0.94, 1), (0.95, 0.62, 0.42, 1),
+                lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.1, 0.12, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.23, 1.19, 0.0, 1.0)))
     blob("Hat", [((0, -0.02, 1.9), 0.3, (1, 1, 0.7)), ((0.1, 0.05, 2.02), 0.26), ((-0.1, 0.0, 2.04), 0.26), ((0, -0.08, 2.08), 0.26)], mat("hat_white", (1, 1, 1, 1)), head)
     cylinder("HatBand", (0, -0.02, 1.84), 0.25, 0.1, mat("hat_white", (1, 1, 1, 1)), head, verts=20)
     export("baker")
@@ -1291,7 +1652,10 @@ def build_farmer():
     reset()
     root = empty("Farmer", (0, 0, 0))
     head, torso = person(root, {"name": "farmer", "shirt": (0.86, 0.30, 0.26, 1), "trousers": (0.28, 0.42, 0.66, 1), "hair": (0.55, 0.35, 0.2, 1), "beard": False})
-    paint(torso, mat("trousers_farmer", (0.28, 0.42, 0.66, 1)), lambda p: p.z < 1.12 or (abs(p.x) < 0.14 and p.y > 0.1 and p.z < 1.3))
+    paint_torso(torso, (0.86, 0.30, 0.26, 1), (0.28, 0.42, 0.66, 1),
+                lambda n, l, co: _math(n, l, "MAXIMUM", _ramp(n, l, _axis(n, l, co, "Z"), 1.13, 1.1, 0.0, 1.0),
+                                       _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.15, 0.13, 0.0, 1.0),
+                                             _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.1, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Z"), 1.33, 1.29, 0.0, 1.0)))))
     straw = mat("straw", (0.96, 0.84, 0.48, 1))
     cylinder("Brim", (0, 0, 1.84), 0.5, 0.04, straw, head, verts=28)
     blob("Crown", [((0, 0, 1.92), 0.28, (1, 1, 0.75))], straw, head)
@@ -1304,7 +1668,9 @@ def build_clock_maker():
     reset()
     root = empty("ClockMaker", (0, 0, 0))
     head, torso = person(root, {"name": "clock", "shirt": (0.95, 0.93, 0.88, 1), "trousers": (0.30, 0.28, 0.32, 1), "hair": (0.95, 0.95, 0.95, 1), "beard": True, "hair_style": "bald"})
-    paint(torso, mat("waistcoat", (0.50, 0.32, 0.20, 1)), lambda p: p.z < 1.3 and not (abs(p.x) < 0.07 and p.y > 0.1))
+    paint_torso(torso, (0.95, 0.93, 0.88, 1), (0.50, 0.32, 0.20, 1),
+                lambda n, l, co: _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "Z"), 1.33, 1.29, 0.0, 1.0),
+                                       _math(n, l, "SUBTRACT", 1.0, _math(n, l, "MULTIPLY", _ramp(n, l, _axis(n, l, co, "X", True), 0.08, 0.06, 0.0, 1.0), _ramp(n, l, _axis(n, l, co, "Y"), 0.08, 0.1, 0.0, 1.0)))))
     box("Chain", (0.08, 0.24, 1.08), (0.16, 0.01, 0.012), mat("brass", (0.95, 0.78, 0.3, 1)), torso, 0.0, (0, math.radians(15), 0))
     glasses(head)
     blob("FlatCap", [((0, 0.02, 1.82), 0.38, (1.08, 1.1, 0.35)), ((0, 0.2, 1.8), 0.2, (1.2, 0.8, 0.2))], mat("flatcap", (0.35, 0.40, 0.50, 1)), head)
@@ -1325,7 +1691,7 @@ def build_grandma():
     paint(torso, mat("embroidery", EMBROIDERY), lambda p: abs(p.z - 1.3) < 0.03 or (abs(p.x) < 0.04 and p.y > 0.1))
     skirt(root, (0.80, 0.22, 0.22, 1), 0.6)
     scarf = blob("Scarf", [((0, -0.03, 1.72), 0.44, (1.08, 1.05, 0.85)), ((0, -0.12, 1.5), 0.25, (1.2, 0.8, 0.8))], mat("scarf", (0.25, 0.45, 0.85, 1)), head)
-    paint(scarf, mat("scarf_flower", (0.98, 0.82, 0.2, 1)), lambda p: (int(p.x * 12) + int(p.z * 12)) % 3 == 0)
+    bake_painted(scarf, dict(base=(0.25, 0.45, 0.85, 1), dot=(0.98, 0.86, 0.35, 1), scale=22.0), 256, paint_scarf)
     blob("Basket", [((0.33, 0.12, 0.85), 0.2, (1.1, 0.8, 0.6))], mat("wicker", (0.70, 0.55, 0.36, 1)), root)
     export("grandma")
 
@@ -1377,6 +1743,7 @@ BUILDERS = {
     "well": build_well,
     "postman": build_postman,
     "ferry": build_ferry,
+    "car_own": build_hatchback,
     "english_house": build_english_house,
     "bakery": lambda: build_shop("bakery", (0.96, 0.66, 0.30, 1)),
     "cafe": lambda: build_shop("cafe", (0.45, 0.68, 0.55, 1)),

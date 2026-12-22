@@ -18,18 +18,33 @@ func start(at: Vector3, colour: Color) -> void:
 	_wing_r = _wing(colour, 1.0)
 	art.add_child(_wing_l)
 	art.add_child(_wing_r)
-	var body: CapsuleMesh = CapsuleMesh.new()
-	body.radius = 0.03
-	body.height = 0.22
-	var b: MeshInstance3D = Blocks.mesh(body, Color(0.2, 0.18, 0.18))
-	b.rotation.x = PI / 2.0
-	art.add_child(b)
+	if PaintedMaterials.realistic:
+		var real: MeshInstance3D = MeshInstance3D.new()
+		real.mesh = RealMaterials.mesh("butterfly_body")
+		real.rotation.y = PI
+		art.add_child(real)
+	else:
+		var body: CapsuleMesh = CapsuleMesh.new()
+		body.radius = 0.03
+		body.height = 0.22
+		var b: MeshInstance3D = Blocks.mesh(body, Color(0.2, 0.18, 0.18))
+		b.rotation.x = PI / 2.0
+		art.add_child(b)
 	var entry: WordEntry = WordDB.get_word(&"butterfly")
 	setup(&"butterfly", entry.uk if entry != null else "", "butterfly", art, Vector3(1.2, 1.2, 1.2))
 
 
 func _wing(colour: Color, side: float) -> Node3D:
 	var pivot: Node3D = Node3D.new()
+	if PaintedMaterials.realistic:
+		var wing: MeshInstance3D = MeshInstance3D.new()
+		wing.mesh = RealMaterials.mesh("butterfly_wing")
+		var scales: StandardMaterial3D = RealMaterials.get_material("wing").duplicate()
+		scales.albedo_color = colour
+		wing.material_override = scales
+		wing.scale.x = side
+		pivot.add_child(wing)
+		return pivot
 	for k: int in 2:
 		var w: SphereMesh = SphereMesh.new()
 		w.radius = 0.14 if k == 0 else 0.1

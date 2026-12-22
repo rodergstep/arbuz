@@ -11,9 +11,17 @@ const HINT_DELAY: float = 15.0
 const ESCALATE_DELAY: float = 10.0
 const PROGRESS_STEP: float = 1.0
 const FOLLOW_SPEED: float = 3.0
+## The way to the goal: arrowheads of light this far ahead of him (or his car), gone near the goal.
+const WAY: Texture2D = preload("res://assets/ui/way_light.png")
+const WAY_AHEAD: float = 1.9
+const WAY_AHEAD_CAR: float = 3.8
+const WAY_HIDDEN: float = 3.0
 const FOLLOW_OFFSET: Vector3 = Vector3(1.4, 0.0, 1.0)
 
 var follow: Node3D
+## Where to step next: (where she is, where she wants to be, whose side to keep to) -> a place. A town
+## with a river sets it (RealRiver.way), so that she uses the bridges too.
+var way: Callable
 var goal: Node3D
 var goal_marker: GoalMarker
 ## The hint's line key in content/voice/lines.csv ("" = no hint).
@@ -24,7 +32,7 @@ var hint_word: WordEntry
 var _idle: float = 0.0
 var _best_distance: float = INF
 var _level: int = 0
-var _pointer: Node3D
+var _way: Decal
 var _body: Node3D
 var _model: Node3D
 var _arm_l: Node3D
@@ -38,26 +46,21 @@ var _point_time: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(CardView.PEOPLE)
 	_body = Node3D.new()
 	add_child(_body)
-	_model = ModelPainter.load_model("tygrytsa")
+	_model = PeopleModel.make("tygrytsa")
 	_body.add_child(_model)
+	GoalMarker.keep_off(_model)
 	_arm_l = _model.find_child("ArmL", true, false) as Node3D
 	_arm_r = _model.find_child("ArmR", true, false) as Node3D
 	_leg_l = _model.find_child("LegL", true, false) as Node3D
 	_leg_r = _model.find_child("LegR", true, false) as Node3D
 	_tail = _model.find_child("Tail", true, false) as Node3D
 	_head = _model.find_child("Head", true, false) as Node3D
-	_pointer = Node3D.new()
-	_pointer.position.y = 1.7
-	var cone: CylinderMesh = CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.18
-	cone.height = 0.5
-	var arrow: MeshInstance3D = Blocks.mesh(cone, Color(1.0, 0.85, 0.3))
-	arrow.rotation.x = -PI / 2.0
-	_pointer.add_child(arrow)
-	add_child(_pointer)
+	_way = GoalMarker.ground_light(WAY, Vector2(1.3, 2.0))
+	_way.top_level = true
+	add_child(_way)
 
 
 ## Sets the current goal; null clears it (free play: no hints).
@@ -82,8 +85,12 @@ func _process(delta: float) -> void:
 		return
 	var leader: Vector3 = follow.global_position
 	var target: Vector3 = leader + FOLLOW_OFFSET
+	var beside: Vector3 = leader
 	if _level >= 2 and goal != null:
-		target = goal.global_position + Vector3(1.2, 0.0, 0.0)
+		beside = goal.global_position
+		target = beside + Vector3(1.2, 0.0, 0.0)
+	if way.is_valid():
+		target = way.call(global_position, target, beside)
 	var speed: float = FOLLOW_SPEED * (2.0 if _level >= 2 else 1.0)
 	var to: Vector3 = target - global_position
 	to.y = 0.0
@@ -91,15 +98,26 @@ func _process(delta: float) -> void:
 	if moving:
 		global_position += to.limit_length(speed * delta * maxf(1.0, to.length() / 4.0))
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-to.x, -to.z), minf(1.0, 8.0 * delta))
-	_animate(delta, moving)
-	_pointer.visible = goal != null
+	_animate(delta, moving, speed * maxf(1.0, to.length() / 4.0))
+	_way.visible = goal != null
 	if goal == null:
 		return
-	var aim: Vector3 = goal.global_position - _pointer.global_position
-	aim.y = 0.0
-	if aim.length() > 0.1:
-		_pointer.rotation.y = atan2(-aim.x, -aim.z)
+	_show_way(leader)
 	_track_progress(delta, leader)
+
+
+## Arrowheads of light on the ground just ahead of him, pointing to the goal; they fade when he is there.
+func _show_way(leader: Vector3) -> void:
+	var aim: Vector3 = goal.global_position - leader
+	aim.y = 0.0
+	_way.modulate.a = smoothstep(WAY_HIDDEN, WAY_HIDDEN + 2.0, aim.length())
+	if aim.length() < 0.1:
+		return
+	var ahead: float = WAY_AHEAD_CAR if follow is Car else WAY_AHEAD
+	var slide: float = 0.18 * sin(Time.get_ticks_msec() / 520.0)
+	_way.global_position = leader + aim.normalized() * (ahead + slide)
+	_way.global_rotation = Vector3(0, atan2(-aim.x, -aim.z), 0)
+	_way.emission_energy = 0.42 + 0.3 * _level
 
 
 func _track_progress(delta: float, leader: Vector3) -> void:
@@ -121,8 +139,11 @@ func _track_progress(delta: float, leader: Vector3) -> void:
 
 ## Simple procedural animation on the model's joints: walk (legs, arms, bob), a happy tail,
 ## and pointing with the right arm while she gives a hint.
-func _animate(delta: float, moving: bool) -> void:
+func _animate(delta: float, moving: bool, speed: float) -> void:
 	if _model == null:
+		return
+	if PeopleModel.player_of(_model) != null:
+		PeopleModel.move(_model, speed if moving else 0.0)
 		return
 	_walk_phase += delta * (9.0 if moving else 2.0)
 	var swing: float = sin(_walk_phase) * (0.6 if moving else 0.0)
@@ -143,6 +164,8 @@ func _animate(delta: float, moving: bool) -> void:
 
 func _give_hint(level: int) -> void:
 	_point_time = 3.0
+	if PeopleModel.player_of(_model) != null:
+		PeopleModel.player_of(_model).play(&"point")
 	_level = level
 	if goal_marker != null:
 		goal_marker.set_brightness(level)

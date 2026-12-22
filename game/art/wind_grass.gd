@@ -1,9 +1,12 @@
 class_name WindGrass
-extends MultiMeshInstance3D
-## Grass tufts that sway in the wind: one MultiMesh (a single draw call) of small crossed-blade
-## tufts in the painted shader with sway on. Low density by design (Intel MacBook budget).
+extends Node3D
+## Grass tufts that sway in the wind: a MultiMesh for each square of CHUNK metres, of small crossed-blade
+## tufts in the painted shader with sway on (the realistic look uses its own tall grass).
 
 const TUFT_HEIGHT: float = 0.45
+const CHUNK: float = 10.0
+## Tufts farther away than this are too small to see.
+const SEEN: float = 46.0
 
 ## The grass colour of this country (set before scatter()).
 var color: Color = Color(0.45, 0.72, 0.36)
@@ -27,14 +30,28 @@ func scatter(area: Rect2, count: int, blocked: Callable, seed_value: int = 7) ->
 			Vector3.ONE * rng.randf_range(0.7, 1.3)
 		)
 		spots.append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _tuft_mesh()
-	mm.instance_count = spots.size()
-	for i: int in spots.size():
-		mm.set_instance_transform(i, spots[i])
-	multimesh = mm
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# In squares, so the ones behind the camera or far away cost nothing.
+	var chunks: Dictionary[Vector2i, Array] = {}
+	for spot: Transform3D in spots:
+		var cell: Vector2i = Vector2i(floori(spot.origin.x / CHUNK), floori(spot.origin.z / CHUNK))
+		chunks.get_or_add(cell, []).append(spot)
+	var mesh: Mesh = RealMaterials.mesh("grass_tall") if PaintedMaterials.realistic else _tuft_mesh()
+	for cell: Vector2i in chunks:
+		var here: Array = chunks[cell]
+		var centre: Vector3 = Vector3((cell.x + 0.5) * CHUNK, 0.0, (cell.y + 0.5) * CHUNK)
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = here.size()
+		for i: int in here.size():
+			mm.set_instance_transform(i, (here[i] as Transform3D).translated(-centre))
+		var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		inst.position = centre
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		inst.visibility_range_end = SEEN
+		add_child(inst)
 
 
 func _tuft_mesh() -> ArrayMesh:

@@ -125,10 +125,12 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 
 | Component | Purpose | States | Heard | Scene | Status |
 |---|---|---|---|---|---|
-| `BigButton` | the child's primary action | idle, focus, pressed, disabled-hidden | tap sound + optional voice | `game/ui/components/big_button.tscn` | planned |
+| `BigButton` | the child's primary action: a picture of a real thing; lifts on hover/focus, squashes on tap | idle, focus, pressed, disabled-hidden | tap sound + optional voice | `game/ui/components/big_button.gd` | built (album book) |
 | `PictureCard` | a choice (word, object) | idle, focus, pressed, success, wrong | its word on tap | `game/ui/components/picture_card.tscn` | planned |
 | `ChoiceRow` | lays out 2–3 cards with safe spacing | 2/3 items | — | `game/ui/components/choice_row.tscn` | planned |
 | `HintHand` | hint level 3 pointer | hidden, pointing, tapping | — | `game/ui/components/hint_hand.tscn` | planned |
+| `GoalMarker` | where to go: a sun of light on the ground (ring and petals; at night a soft warm glow) and a framed picture of the goal above it | calm, brighter (hint 1), brightest (hint 2) | — | `game/interaction/goal_marker.gd` | built |
+| ground arrows | three arrowheads of light ahead of him, pointing to the goal; replace the yellow cone over Tygrytsa. Shape, not colour, gives the direction | shown, faded near the goal | — | `game/companion/companion.gd` | built |
 | `DialogueBubble` | character speech (Dialogic) | showing, done | the line | via Dialogic theme | planned |
 | `ProgressStars` | progress without numbers | 0..N filled | soft chime on fill | `game/ui/components/progress_stars.tscn` | planned |
 | `ParentGate` | blocks parent-only areas | locked, challenge, open | none for the child | `game/ui/components/parent_gate.tscn` | planned |
@@ -153,8 +155,31 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 | 2026-11-27 | `Album` | roadmap step 20 (rewards) | no existing component shows collected things; cards are single-word moments | built under roderg's standing approval ("don't ask me for approving"); confirmed by merging the PR |
 | 2026-11-26 | `BigButton`, `PictureCard`, `ChoiceRow`, `HintHand`, `DialogueBubble`, `ProgressStars`, `ParentGate`, `SessionTimerOverlay` | `/design-system` setup | starter inventory; the canon was empty, and each maps to a feature the game spec names (title, password doors, hint ladder, Dialogic dialogue, parent lock, gentle session end) | approved as `planned` under roderg's standing approval for setup work |
 
+## Proposed, waiting for the parent's yes
+
+Not built. Each needs a row in the approvals log first.
+
+| Component | What | Why nothing existing fits |
+|---|---|---|
+| `TitleScreen` | the living village behind, one big wooden Play button, Tygrytsa waves | the game has no title screen; it starts straight in the world. `BigButton` alone has no screen to stand on |
+| `AlbumPages` | the book's pages turn: friends, treasures, words | one spread holds about 65 stars, and the stars get small (24 px) after about 50 words |
+
 ## Theme sync
 
 <!-- pending token changes for game/ui/theme/main_theme.tres, implemented by an implement task -->
 
-The Theme does not exist yet. The first UI feature (Phase 1) creates `game/ui/theme/main_theme.tres` with every token above, sets it as the project's default theme (`gui/theme/custom`), and a GUT test loads it and checks the token values. Until then, nothing in `game/ui/` hard-codes a colour, font or size.
+`game/ui/theme/main_theme.tres` is the project theme (`gui/theme/custom`): Nunito everywhere, and the type
+variations `CardPanel`, `CardShadow`, `CardWord`, `CardWordUk`, `CardSentence`, `BigButton`. Converted so far:
+the learning card, its microphone and the album button. The album, door cards, pause, parent and progress screens
+have a crafted look (`UiTokens.crafted`, the default since 2026-12-22; the flat one is a backup, `--old-look`):
+an open linen book with framed live pictures, sewn patches for what isn't found, countries in embroidery hoops and
+gold stars; linen cards with a stitched "?"; a turned wooden play button; a wooden frame with paper and stitched
+cloth buttons (`ParentButton`, `ParentPanel`, `ParentTitle`, `ParentHeading`, `ParentText`, `BookButton`). Remove
+the flat branches once the parent no longer needs the backup. Pictures and checks: `tools/capture_ui.gd` (`--check`, `--old-look`).
+
+**Material language** (from the learning card): oiled wood mouldings with brass pins, warm paper, red and black
+cross-stitch, blue linen, gold. Light always comes from the upper left. The pieces are rendered in Blender, not
+drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py`, write `assets/ui/*.png` at 2x (the cloth buttons at 1x:
+a nine-patch draws its corners pixel for pixel).
+Behind a card, the album, pause and the parents' screens stands one blurred still of the world (`WorldStill`), and
+the live world isn't drawn meanwhile.

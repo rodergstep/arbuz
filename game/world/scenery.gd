@@ -4,20 +4,51 @@ extends RefCounted
 ## whole field or row), props with a collision box, and the far backdrop (hills and fields
 ## beyond the edge, so the world never ends at a bare horizon).
 
+## Leaf tones of the tree and oak models (light, mid, dark): all sway in the wind.
+const TREE_LEAVES: Array[Color] = [Color(0.46, 0.72, 0.38), Color(0.32, 0.60, 0.34), Color(0.22, 0.46, 0.28)]
+const OAK_LEAVES: Array[Color] = [Color(0.38, 0.62, 0.32), Color(0.24, 0.48, 0.26), Color(0.16, 0.36, 0.22)]
 
-## Many copies of a model, one MultiMesh (one draw call per colour, whatever the count).
+const CHUNK: float = 16.0
+
+## Low, thin plants: hundreds of tiny shadows cost more than all the houses and add nothing.
+const NO_SHADOW: Array[String] = ["poppies", "wheat", "flower_bed"]
+## Models that fade out where they stand between the camera and the hero (see painted.gdshader).
+const OCCLUDERS: Array[String] = [
+	"tree", "oak", "cherry_tree", "willow", "poplar", "hedge", "bush", "sunflower"
+]
+
+
+## Many copies of a model as MultiMeshes (a few draw calls, whatever the count), one for each square
+## of CHUNK metres, so the parts of the town he doesn't see cost nothing.
 static func scatter(
 	model_name: String, spots: Array[Transform3D], sway_colors: Array[Color] = [], sway: float = 0.06
-) -> MultiMeshInstance3D:
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = ModelPainter.merged_mesh(model_name, sway_colors, sway)
-	mm.instance_count = spots.size()
-	for i: int in spots.size():
-		mm.set_instance_transform(i, spots[i])
-	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = mm
-	return inst
+) -> Node3D:
+	var chunks: Dictionary[Vector2i, Array] = {}
+	for spot: Transform3D in spots:
+		var cell: Vector2i = Vector2i(floori(spot.origin.x / CHUNK), floori(spot.origin.z / CHUNK))
+		if not chunks.has(cell):
+			chunks[cell] = []
+		chunks[cell].append(spot)
+	var root: Node3D = Node3D.new()
+	var mesh: Mesh = ModelPainter.merged_mesh(model_name, sway_colors, sway)
+	for cell: Vector2i in chunks:
+		var here: Array = chunks[cell]
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = here.size()
+		for i: int in here.size():
+			mm.set_instance_transform(i, here[i])
+		var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		# Too small or too loose to bounce light: in the light grid they only cost time.
+		inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if NO_SHADOW.has(model_name):
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if OCCLUDERS.has(model_name):
+			inst.set_instance_shader_parameter(&"occlude", 1.0)
+		root.add_child(inst)
+	return root
 
 
 ## A transform at pos, turned yaw degrees, scaled.
@@ -57,6 +88,20 @@ static func loose(rect: Rect2, count: int, blocked: Callable, seed_value: int) -
 		if not blocked.call(p):
 			spots.append(at(Vector3(p.x, 0, p.y), rng.randf_range(0, 360), rng.randf_range(0.8, 1.2)))
 	return spots
+
+
+## A wicker fence round a square, `edge` metres out; open where a river (at x) flows through.
+static func fence_ring(edge: float, river_x: float) -> Node3D:
+	var spots: Array[Transform3D] = []
+	var x: float = -edge + 1.0
+	while x < edge:
+		if absf(x - river_x) > 2.5:
+			spots.append(Transform3D(Basis(), Vector3(x, 0, -edge)))
+			spots.append(Transform3D(Basis(), Vector3(x, 0, edge)))
+		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-edge, 0, x)))
+		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(edge, 0, x)))
+		x += 2.0
+	return scatter("fence", spots)
 
 
 ## A model placed with an invisible collision box (trunk, wall) in the navigation region.
@@ -109,3 +154,36 @@ static func backdrop(parent: Node3D, hill_colors: Array, field_colors: Array, se
 	var base: MeshInstance3D = Blocks.mesh(ground, (field_colors[0] as Color).darkened(0.05))
 	base.position = Vector3(0, -0.25, 0)
 	parent.add_child(base)
+
+
+## A denser meadow: trees of two kinds, flower beds, sunflower clumps and hedges, kept clear of
+## anything he clicks or walks to (clear_of(Vector2) is true where nothing may stand).
+static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> void:
+	var sun_colors: Array[Color] = [Color(1.0, 0.80, 0.18), Color(0.38, 0.62, 0.30)]
+	parent.add_child(scatter("tree", loose(meadow, 38, clear_of, 43), TREE_LEAVES, 0.04))
+	parent.add_child(scatter("oak", loose(meadow, 16, clear_of, 44), OAK_LEAVES, 0.03))
+	parent.add_child(scatter("flower_bed", loose(meadow, 40, clear_of, 46), [], 0.0))
+	parent.add_child(scatter("sunflower", loose(meadow, 70, clear_of, 47), sun_colors))
+	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
+
+
+## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them).
+static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var spots: Array[Transform3D] = []
+	var step: float = 1.4
+	var x: float = area.position.x
+	while x < area.end.x:
+		var z: float = area.position.y
+		while z < area.end.y:
+			var jitter: Vector3 = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+			var turned: Basis = Basis(Vector3.UP, rng.randf_range(-0.5, 0.5))
+			spots.append(
+				Transform3D(
+					turned.scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), Vector3(x, 0, z) + jitter
+				)
+			)
+			z += step
+		x += step
+	return scatter("sunflower", spots, colors)

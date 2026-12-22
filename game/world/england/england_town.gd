@@ -100,13 +100,13 @@ const TERRACES: Array[Vector3] = [Vector3(-9, 0, 31), Vector3(6.5, 0, 31)]
 ## England: soft, cooler light under a cloudier sky, deep green lawns, grey streets with
 ## pavements, green patchwork fields with hedgerows beyond the town.
 const ENGLAND_LOOK: Dictionary = {
-	"sky_top": Color(0.46, 0.62, 0.84),
-	"sky_horizon": Color(0.88, 0.90, 0.92),
-	"cloud_cover": 0.66,
-	"sun": Color(1.0, 0.95, 0.88),
-	"sun_energy": 0.88,
-	"ambient": Color(0.62, 0.68, 0.84),
-	"saturation": 1.0,
+	"sky_top": Color(0.34, 0.58, 0.90),
+	"sky_horizon": Color(0.97, 0.88, 0.76),
+	"cloud_cover": 0.52,
+	"sun": Color(1.0, 0.88, 0.68),
+	"sun_energy": 1.0,
+	"ambient": Color(0.58, 0.64, 0.84),
+	"saturation": 1.06,
 	"ground": Color(0.36, 0.62, 0.34),
 	"grass": Color(0.34, 0.60, 0.30),
 	"road": Color(0.42, 0.43, 0.46),
@@ -119,7 +119,7 @@ const TREES: Array[Vector3] = [
 	Vector3(-18, 0, 12),
 	Vector3(-34, 0, 18),
 	Vector3(-26, 0, 30),
-	Vector3(18, 0, 20),
+	Vector3(18.8, 0, 16.6),
 	Vector3(34, 0, 12),
 	Vector3(-12, 0, 6)
 ]
@@ -144,6 +144,9 @@ var _hint_line: String = ""
 
 func _configure() -> void:
 	look = ENGLAND_LOOK
+	if RealMaterials.english:
+		look = ENGLAND_LOOK.duplicate()
+		look["realistic"] = true
 	treasures = [
 		[&"umbrella", Vector3(-27.8, 0, -14.8)],
 		[&"teapot", Vector3(11.6, 0, -13.2)],
@@ -151,6 +154,7 @@ func _configure() -> void:
 	]
 	door_pos = BAKERY_POS + Vector3(-1.4, 0, 2.6)
 	hero_start = Vector3(-4, 0, -27)
+	houses = []
 	car_start = Vector3(-8, 0, -26)
 	door_words = [
 		&"tree",
@@ -383,10 +387,15 @@ func _fade_in() -> void:
 
 ## The harbour: the sea along the north edge (solid water), a stone quay and the ferry at its berth.
 func _build_river() -> void:
-	Blocks.solid_box(
+	var water: StaticBody3D = Blocks.solid_box(
 		_nav, Vector3(0, 0.1, (SEA_Z - 40.0) / 2.0), Vector3(84, 0.4, 40.0 + SEA_Z), Color(0.33, 0.56, 0.82)
 	)
-	add_child(Blocks.box_mesh(Vector3(80, 0.3, 1.2), Color(0.72, 0.70, 0.66), Vector3(0, 0.15, SEA_Z + 0.6)))
+	if PaintedMaterials.realistic:
+		(water.get_child(1) as MeshInstance3D).visible = false
+		add_child(RealEngland.sea())
+	else:
+		var quay: Color = Color(0.72, 0.70, 0.66)
+		add_child(Blocks.box_mesh(Vector3(80, 0.3, 1.2), quay, Vector3(0, 0.15, SEA_Z + 0.6)))
 	ferry = Node3D.new()
 	ferry.add_child(Blocks.prop("ferry", Vector3.ZERO))
 	add_child(ferry)
@@ -396,29 +405,53 @@ func _build_river() -> void:
 func _build_houses() -> void:
 	for spot: Vector3 in HOUSES:
 		Blocks.hidden_solid(_nav, spot + Vector3(0, 2.1, 0), Vector3(5, 4.2, 4.5))
-		add_child(Blocks.prop("english_house", spot, 180.0))
+		_add_building("english_house", spot, 180.0)
 	for shop: Array in [["bakery", BAKERY_POS], ["cafe", CAFE_POS], ["toy_shop", TOY_SHOP_POS]]:
 		Blocks.hidden_solid(_nav, shop[1] + Vector3(0, 2.0, 0), Vector3(6, 4, 5))
-		add_child(Blocks.prop(shop[0], shop[1], 180.0 if shop[0] != "toy_shop" else 90.0))
+		# The old toy shop turns its back on the street; the realistic one faces its toy maker.
+		var sideways: bool = shop[0] == "toy_shop" and not PaintedMaterials.realistic
+		_add_building(shop[0], shop[1], 90.0 if sideways else 180.0)
 	Blocks.hidden_solid(_nav, CLOCK_POS + Vector3(0, 4.5, 0), Vector3(2.6, 9, 2.6))
-	add_child(Blocks.prop("clock_tower", CLOCK_POS, 180.0))
+	_add_building("clock_tower", CLOCK_POS, 180.0)
 	Blocks.hidden_solid(_nav, BUS_STOP_POS + Vector3(0, 1.2, -0.6), Vector3(2.8, 2.4, 0.4))
-	add_child(Blocks.prop("bus_stop", BUS_STOP_POS, 90.0))
+	_add_building("bus_stop", BUS_STOP_POS, 90.0)
 	Blocks.hidden_solid(_nav, BARN_POS + Vector3(0, 2.2, 0), Vector3(6.5, 4.4, 6))
-	add_child(Blocks.prop("barn", BARN_POS, 225.0))
+	_add_building("barn", BARN_POS, 225.0)
 	for lamp: Vector3 in LAMPS:
 		Blocks.hidden_solid(_nav, lamp + Vector3(0, 1.6, 0), Vector3(0.2, 3.2, 0.2))
 		add_child(Blocks.prop("lamp", lamp))
 	for t: Vector3 in TREES:
 		Blocks.hidden_solid(_nav, t + Vector3(0, 1, 0), Vector3(0.5, 2, 0.5))
-		add_child(Blocks.prop("oak", t, t.x * 37.0, Vector3.ONE * 0.75, [Color(0.24, 0.48, 0.26)]))
+		add_child(Blocks.prop("oak", t, t.x * 37.0, Vector3.ONE * 0.75, Scenery.OAK_LEAVES))
 	for spot: Vector3 in TERRACES:
 		Blocks.hidden_solid(_nav, spot + Vector3(0, 2.5, 0), Vector3(12.4, 5, 4.6))
-		add_child(Blocks.prop("terrace", spot, 180.0))
+		_add_building("terrace", spot, 180.0)
 	_make_door()
 
 
+func _add_building(model: String, at: Vector3, yaw: float) -> void:
+	var building: MeshInstance3D = Blocks.prop(model, at, yaw)
+	add_child(building)
+	if PaintedMaterials.realistic:
+		RealEngland.step_aside(building)
+
+
+func _real_ground() -> Node3D:
+	return RealEngland.ground_mesh()
+
+
+func _door_leaf() -> String:
+	return "shop_door" if PaintedMaterials.realistic else ""
+
+
 func _build_grass() -> void:
+	if PaintedMaterials.realistic:
+		var town: RealEngland = RealEngland.new()
+		town.taken = _grass_blocked
+		add_child(town)
+		_build_hedge_ring()
+		add_child(PerfMonitor.new())
+		return
 	var grass: WindGrass = WindGrass.new()
 	add_child(grass)
 	grass.scatter(Rect2(-38, -30, 76, 68), 2200, _grass_blocked)
@@ -428,12 +461,15 @@ func _build_grass() -> void:
 
 ## A trimmed green hedge round the town (instead of the village's wicker fence).
 func _build_hedge_ring() -> void:
+	if PaintedMaterials.realistic:
+		add_child(RealEngland.hedge_ring())
 	for side: Array in [
 		[Vector3(0, 0.6, 39.5), Vector3(80, 1.2, 1.0)],
 		[Vector3(-39.5, 0.6, 4), Vector3(1.0, 1.2, 72)],
 		[Vector3(39.5, 0.6, 4), Vector3(1.0, 1.2, 72)],
 	]:
-		add_child(Blocks.box_mesh(side[1], Color(0.30, 0.55, 0.30), side[0]))
+		if not PaintedMaterials.realistic:
+			add_child(Blocks.box_mesh(side[1], Color(0.30, 0.55, 0.30), side[0]))
 	for child: Node in _nav.get_children():
 		# The plain edge boards from the base ground are only collision here.
 		if child is StaticBody3D and absf((child as StaticBody3D).position.y - 0.4) < 0.01:
@@ -443,6 +479,8 @@ func _build_hedge_ring() -> void:
 ## Grey streets with pale pavements on both sides.
 func _build_road() -> void:
 	super._build_road()
+	if PaintedMaterials.realistic:
+		return
 	for z: float in [-22.0, 22.0]:
 		for side: float in [-1.0, 1.0]:
 			add_child(Blocks.box_mesh(Vector3(52, 0.1, 0.8), PAVEMENT, Vector3(0, 0.05, z + side * 2.9)))
@@ -454,22 +492,30 @@ func _build_road() -> void:
 ## The town's own things: a red phone box and post box, park benches, a pond with ducks, a red
 ## double-decker by the harbour, hedges and iron railings, and green fields beyond.
 func _build_scenery() -> void:
-	Scenery.backdrop(self, look["hills"], look["fields"], 5)
+	if PaintedMaterials.realistic:
+		add_child(RealVillage.backdrop(SEA_Z))
+	else:
+		Scenery.backdrop(self, look["hills"], look["fields"], 5)
 	Scenery.solid(_nav, self, "phone_box", Vector3(12.5, 0, -7.5), 180.0, Vector3(1.1, 2.6, 1.1))
 	Scenery.solid(_nav, self, "post_box", Vector3(-12.5, 0, -8), 180.0, Vector3(0.7, 1.4, 0.7))
 	for spot: Vector3 in [Vector3(-12, 0, 9), Vector3(11, 0, 14.5)]:
 		Scenery.solid(_nav, self, "bench", spot, 180.0, Vector3(1.8, 0.8, 0.6))
 	Scenery.solid(_nav, self, "double_decker", Vector3(-29, 0, -26.4), 90.0, Vector3(7.8, 4, 2.6))
-	Scenery.solid(_nav, self, "tractor", BARN_POS + Vector3(-5.5, 0, 3.5), 200.0, Vector3(2.2, 2, 3.2))
+	# In the realistic town it stands past the barn, out of the play camera's way.
+	var tractor: Vector3 = Vector3(3.0, 0, -6.8) if PaintedMaterials.realistic else Vector3(-5.5, 0, 3.5)
+	Scenery.solid(_nav, self, "tractor", BARN_POS + tractor, 200.0, Vector3(2.2, 2, 3.2))
+	if PaintedMaterials.realistic:
+		RealEngland.add_solids(_nav, self)
 	_build_pond(Vector3(12, 0, -2))
 	var hedges: Array[Transform3D] = []
 	var x: float = -21.0
 	while x <= 21.0:
-		if absf(x + 9.0) > 2.0 and absf(x - 6.5) > 2.0:
+		var gate: bool = PaintedMaterials.realistic and absf(x - RealEngland.TERRACE_GATE) < 1.5
+		if absf(x + 9.0) > 2.0 and absf(x - 6.5) > 2.0 and not gate:
 			hedges.append(Scenery.at(Vector3(x, 0, 26.2)))
 			Blocks.hidden_solid(_nav, Vector3(x, 0.55, 26.2), Vector3(2.0, 1.1, 0.8))
 		x += 2.0
-	add_child(Scenery.scatter("hedge", hedges))
+	add_child(Scenery.scatter("box_hedge" if PaintedMaterials.realistic else "hedge", hedges))
 	var rails: Array[Transform3D] = []
 	x = -15.0
 	while x <= 12.5:
@@ -482,33 +528,47 @@ func _build_scenery() -> void:
 		beds.append(Scenery.at(spot + Vector3(-1.6, 0, 3.0)))
 		beds.append(Scenery.at(spot + Vector3(1.6, 0, 3.0)))
 	for spot: Vector3 in [BAKERY_POS, CAFE_POS]:
-		beds.append(Scenery.at(spot + Vector3(-2.2, 0, 3.4)))
+		if PaintedMaterials.realistic:
+			Scenery.solid(_nav, self, "planter", spot + Vector3(1.5, 0, 3.3), 0.0, Vector3(2.0, 0.6, 0.6))
+		else:
+			beds.append(Scenery.at(spot + Vector3(-2.2, 0, 3.4)))
 	for bx: float in [-11.0, -3.0, 4.0, 10.0]:
 		beds.append(Scenery.at(Vector3(bx, 0, 35.8)))
 	add_child(Scenery.scatter("flower_bed", beds, [], 0.0))
-	add_child(Scenery.scatter("bush", Scenery.loose(Rect2(-37, -29, 74, 66), 34, _clear_of_things, 51)))
+	add_child(Scenery.scatter("bush", Scenery.loose(Rect2(-37, -29, 74, 66), 34, _no_bush, 51)))
 
 
 ## A round pond with a stone edge and two ducks.
 func _build_pond(center: Vector3) -> void:
-	var water: CylinderMesh = CylinderMesh.new()
-	water.top_radius = 2.4
-	water.bottom_radius = 2.4
-	water.height = 0.1
-	add_child(Blocks.mesh(water, Color(0.30, 0.55, 0.80), center + Vector3(0, 0.05, 0)))
-	var rim: TorusMesh = TorusMesh.new()
-	rim.inner_radius = 2.3
-	rim.outer_radius = 2.75
-	add_child(Blocks.mesh(rim, Color(0.70, 0.68, 0.64), center + Vector3(0, 0.05, 0)))
+	if PaintedMaterials.realistic:
+		add_child(RealEngland.pond(center))
+	else:
+		var water: CylinderMesh = CylinderMesh.new()
+		water.top_radius = 2.4
+		water.bottom_radius = 2.4
+		water.height = 0.1
+		add_child(Blocks.mesh(water, Color(0.30, 0.55, 0.80), center + Vector3(0, 0.05, 0)))
+		var rim: TorusMesh = TorusMesh.new()
+		rim.inner_radius = 2.3
+		rim.outer_radius = 2.75
+		add_child(Blocks.mesh(rim, Color(0.70, 0.68, 0.64), center + Vector3(0, 0.05, 0)))
 	Blocks.hidden_solid(_nav, center + Vector3(0, 0.3, 0), Vector3(4.2, 0.6, 4.2))
 	for d: Vector3 in [Vector3(-0.8, 0.05, 0.4), Vector3(0.9, 0.05, -0.5)]:
 		var duck: Node3D = ModelPainter.load_model("duck")
-		duck.position = center + d
+		# The realistic ones swim: their feet are under water.
+		duck.position = center + d - Vector3(0, 0.13 if PaintedMaterials.realistic else 0.0, 0)
 		duck.rotation.y = d.x * 2.0
 		add_child(duck)
 
 
+## Bushes also keep off the garden paths and pavements of the realistic town.
+func _no_bush(p: Vector2) -> bool:
+	return _clear_of_things(p) or (PaintedMaterials.realistic and RealEngland.hard_distance(p) < 1.3)
+
+
 func _grass_blocked(p: Vector2) -> bool:
+	if PaintedMaterials.realistic and RealEngland.hard_distance(p) < 0.3:
+		return true
 	if p.y < SEA_Z + 1.5:
 		return true
 	var road: bool = (absf(p.y + 22) < 3.2 or absf(p.y - 22) < 3.2) and absf(p.x) < 27.0
@@ -534,6 +594,9 @@ func _populate(life: TownLife) -> void:
 	var lamp_lights: Array[Vector3] = []
 	for lamp: Vector3 in LAMPS:
 		lamp_lights.append(lamp + Vector3(0, 3.3, 0))
+	if PaintedMaterials.realistic:
+		for shop: Vector3 in [BAKERY_POS, CAFE_POS, TOY_SHOP_POS]:
+			lamp_lights.append(shop + Vector3(1.0, 2.1, 1.9))
 	life.add_day_night(lamp_lights)
 	life.add_dress_up(Vector3(-17, 0, -27.2), Vector3(4, 0, -27.2))
 	var weather: Weather = Weather.new()

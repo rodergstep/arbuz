@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Word ids whose model file has another name.
 const ALIASES: Dictionary[String, String] = {
-	"car": "car_hatchback",
+	"car": "car_own",
 	"house": "english_house",
 	"shop": "toy_shop",
 	"toymaker": "toy_maker",
@@ -38,6 +38,13 @@ static func make(thing: StringName) -> Node3D:
 		return ModelPainter.load_model(ALIASES.get(String(thing), String(thing)))
 	var root: Node3D = Node3D.new()
 	root.name = String(thing)
+	if BALLOON_COLORS.has(thing):
+		thing = StringName("balloon_%s" % thing)
+	elif thing == &"balloon":
+		thing = &"balloon_red"
+	if PaintedMaterials.realistic and PeopleModel.fresh and RealMaterials.PROPS.has(String(thing)):
+		_real(root, String(thing))
+		return root
 	var name: String = String(thing)
 	if name.begins_with("paint_pot_"):
 		_paint_pot(root, StringName(name.trim_prefix("paint_pot_")))
@@ -54,6 +61,62 @@ static func make(thing: StringName) -> Node3D:
 	return root
 
 
+## A thing of the realistic look; those that move have their moving part apart ("Leaf", "Hand", wings).
+static func _real(root: Node3D, thing: String) -> void:
+	match thing:
+		"bird_flying":
+			_part(root, thing)
+			for side: float in [-1.0, 1.0]:
+				_wing(root, "bird_wing", side, Vector3(side * 0.085, 0.265, 0.045))
+		"butterfly":
+			# Its open wings are turned to the viewer.
+			var tilt: Node3D = Node3D.new()
+			tilt.position.y = 0.6
+			tilt.rotation.x = 1.0
+			tilt.scale = Vector3.ONE * 1.35
+			root.add_child(tilt)
+			_part(tilt, "butterfly_body").rotation.y = PI
+			for side: float in [-1.0, 1.0]:
+				var wing: MeshInstance3D = _wing(tilt, "butterfly_wing", side, Vector3.ZERO)
+				var scales: StandardMaterial3D = RealMaterials.get_material("wing").duplicate()
+				scales.albedo_color = Color(0.95, 0.36, 0.04)
+				wing.material_override = scales
+		"door":
+			_part(root, thing)
+			var leaf: MeshInstance3D = _part(root, "door_leaf")
+			leaf.name = "Leaf"
+			leaf.position.x = -0.6
+		"clock":
+			_part(root, thing)
+			var hand: MeshInstance3D = _part(root, "clock_hand")
+			hand.name = "Hand"
+			hand.position = Vector3(0, 0.98, 0.094)
+		"bus":
+			# The town's own red bus, at the size of the scenes.
+			var bus: MeshInstance3D = _part(root, thing)
+			bus.scale = Vector3.ONE * 0.46
+			bus.rotation.y = PI
+		_:
+			_part(root, thing)
+
+
+static func _part(root: Node3D, model: String) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.mesh = RealMaterials.mesh(model)
+	root.add_child(part)
+	return part
+
+
+static func _wing(root: Node3D, model: String, side: float, at: Vector3) -> MeshInstance3D:
+	var hinge: Node3D = Node3D.new()
+	hinge.name = "WingL" if side < 0.0 else "WingR"
+	hinge.position = at
+	root.add_child(hinge)
+	var wing: MeshInstance3D = _part(hinge, model)
+	wing.scale.x = side
+	return wing
+
+
 static func _builders() -> Dictionary[String, Callable]:
 	return {
 		"apple": _apple,
@@ -61,6 +124,7 @@ static func _builders() -> Dictionary[String, Callable]:
 		"milk": _milk,
 		"flour": _flour,
 		"ball": _ball,
+		"shoes": _shoes,
 		"flower": _flower,
 		"dog": _dog,
 		"cat": _cat,
@@ -548,6 +612,21 @@ static func _cloud(root: Node3D) -> void:
 
 
 static func _moon(root: Node3D) -> void:
+	if PaintedMaterials.realistic:
+		# A full moon that glows by itself, with its grey seas.
+		var disc: SphereMesh = SphereMesh.new()
+		disc.radius = 0.5
+		disc.height = 1.0
+		root.add_child(_glowing(disc, Color(1.0, 0.95, 0.80), Vector3.ZERO))
+		for sea: Vector3 in [Vector3(-0.16, 0.14, 0.13), Vector3(0.14, -0.1, 0.1), Vector3(0.17, 0.2, 0.07)]:
+			var spot: SphereMesh = SphereMesh.new()
+			spot.radius = sea.z
+			spot.height = sea.z * 2.0
+			var at: Vector3 = Vector3(sea.x, sea.y, 0.5) * 0.9
+			var inst: MeshInstance3D = _glowing(spot, Color(0.86, 0.80, 0.66), at)
+			inst.scale.z = 0.3
+			root.add_child(inst)
+		return
 	_sphere(root, 0.5, Color(0.98, 0.95, 0.75), Vector3.ZERO)
 	_sphere(root, 0.42, Color(0.16, 0.2, 0.38), Vector3(0.3, 0.15, 0.25))
 
@@ -672,6 +751,26 @@ static func _lion(root: Node3D) -> void:
 	var tail: MeshInstance3D = _cyl(root, 0.04, 0.05, 0.7, fur, Vector3(0, 0.9, -0.85))
 	tail.rotation.x = -0.8
 	_sphere(root, 0.1, Color(0.75, 0.42, 0.18), Vector3(0, 1.15, -1.1))
+
+
+## A pair of little red shoes: "come and stand here" (the goal marker's picture).
+static func _shoes(root: Node3D) -> void:
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * 0.2
+		var sole: MeshInstance3D = _sphere(root, 0.2, WHITE, Vector3(x, 0.05, 0.05), 0.1)
+		sole.scale = Vector3(0.85, 1.0, 1.6)
+		var toe: MeshInstance3D = _sphere(root, 0.18, Color(0.86, 0.16, 0.14), Vector3(x, 0.13, 0.15))
+		toe.scale = Vector3(0.85, 0.75, 1.2)
+		_cyl(root, 0.13, 0.15, 0.24, Color(0.86, 0.16, 0.14), Vector3(x, 0.22, -0.1))
+		_cyl(root, 0.1, 0.1, 0.02, INK, Vector3(x, 0.345, -0.1))
+		for k: int in 2:
+			_box(root, Vector3(0.16, 0.025, 0.03), WHITE, Vector3(x, 0.27 - k * 0.05, 0.04 + k * 0.06))
+
+
+static func _glowing(shape: PrimitiveMesh, colour: Color, at: Vector3) -> MeshInstance3D:
+	var inst: MeshInstance3D = Blocks.flat_mesh(shape, colour, at)
+	(shape.material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return inst
 
 
 static func _hen(root: Node3D) -> void:
