@@ -18,6 +18,9 @@ const TTS_RATE: float = 0.9
 const LINE_GAP: float = 0.5
 ## The voices have a bus of their own, so its loudness can move the speaker's mouth.
 const BUS: StringName = &"Voice"
+## Decibels that bring both languages to the same loudness (about -18.5 LUFS): the English voice files are
+## much softer than the Ukrainian ones.
+const EVEN: Dictionary[StringName, float] = {LANG_UK: -5.0, LANG_EN: 3.5}
 
 var _voices: Dictionary[StringName, String] = {}
 var _tts: bool = false
@@ -176,6 +179,7 @@ func _process(delta: float) -> void:
 	var path: String = voice_path(item[0], lang, item[2] if item.size() > 2 else "")
 	if ResourceLoader.exists(path):
 		_player.stream = load(path)
+		_player.volume_db = EVEN[lang]
 		_player.play()
 	elif _tts and _voices.has(lang):
 		DisplayServer.tts_speak(item[0], _voices[lang], _volume, 1.0, TTS_RATE, 0, false)

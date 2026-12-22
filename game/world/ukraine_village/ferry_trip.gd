@@ -57,7 +57,7 @@ func play() -> void:
 	await _board(car).finished
 	car.reparent(self)
 	Speech.line("ferry:bye")
-	Sfx.play(&"horn")
+	Sfx.play(&"horn_ship")
 	await _sail().finished
 	await town.screens.fade_out()
 	town.quest.notify_ferry_done()

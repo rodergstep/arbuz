@@ -58,6 +58,7 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 ### Settings added 2026-11-27 (no version bump: optional keys)
 
 - `car_color` (string, HTML colour): the paint he chose for his car.
+- `music` (bool, default true; added 2026-12-22): whether music plays.
 - `hat` (string: `cap`, `sun_hat`, `crown`): the hat the boy wears.
 
 - `words.<id>.said` (int, optional, default 0): times the microphone heard him say the word when
@@ -67,5 +68,5 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 
 `SaveSystem.start_over()` (parent screen, "Почати гру спочатку", pressed twice) copies the save to
 `<profile>.backup-<date-time>.json` in the same folder, then clears progress, first meetings and
-word numbers, keeping the parent settings (session length, volume, microphone). If the copy or the new save can't be
+word numbers, keeping the parent settings (session length, volume, microphone, music). If the copy or the new save can't be
 written, nothing is cleared and it returns `false`.

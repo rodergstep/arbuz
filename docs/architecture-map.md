@@ -61,7 +61,8 @@ Registered in `project.godot`.
 | EventLog | `game/core/event_log.gd` | append timestamped JSON lines for playtests | `event_logged(kind: StringName)` | — |
 | WordDB | `game/core/word_db.gd` | loads `content/words/words.csv` (`get_word(id)`) | — | `docs/contracts/word-db.md` |
 | Speech | `game/core/speech.gd` | everything the game says (its own audio bus `Voice`; `mouth_open(speaker)` is how loud it is now, 0..1): `line(key, word)` from `content/voice/lines.csv`, plays generated `audio/voice/<lang>/<hash>.ogg`, OS text-to-speech fallback; Ukrainian only the first time (`say_first`) | `queue_finished` | `docs/contracts/voice-lines.md` |
-| Sfx | `game/core/sfx.gd` | sound effects synthesized in code (`play(kind)`) | — | — |
+| SoundMix | `game/core/sound_mix.gd` | how loud each kind of sound is (buses `Effects`, `World`, `Ambience`, `Music`): everything makes room when somebody speaks and is silent while the microphone listens | — | — |
+| Sfx | `game/core/sfx.gd` | short sounds from `audio/sfx/<kind>_<number>.ogg`: `play(kind)`, `play_at(kind, where)`, `of_word(word)` is a thing's own sound; levels in its table | — | — |
 | PhantomCameraManager | `addons/phantom_camera/…/phantom_camera_manager.gd` | required by Phantom Camera | — | addon |
 | VoiceListener | `game/core/voice_listener.gd` | microphone loudness only, during `listen(seconds)` (once he starts, waits until he has finished the word: 0.9 s quiet, at most 4 s more); nothing recorded | `level_changed(level: float)` | — |
 | SaveSystem | `game/core/save_system.gd` | versioned JSON per profile; first meetings (`has_encountered`, `mark_encountered`), word stats and settings | `saved()`, `loaded(profile_id: String)` | `docs/contracts/save-format.md` |
@@ -86,6 +87,7 @@ mirroring `game/`. This replaces the workflow template's generic `autoload/ scen
 | `content/` | `words/` (`words.csv`, `scenes.csv`), `voice/lines.csv`, `talks/talks.csv`, `chapters/` | content only; no logic beyond validation |
 | `assets/` | models (glb), textures, music, sfx | Git LFS |
 | `audio_gen/` | voice generation script + line lists | not shipped; Python |
+| `audio/sfx/`, `audio/ambience/`, `audio/music/` | short sounds, loops of nature, the game's own music | Git LFS; rebuilt with `tools/sounds/` (recipes, sources); `audio/CREDITS.md`. What a town sounds like: `Soundscape` and the town's `sound_*` settings |
 | `audio/voice/` | generated `.ogg` voice | Git LFS; reproducible from `audio_gen/` |
 | `tests/` | GUT tests mirroring `game/` (`tests/core/test_save_system.gd`), `tests/fixtures/` | one test file per script under test |
 | `tools/` | export and build scripts, Blender scripts | not shipped |

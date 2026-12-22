@@ -90,6 +90,10 @@ Meaning never rests on telling `accent.leaf` from `accent.berry` (the red–gree
 ## Audio rules
 
 - Every instruction has a voice line id (from the word DB or the dialogue list); no silent instruction.
+- **The voice comes first.** While somebody speaks all other sound together stays about 20 dB or more under the voice; while the microphone listens there is none. Levels live in `SoundMix`, never in a scene.
+- Everything he does and sees answers with its own real sound (steps, doors, animals, water). On a card the thing is heard right after the sentence that says it ("The cow says moo.").
+- Nothing startles: no sound is louder than the voice, no stingers, music has rests of 40 to 70 s. Wrong picks sound friendly, never like a failure.
+- Only our own or CC0 sounds, each listed in `audio/CREDITS.md`. Several takes for anything heard often.
 - Every tap: a soft tap sound. Correct: `sfx.success_soft` + the word spoken. Wrong: the tapped item says its own name, then the instruction repeats.
 - Volume ceiling for SFX below voice; no sound louder than the voice track.
 - Voice in the session language (Ukrainian narration, English target words in the England arc).

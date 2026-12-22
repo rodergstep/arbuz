@@ -123,7 +123,7 @@ func open() -> void:
 	_behind.freeze()
 	# Arrows and the pad start on the first picture; the ring shows from the first key press.
 	(_friends.get_child(0) as Control).grab_focus(true)
-	Sfx.play(&"chime")
+	Sfx.play(&"page")
 	Speech.line("album:open", null, true)
 	EventLog.log_event(&"album_open")
 	opened.emit()
@@ -133,6 +133,7 @@ func close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	Sfx.play(&"page")
 	_page.visible = false
 	_behind.thaw()
 	_book_button.visible = true

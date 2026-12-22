@@ -173,6 +173,7 @@ func _open_door() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_interval(0.6)
 	tween.tween_callback(Sfx.play.bind(&"door"))
+	tween.tween_callback(Sfx.play.bind(&"door_song"))
 	tween.tween_property(_panel, "rotation:y", deg_to_rad(-100.0), 0.9).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
 	)

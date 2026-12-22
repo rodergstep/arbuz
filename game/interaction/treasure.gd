@@ -45,7 +45,7 @@ func find() -> void:
 		return
 	_found = true
 	SaveSystem.mark_encountered("treasure:%s" % word_id)
-	Sfx.play(&"chime")
+	Sfx.play(&"sparkle")
 	collision_layer = 0
 	if _solid != null:
 		_solid.queue_free()

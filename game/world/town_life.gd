@@ -26,6 +26,12 @@ const HOLD: float = 6.0
 const STAND_OFF: float = 2.5
 const GHOST_NEAR: float = 7.5
 const BACK_SPEED: float = 2.2
+## Each vehicle's engine: its sound, how deep it hums, decibels.
+const ENGINES: Dictionary[String, Array] = {
+	"tractor": ["res://audio/sfx/tractor_loop.ogg", 1.0, -4.0],
+	"double_decker": ["res://audio/sfx/engine_loop.ogg", 0.7, -7.0],
+	"taxi": ["res://audio/sfx/engine_loop.ogg", 0.95, -11.0],
+}
 ## Half the way between the axles.
 const AXLE: float = 2.0
 
@@ -46,9 +52,31 @@ func add_vehicle(model: String, word: StringName, path: Array[Vector3], speed: f
 	for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
 		parts.append(part)
 	SeeThrough.watch(parts[0], parts.slice(1))
-	_movers.append(
-		{"node": thing, "path": path, "next": (start + 1) % path.size(), "speed": speed, "wait": 0.0}
+	(
+		_movers
+		. append(
+			{
+				"node": thing,
+				"path": path,
+				"next": (start + 1) % path.size(),
+				"speed": speed,
+				"wait": 0.0,
+				"engine": _engine(thing, model),
+			}
+		)
 	)
+
+
+func _engine(vehicle: Node3D, model: String) -> AudioStreamPlayer3D:
+	var engine: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	Sfx.place_in_world(engine)
+	engine.stream = load(ENGINES[model][0])
+	engine.volume_db = ENGINES[model][2]
+	engine.pitch_scale = ENGINES[model][1]
+	engine.position.y = 1.0
+	engine.autoplay = true
+	vehicle.add_child(engine)
+	return engine
 
 
 ## An animal strolling between random spots within `radius` of `center`.
@@ -108,6 +136,11 @@ func _process(delta: float) -> void:
 	for m: Dictionary in _movers:
 		if m.has("path"):
 			_drive(m, delta)
+			# Standing it idles, driving it hums a little higher.
+			var engine: AudioStreamPlayer3D = m["engine"]
+			var low: float = engine.get_meta(&"low", engine.pitch_scale)
+			engine.set_meta(&"low", low)
+			engine.pitch_scale = low * (0.85 + 0.25 * float(m.get("pace", 0.0)) / float(m["speed"]))
 		else:
 			_wander(m, delta)
 

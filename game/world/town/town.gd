@@ -3,7 +3,7 @@ extends Node3D
 ## What both towns share: the hero, his car, Tygrytsa, the camera, input, and the quest's stage (QuestRunner
 ## calls it). A town sets its layout in _configure() and builds its land, houses and life in the _build_*
 ## methods (HillVillage, HarbourTown). What happens there has a part of its own, a child node each:
-## DoorQuestions, FindAndCount, Talks, TreasureHunt and TownScreens.
+## DoorQuestions, FindAndCount, Talks, TreasureHunt, Soundscape and TownScreens.
 
 const VILLAGE: String = "res://game/world/ukraine_village/hill_village.tscn"
 const ENGLAND: String = "res://game/world/england/harbour_town.tscn"
@@ -41,6 +41,13 @@ var treasures: Array[Array] = []
 var learning_spots: Array[Array] = []
 ## Tygrytsa says this when the town opens.
 var arrive_line: String = "line:intro"
+## What the town sounds like (Soundscape): its music, its water, what is heard from far away by day and by
+## night, and where a clock ticks.
+var sound_tune: String = "village"
+var sound_water: String = "stream"
+var sound_far: Array[StringName] = []
+var sound_far_night: Array[StringName] = [&"owl"]
+var sound_clock: Vector3 = Vector3.INF
 
 # --- Who is here --------------------------------------------------------------------------
 
@@ -61,6 +68,9 @@ var talks: Talks
 var treasure_hunt: TreasureHunt
 var screens: TownScreens
 var quest: QuestRunner
+## Set by DayNight and Weather.
+var is_night: bool = false
+var is_raining: bool = false
 ## True while a scene plays by itself (the ferry): clicks and keys wait.
 var cutscene: bool = false
 
@@ -101,6 +111,11 @@ func _build_story_cast() -> void:
 ## The chapter this town starts with.
 func _first_chapter() -> ChapterData:
 	return null
+
+
+## What he walks on here: grass, dirt, stone or wood (the sound of his steps).
+func surface(_at: Vector3) -> StringName:
+	return &"grass"
 
 
 ## Ends the prologue (the village's ferry).
@@ -144,6 +159,9 @@ func _ready() -> void:
 	var car_words: CarWords = CarWords.new()
 	add_child(car_words)
 	car_words.setup(car, learning)
+	var sounds: Soundscape = Soundscape.new()
+	add_child(sounds)
+	sounds.setup(self)
 	_build_pointer()
 	screens = TownScreens.new()
 	add_child(screens)
@@ -344,7 +362,7 @@ func enter_car() -> void:
 	car.driving = true
 	companion.follow = car
 	_drive_cam.priority = 20
-	Sfx.play(&"pop")
+	Sfx.play(&"car_door")
 	EventLog.log_event(&"car_enter")
 	if not _taught_car:
 		_taught_car = learning.offer(&"car", car.global_position, car.global_position + CAR_VIEW)
@@ -362,7 +380,7 @@ func exit_car() -> void:
 	hero.process_mode = Node.PROCESS_MODE_INHERIT
 	companion.follow = hero
 	_drive_cam.priority = 0
-	Sfx.play(&"pop")
+	Sfx.play(&"car_door")
 	EventLog.log_event(&"car_exit")
 
 
