@@ -55,7 +55,8 @@ void fragment() {
 	float patchy = noise(w * 0.45);
 	float fine = noise(w * 2.6);
 	// Bare: roads, trodden yards, the water's edge, and banks too steep for turf.
-	float bare_slope = smoothstep(0.24, 0.38, slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.06);
+	float torn = noise(w * 6.5);
+	float bare_slope = smoothstep(0.30, 0.36, slope + (patchy - 0.5) * 0.05 + (fine - 0.5) * 0.07 + (torn - 0.5) * 0.06);
 	float edge = min(road, bank - 0.45) + (patchy - 0.5) * 1.1 * smoothstep(-0.6, 0.6, bank) + (fine - 0.5) * 0.45;
 	edge = min(edge, 1.4 - 2.1 * max(here.a, 0.0) + (fine - 0.5) * 0.5);
 	edge = mix(edge, -1.0, bare_slope);
@@ -67,11 +68,13 @@ void fragment() {
 	meadow *= mix(vec3(0.72, 0.80, 0.70), vec3(1.22, 1.10, 0.86), broad);
 	// Lush and green low by the water, dry and pale on the tops and the steeper banks.
 	float dry = smoothstep(3.0, 11.0, v_world.y + (patchy - 0.5) * 2.0) * 0.8 + smoothstep(0.03, 0.16, slope) * 0.4;
-	float lush = smoothstep(9.0, 1.0, bank);
+	// At the rim it is the plain meadow the far land goes on with.
+	float inland = smoothstep(0.0, 9.0, reach - max(abs(w.x), abs(w.y)));
+	float lush = smoothstep(9.0, 1.0, bank) * inland;
 	meadow *= mix(vec3(1.0), vec3(1.34, 1.12, 0.74), clamp(dry * (1.0 - lush), 0.0, 1.0));
 	meadow *= mix(vec3(1.0), vec3(0.74, 0.92, 0.66), lush * 0.8);
 	// Fallen leaves and thin grass under the trees.
-	float wood = max(-here.a, 0.0) * smoothstep(0.25, 0.6, fine * 0.5 + patchy * 0.5 + max(-here.a, 0.0) * 0.45);
+	float wood = inland * max(-here.a, 0.0) * smoothstep(0.25, 0.6, fine * 0.5 + patchy * 0.5 + max(-here.a, 0.0) * 0.45);
 	vec3 litter = texture(dust_albedo, w * 0.55).rgb * mix(vec3(0.27, 0.23, 0.15), vec3(0.42, 0.30, 0.16), step(0.62, noise(w * 9.0)));
 	meadow = mix(meadow * mix(1.0, 0.8, wood), litter, wood * 0.62);
 	vec3 meadow_n = mix(texture(meadow_normal, uv1).rgb, texture(meadow_normal, uv2).rgb, swap);
@@ -88,6 +91,9 @@ void fragment() {
 	vec3 dirt = mix(mix(dust, stones, gravel), soil, bare_slope * smoothstep(0.0, 0.6, road));
 	vec3 dirt_n = mix(texture(dust_normal, uv3).rgb, texture(stones_normal, w * 0.5).rgb, gravel);
 	vec3 dirt_o = mix(texture(dust_orm, uv3).rgb, texture(stones_orm, w * 0.5).rgb, gravel);
+	// Roots and small stones show in a torn bank.
+	float roots = smoothstep(0.80, 0.90, 1.0 - abs(noise(vec2(w.x + w.y, v_world.y * 1.6) * 2.4) - 0.5) * 2.0);
+	dirt *= mix(1.0, mix(0.62, 1.25, torn), bare_slope) * (1.0 - 0.22 * roots * bare_slope);
 	float worn = rut(middle) * cart;
 	dirt *= mix(mix(0.92, 1.08, broad), 0.72, worn * 0.8);
 
@@ -95,13 +101,19 @@ void fragment() {
 	float grass = smoothstep(-0.35, 0.25, edge + (blades - 0.35) * 0.8);
 	float strip = step(0.6, bank) * cart * smoothstep(0.42, 0.12, middle + (patchy - 0.5) * 0.5) * smoothstep(0.34, 0.50, 0.5 + 0.25 * (sin(w.x * 0.9) + sin(w.y * 0.9)));
 	grass = max(grass, strip * 0.85);
+	// Rain stands in the ruts here and there, where the road is level.
+	float puddle = smoothstep(0.80, 0.84, noise(w * 0.55 + 60.0) * 0.72 + worn * 0.14 + patchy * 0.10 + fine * 0.05) * smoothstep(0.012, 0.004, slope) * step(road, 0.0);
+	grass *= 1.0 - puddle;
 	float seam = grass * (1.0 - grass) * 4.0;
 	float wet = smoothstep(0.35, -0.05, bank + (fine - 0.5) * 0.2);
 	ALBEDO = mix(dirt * mix(1.0, 0.55, wet), meadow, grass) * (1.0 - 0.28 * seam);
 	NORMAL_MAP = mix(dirt_n, meadow_n, grass);
 	NORMAL_MAP_DEPTH = mix(1.1, 0.8, grass);
 	vec3 orm = mix(dirt_o, meadow_o, grass);
+	ALBEDO = mix(ALBEDO, ALBEDO * 0.42, puddle);
+	NORMAL_MAP_DEPTH *= 1.0 - puddle * 0.96;
 	AO = orm.r;
 	ROUGHNESS = clamp(orm.g * mix(1.0, 0.94, worn), 0.55, 1.0) * mix(1.0, 0.6, wet);
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(ROUGHNESS, 0.06, puddle);
+	SPECULAR = mix(0.35, 0.6, puddle);
 }

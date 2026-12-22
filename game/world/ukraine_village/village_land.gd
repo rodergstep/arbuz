@@ -7,8 +7,8 @@ extends RefCounted
 ## Half the side of the shaped ground; coarser far land joins on at its rim.
 const REACH: float = 60.0
 ## Far land: a square this wide, on a coarse grid.
-const FAR_SIZE: float = 520.0
-const FAR_CELL: float = 5.0
+const FAR_SIZE: float = 480.0
+const FAR_CELL: float = 2.5
 const RIVER: Array[Vector2] = [
 	Vector2(120, -62),
 	Vector2(92, -40),
@@ -48,9 +48,10 @@ const LOOP: Array[Vector2] = [
 	Vector2(-35, 6),
 	Vector2(-30, 15),
 	Vector2(-27, 23),
-	Vector2(-25, 34),
-	Vector2(-16, 39),
-	Vector2(-5, 35),
+	Vector2(-26.5, 36.5),
+	Vector2(-20, 41.5),
+	Vector2(-12.5, 39.5),
+	Vector2(-6, 35.6),
 	Vector2(6, 32),
 	Vector2(17, 35),
 	Vector2(29, 32),
@@ -67,7 +68,7 @@ const STEEPEST: float = 0.138
 const DECK: float = 0.72
 ## Broad hills and hollows: x, z, how wide, how high.
 const HILLS: Array[Vector4] = [
-	Vector4(-32, -39, 13, 4.4),
+	Vector4(-32, -40, 14, 3.9),
 	Vector4(-46, -8, 13, 3.0),
 	Vector4(17, -20, 8, 1.3),
 	Vector4(36, -34, 16, 3.4),
@@ -76,8 +77,39 @@ const HILLS: Array[Vector4] = [
 	Vector4(-46, 42, 12, 1.6),
 	Vector4(-24, -27, 6, 0.7),
 ]
+## Old field terraces: middle, half size, height of one step.
+const TERRACES: Array[Array] = [
+	[Vector2(30, -29), Vector2(15, 14), 1.15],
+	[Vector2(-42, -16), Vector2(11, 12), 1.0],
+	[Vector2(-25, -37), Vector2(12, 8), 0.8],
+	[Vector2(34, 32), Vector2(16, 10), 0.6],
+]
+## A gully the rain has washed out, from the top wood down to the river: way, and how deep it gets.
+const GULLY: Array[Vector2] = [
+	Vector2(17.6, -41),
+	Vector2(19.4, -31),
+	Vector2(20.4, -24),
+	Vector2(26, -16.8),
+	Vector2(33, -14.2),
+	Vector2(41, -9.6)
+]
+const GULLY_DEPTH: float = 1.5
+## Hedges along old field borders.
+const HEDGES: Array[Array] = [
+	[Vector2(22.4, -39.5), Vector2(30, -36.5), Vector2(37.6, -28)],
+	[Vector2(-47, -21.5), Vector2(-40, -22), Vector2(-33.5, -18.5)],
+	[Vector2(12, 40.5), Vector2(24, 38.6), Vector2(36, 33.5)],
+	[Vector2(-44, 33), Vector2(-36, 35.4), Vector2(-30, 39.6)],
+	[Vector2(-47, -3.4), Vector2(-39, -6.4), Vector2(-33.4, -8.2)],
+]
 const POND: Vector2 = Vector2(-5.5, -15.5)
 const POND_HALF: Vector2 = Vector2(4.4, 3.0)
+## Where the car waits for the ferry.
+const LANDING: Vector2 = Vector2(35.4, -4.4)
+## Where ways meet, the road is trodden wide.
+const MEETINGS: Array[Vector2] = [
+	Vector2(-32, 11), Vector2(-16, -21), Vector2(23, 0.6), Vector2(-1, -26), Vector2(9, -6)
+]
 const WINDMILL: Vector2 = Vector2(-32, -39)
 ## The houses: x, z, turned from facing south (degrees, + is towards the east), half its plot.
 const HOUSES: Dictionary[StringName, Array] = {
@@ -126,6 +158,7 @@ var floors: Dictionary[StringName, float] = {}
 
 var _swell: FastNoiseLite = _noise(5, 0.032)
 var _lumps: FastNoiseLite = _noise(9, 0.14)
+var _creases: FastNoiseLite = _noise(13, 0.030)
 var _ridges: FastNoiseLite = _noise(4, 0.0068)
 var _ring: PackedVector2Array = PackedVector2Array()
 var _river_line: PackedVector2Array = PackedVector2Array()
@@ -156,6 +189,8 @@ func _init() -> void:
 	field.cut_river(river, RIVER_DEPTH, crossings)
 	_dig_pond()
 	field.soften(2)
+	field.settle_verges(0.5, 1.4, 1.2)
+	_clear_bridge_ends()
 	field.join(far_ground, FAR_CELL)
 
 
@@ -166,11 +201,43 @@ func ground(p: Vector2) -> float:
 		var away: float = p.distance_squared_to(Vector2(hill.x, hill.y))
 		if away < hill.z * hill.z * 6.0:
 			h += hill.w * exp(-away / (hill.z * hill.z))
+	for old: Array in TERRACES:
+		var t: float = ((p - (old[0] as Vector2)) / (old[1] as Vector2)).length()
+		if t < 1.0:
+			# Ploughed level again and again: broad treads and short grassy risers.
+			var step: float = old[2]
+			var up: float = h / step + 0.35 * _swell.get_noise_2d(p.x * 0.7 + 50.0, p.y * 0.7)
+			var tread: float = (floorf(up) + smoothstep(0.66, 1.0, up - floorf(up))) * step
+			h = lerpf(h, tread, 0.88 * smoothstep(1.0, 0.72, t))
+	# Creases and brows between the rounded hills.
+	h += 1.5 * (0.32 - absf(_creases.get_noise_2d(p.x, p.y))) * smoothstep(6.0, -14.0, p.y)
+	h -= _washed_out(p)
 	h += 0.75 * _swell.get_noise_2d(p.x, p.y) + 0.10 * _lumps.get_noise_2d(p.x, p.y)
 	var out: float = maxf(absf(p.x), absf(p.y)) - 46.0
 	if out > 0.0:
 		h += _far_climb(p, out)
 	return h
+
+
+## How much earth the rain has carried off at p: the gully's one side is steeper than the other.
+func _washed_out(p: Vector2) -> float:
+	if p.x < 13.0 or p.y > -5.0 or p.x > 46.0:
+		return 0.0
+	var best: float = INF
+	var side: float = 1.0
+	var down: float = 0.0
+	for i: int in GULLY.size() - 1:
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, GULLY[i], GULLY[i + 1])
+		var away: float = p.distance_to(near)
+		if away < best:
+			best = away
+			side = signf((GULLY[i + 1] - GULLY[i]).cross(p - near))
+			down = (
+				(i + near.distance_to(GULLY[i]) / GULLY[i].distance_to(GULLY[i + 1])) / (GULLY.size() - 1.0)
+			)
+	best += 0.7 * _lumps.get_noise_2d(p.x, p.y)
+	var wide: float = 2.3 if side > 0.0 else 4.2
+	return GULLY_DEPTH * smoothstep(0.0, 0.3, down) * (1.0 - smoothstep(0.5, wide, best))
 
 
 ## Beyond the edge the land climbs to ridges, highest in the north; the river keeps its valley.
@@ -186,7 +253,11 @@ func _far_climb(p: Vector2, out: float) -> float:
 func far_ground(p: Vector2) -> float:
 	var away: float = from_river(p)
 	var land: float = ground(p)
-	return land if away > 14.0 else lerpf(water_at(p) - 1.4, land, smoothstep(3.0, 14.0, away))
+	if away > 14.0:
+		return land
+	var water: float = water_at(p)
+	var bank: float = lerpf(water + 0.35, land, smoothstep(5.0, 14.0, away))
+	return lerpf(water - 0.9, bank, smoothstep(1.9, 3.9, away))
 
 
 ## The water's level abreast of p.
@@ -221,6 +292,20 @@ func _find_bridges() -> void:
 			for n: int in river.size():
 				var close: float = 1.0 - smoothstep(5.0, 11.0, river.flat(n).distance_to(at))
 				river.half[n] = lerpf(river.half[n], RealRiver.HALF, close)
+
+
+## No bank stands in the way at either end of a bridge, not even at its corners.
+func _clear_bridge_ends() -> void:
+	for i: int in bridges.size():
+		var middle: Vector2 = Vector2(bridges[i].x, bridges[i].z)
+		for k: int in field.heights.size():
+			var p: Vector2 = field.spot(k % field.side, k / field.side) - middle
+			if p.length_squared() > 90.0:
+				continue
+			var q: Vector2 = p.rotated(bridge_yaws[i]).abs()
+			var out: float = maxf(q.x - 5.0, q.y - 3.3)
+			var top: float = bridges[i].y + 0.015 + maxf(out, 0.0) * 0.55
+			field.heights[k] = minf(field.heights[k], top)
 
 
 func _level_houses() -> void:
@@ -270,11 +355,15 @@ func _lay_roads() -> void:
 	for deck: Vector3 in bridges:
 		for i: int in loop.size():
 			if loop.flat(i).distance_to(Vector2(deck.x, deck.z)) < 4.6:
-				fixed[i] = deck.y
+				# The road bed (0.05 lower) ends a hair above the boards: no lip to stop a wheel.
+				fixed[i] = deck.y + 0.065
 	loop.level_road(field.height, STEEPEST, fixed)
+	_vary_width()
 	ways.append(loop)
 	# The landing lane: from the loop down to the ferry.
 	_branch([Vector2(-32, 11), Vector2(-24, 8.5), Vector2(-15, 10), Vector2(-7, 9), Vector2(-2, 10)], LANE)
+	# Down to the ferry, above both bridges.
+	_branch([Vector2(23, 0.6), Vector2(28, -2.0), Vector2(32, -3.8), Vector2(LANDING.x, LANDING.y)], LANE)
 	# The mill track climbs round the hill to the windmill's door.
 	_branch(
 		[
@@ -288,7 +377,8 @@ func _lay_roads() -> void:
 		],
 		LANE,
 		true,
-		0.21
+		0.21,
+		0.95
 	)
 	# Footpaths to the doors.
 	_branch([Vector2(-5, -26.5), Vector2(-4.4, -29), Vector2(-5, -31.8)], TRAIL, false)
@@ -310,7 +400,25 @@ func _lay_roads() -> void:
 		field.trace_road(way)
 
 
-func _branch(through: Array[Vector2], width: float, wheels: bool = true, steepest: float = STEEPEST) -> void:
+## Carts keep to one line where it climbs and spread out on the level and where ways meet.
+func _vary_width() -> void:
+	for i: int in loop.size():
+		var j: int = loop.next(i)
+		var climb: float = (
+			absf(loop.points[j].y - loop.points[i].y) / maxf(loop.flat(i).distance_to(loop.flat(j)), 0.01)
+		)
+		var half: float = loop.half[i] * lerpf(1.06, 0.74, smoothstep(0.02, 0.12, climb))
+		for meet: Vector2 in MEETINGS:
+			half += 0.9 * smoothstep(5.0, 1.0, loop.flat(i).distance_to(meet))
+		loop.half[i] = half
+	for turn: int in 3:
+		for i: int in loop.size():
+			loop.half[i] = (loop.half[loop.previous(i)] + loop.half[i] * 2.0 + loop.half[loop.next(i)]) / 4.0
+
+
+func _branch(
+	through: Array[Vector2], width: float, wheels: bool = true, steepest: float = STEEPEST, sunk: float = 0.0
+) -> void:
 	var way: LandPath = LandPath.lay(
 		PackedVector2Array(through), width, 0.12 if wheels else 0.06, false, wheels
 	)
@@ -320,6 +428,11 @@ func _branch(through: Array[Vector2], width: float, wheels: bool = true, steepes
 	if loop.flat(from).distance_to(way.flat(0)) < 3.0:
 		fixed[0] = loop.points[from].y
 	way.level_road(field.height, steepest if wheels else 0.36, fixed)
+	if sunk > 0.0:
+		# Hundreds of years of carts and rain: the lane lies below its banks.
+		for i: int in way.size():
+			var t: float = float(i) / (way.size() - 1)
+			way.points[i].y -= sunk * smoothstep(0.12, 0.34, t) * smoothstep(0.86, 0.66, t)
 	ways.append(way)
 
 
@@ -377,7 +490,10 @@ func water_mesh() -> MeshInstance3D:
 	const ACROSS: int = 4
 	for i: int in river.size():
 		var side: Vector2 = river.along(i).orthogonal()
-		var wide: float = river.half[i] + 1.4
+		var here: Vector2 = river.flat(i)
+		var wide: float = (
+			river.half[i] + lerpf(1.4, 0.5, smoothstep(-2.0, 6.0, maxf(absf(here.x), absf(here.y)) - REACH))
+		)
 		for k: int in ACROSS + 1:
 			var off: float = lerpf(-wide, wide, float(k) / ACROSS)
 			var p: Vector2 = river.flat(i) + side * off

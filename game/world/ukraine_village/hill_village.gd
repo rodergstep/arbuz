@@ -9,6 +9,19 @@ const WALLS: Vector3 = Vector3(5, 3.5, 4.5)
 ## No way over: this high, from the ground up.
 const WALL_HIGH: float = 3.0
 ## The mill looks a little towards the village; its hub, in the model.
+## How far the rail ends of a bridge open out.
+const WING_SPLAY: float = 0.7
+## The ferry sails this far up the river (metres), away from the bridges.
+const SAIL: int = 26
+## Each family's own house: model and half its length.
+const KINDS: Dictionary[StringName, Array] = {
+	&"green": ["hata", 2.5],
+	&"west": ["hata_long", 3.2],
+	&"bend": ["hata_tall", 2.5],
+	&"top": ["hata_small", 2.35],
+	&"pond": ["hata_small", 2.35],
+	&"farm": ["hata_long", 3.2],
+}
 const MILL_YAW: float = 16.0
 const MILL_HUB: Vector3 = Vector3(0, 5.75, 2.35)
 
@@ -31,14 +44,14 @@ func _configure() -> void:
 	hero_start = land.on(-13, 5)
 	car_start = land.on(-20.5, 9.0)
 	door_pos = Vector3(-5, land.floors[&"door"], -32)
-	var dock: int = land.river.nearest(Vector2(-3, 14.5))
+	var dock: int = land.river.nearest(VillageLand.LANDING + Vector2(3.6, 2.6))
 	places = {
 		&"postman": land.on(-17.5, 5.2),
 		&"meet_postman": land.on(-16.4, 7.4),
 		&"first_walk": land.on(-8.6, 4.6),
-		&"landing": land.on(-3.4, 10.2),
+		&"landing": land.on(VillageLand.LANDING.x, VillageLand.LANDING.y),
 		&"ferry": land.river.points[dock],
-		&"ferry_away": land.river.points[maxi(dock - 18, 0)],
+		&"ferry_away": land.river.points[maxi(dock - SAIL, 0)],
 		&"drive_west": land.on(-33.6, 1.0),
 		&"drive_north": land.on(-1.0, -26.4),
 		&"drive_home": land.on(-15.6, -14.0),
@@ -112,14 +125,51 @@ func _build_road() -> void:
 		bridge.rotation.y = yaw
 		add_child(bridge)
 		Blocks.hidden_solid(_nav, deck + Vector3(0, -0.2, 0), Vector3(7.2, 0.4, 5.5)).rotation.y = yaw
+		for end: float in [0.0, PI]:
+			_threshold(deck, yaw + end)
 		for side: float in [-2.75, 2.75]:
 			var rail: Vector3 = deck + Vector3(0, 0.5, side).rotated(Vector3.UP, yaw)
 			Blocks.hidden_solid(_nav, rail, Vector3(7.2, 1.1, 0.2)).rotation.y = yaw
+			for end: float in [-1.0, 1.0]:
+				_wing_rail(deck, yaw, end, signf(side))
+
+
+## The rails open out at both ends of a bridge, so a car that comes in askew slides onto the deck.
+func _wing_rail(deck: Vector3, yaw: float, end: float, side: float) -> void:
+	var turn: float = yaw + (0.0 if end > 0.0 else PI) - end * side * WING_SPLAY
+	var corner: Vector3 = deck + Vector3(end * 3.4, 0.0, side * 2.7).rotated(Vector3.UP, yaw)
+	var wing: MeshInstance3D = MeshInstance3D.new()
+	wing.mesh = RealMaterials.mesh("bridge_wing")
+	wing.position = corner
+	wing.rotation.y = turn
+	add_child(wing)
+	var middle: Vector3 = corner + Vector3(1.05, 0.4, 0.0).rotated(Vector3.UP, turn)
+	Blocks.hidden_solid(_nav, middle, Vector3(2.2, 1.3, 0.2)).rotation.y = turn
+
+
+## A long low hump where a deck meets the road: neither way is there a lip that would stop a wheel.
+func _threshold(deck: Vector3, yaw: float) -> void:
+	var points: PackedVector3Array = PackedVector3Array()
+	for p: Vector2 in [Vector2(2.2, -0.02), Vector2(3.1, 0.035), Vector2(4.3, 0.035), Vector2(6.2, -0.13)]:
+		for z: float in [-2.6, 2.6]:
+			points.append(Vector3(p.x, p.y, z))
+			points.append(Vector3(p.x, -0.3, z))
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = points
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = hull
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = Blocks.LAYER_WORLD
+	body.add_child(shape)
+	body.position = deck
+	body.rotation.y = yaw
+	_nav.add_child(body)
 
 
 func _build_river() -> void:
 	var water: MeshInstance3D = land.water_mesh()
 	LandLook.wet(water, true)
+	LandLook.foam(water, plants.breaks + _bridge_posts())
 	add_child(water)
 	var pond: MeshInstance3D = land.pond_mesh()
 	LandLook.wet(pond, false)
@@ -151,6 +201,17 @@ func _build_river() -> void:
 	for k: int in shore.size():
 		wall(shore[k], shore[(k + 1) % shore.size()], 0.6, 0.3)
 	no_way(shore, land.pond_level - 1.0, 3.0)
+
+
+## Bridge posts and stones in the stream (x, z, radius): only there the water breaks white.
+func _bridge_posts() -> Array[Vector3]:
+	var posts: Array[Vector3] = []
+	for i: int in land.bridges.size():
+		for x: float in [-1.5, 1.5]:
+			for z: float in [-2.1, 2.1]:
+				var at: Vector3 = land.bridges[i] + Vector3(x, 0, z).rotated(Vector3.UP, land.bridge_yaws[i])
+				posts.append(Vector3(at.x, at.z, 0.16))
+	return posts
 
 
 func _on_bridge(p: Vector2, within: float) -> bool:
@@ -210,10 +271,16 @@ func _build_hata(key: StringName) -> void:
 	var row: Array = VillageLand.HOUSES[key]
 	var at: Vector2 = row[0]
 	var yaw: float = row[1]
+	var kind: Array = KINDS[key]
+	var walls: Vector3 = Vector3(float(kind[1]) * 2.0, WALLS.y, WALLS.z)
 	var spot: Vector3 = Vector3(at.x, land.floors[key], at.y)
-	Blocks.hidden_solid(_nav, spot + Vector3(0, WALLS.y / 2.0, 0), WALLS).rotation_degrees.y = yaw
-	add_child(Blocks.prop("hata", spot, 180.0 + yaw))
-	_footing(spot, yaw, Vector2(WALLS.x + 0.3, WALLS.z + 0.3))
+	Blocks.hidden_solid(_nav, spot + Vector3(0, walls.y / 2.0, 0), walls).rotation_degrees.y = yaw
+	var hata: MeshInstance3D = MeshInstance3D.new()
+	hata.mesh = RealMaterials.mesh(kind[0])
+	hata.position = spot
+	hata.rotation_degrees.y = 180.0 + yaw
+	add_child(hata)
+	_footing(spot, yaw, Vector2(walls.x + 0.3, walls.z + 0.3))
 
 
 ## A stone footing down into the terrace: a house on a slope never floats.
@@ -258,8 +325,11 @@ func _build_scenery() -> void:
 
 
 ## Something solid standing at (x, z).
-func block(at: Vector2, size: Vector2, high: float) -> void:
-	Blocks.hidden_solid(_nav, land.on(at.x, at.y, high / 2.0 - 0.1), Vector3(size.x, high + 0.2, size.y))
+func block(at: Vector2, size: Vector2, high: float, yaw: float = 0.0) -> void:
+	var body: StaticBody3D = Blocks.hidden_solid(
+		_nav, land.on(at.x, at.y, high / 2.0 - 0.1), Vector3(size.x, high + 0.2, size.y)
+	)
+	body.rotation_degrees.y = yaw
 
 
 func _build_grass() -> void:
@@ -290,13 +360,13 @@ func _sail() -> Tween:
 	var from: int = land.river.nearest(Vector2(places[&"ferry"].x, places[&"ferry"].z))
 	var sail: Tween = create_tween()
 	var go: Callable = func(gone: float) -> void:
-		var i: int = from - int(gone)
+		var i: int = maxi(from - int(gone), 1)
 		var here: Vector3 = land.river.points[i].lerp(land.river.points[i - 1], gone - int(gone))
 		var ahead: Vector3 = here - ferry.global_position
 		ferry.global_position = here
 		if Vector2(ahead.x, ahead.z).length() > 0.002:
 			ferry.rotation.y = lerp_angle(ferry.rotation.y, atan2(-ahead.x, -ahead.z), 0.05)
-	sail.tween_method(go, 0.0, 18.0, 8.0).set_trans(Tween.TRANS_SINE)
+	sail.tween_method(go, 0.0, float(SAIL), 10.0).set_trans(Tween.TRANS_SINE)
 	return sail
 
 

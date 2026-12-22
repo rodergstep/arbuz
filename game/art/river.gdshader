@@ -10,11 +10,15 @@ uniform float clearness = 0.55; // metres of water until the bed is gone
 uniform float flow = 0.55;
 uniform float river_x = 12.0;
 uniform bool ribbon = false; // the mesh follows a winding river: UV is metres across and along the stream
+uniform bool quiet = false; // a small inland stream: no white line along the banks, foam only at `breaks`
+uniform vec3 breaks[24]; // stones and posts in the stream: x, z, radius
+uniform int break_count = 0;
 uniform sampler2D dice : filter_nearest, repeat_enable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying vec2 v_stream;
+varying vec2 v_place;
 
 float hash(vec2 p) {
 	return texelFetch(dice, ivec2(floor(p)) & ivec2(255), 0).r;
@@ -38,6 +42,7 @@ float waves(vec2 p, float detail) {
 }
 
 void vertex() {
+	v_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	v_stream = ribbon ? UV : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
@@ -71,6 +76,13 @@ void fragment() {
 	vec3 body = mix(shallow, deep, smoothstep(0.10, 0.62, water + h * 0.18));
 	// A thin bright line laps at the bank.
 	float lap = smoothstep(0.075, 0.02, water + h * 0.07) * smoothstep(0.0, 0.012, water);
+	if (quiet) {
+		lap = 0.0;
+		for (int i = 0; i < break_count; i++) {
+			float ring = distance(v_place, breaks[i].xy) - breaks[i].z;
+			lap = max(lap, 0.45 * smoothstep(0.13, 0.0, ring + (noise(w * 9.0 - vec2(0.0, TIME * flow * 3.0)) - 0.5) * 0.30));
+		}
+	}
 	ALBEDO = mix(body * cover, vec3(0.72, 0.78, 0.78), lap * 0.45);
 	EMISSION = bed * (1.0 - cover) * (1.0 - lap * 0.45) * vec3(0.80, 0.90, 0.92);
 	ROUGHNESS = mix(0.16, 0.06, near);

@@ -5,6 +5,7 @@ extends RefCounted
 ## see, the ground you walk on, Land.height and the plants. The grid also remembers how far each spot is
 ## from a road and from water, baked into one texture for the ground shader.
 
+const SETTLE_PASSES: int = 30
 const CELL: float = 0.5
 const CHUNK_CELLS: int = 30
 ## Farther from a road or a river than this is all the same.
@@ -175,10 +176,30 @@ func cut_roads(shoulder: float = 7.0) -> void:
 		if edge >= shoulder:
 			continue
 		var move: float = absf(heights[k] - _road_level[k])
-		var soft: float = clampf(1.0 + move * 2.4, 1.2, shoulder)
+		# Cut banks stand steep, filled ones slide out flat.
+		var soft: float = clampf(1.0 + move * (1.9 if heights[k] > _road_level[k] else 2.4), 1.2, shoulder)
 		# The bed lies a little lower than its verges: years of wheels.
 		var bed: float = _road_level[k] - 0.05
 		heights[k] = lerpf(bed, heights[k], smoothstep(0.0, soft, edge))
+
+
+## Loose earth beside a road settles: nothing within `verge` metres of its edge stays steeper than
+## `steepest` (rise over run), so a wheel off the road climbs a bank instead of hitting a step.
+func settle_verges(steepest: float, verge: float, water: float) -> void:
+	var loose: PackedInt32Array = PackedInt32Array()
+	for k: int in heights.size():
+		var inside: bool = k % side < side - 1 and k < heights.size() - side
+		if inside and road_edge[k] < verge and shore[k] > water:
+			loose.append(k)
+	var most: float = steepest * CELL
+	for i: int in SETTLE_PASSES:
+		for k: int in loose:
+			for other: int in [k + 1, k + side]:
+				var step: float = heights[other] - heights[k]
+				if absf(step) > most:
+					var slide: float = (absf(step) - most) * 0.5 * signf(step)
+					heights[k] += slide
+					heights[other] -= slide
 
 
 ## Cuts a river. Outer banks of a bend are steep and eroded, inner ones a shallow gravel beach; `depth`
