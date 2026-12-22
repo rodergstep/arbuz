@@ -47,7 +47,7 @@ def face():
     out = []
     for x, z, side, (gx, gy, gf) in build_boy.FACE:
         if side is None and 0.015 < x < 0.041 and 1.245 < z < 1.259:  # rim of the eye opening
-            gx, gy, gf = lid(94 + (gx - 94) * (e * 0.5 + 0.5), 431 + (gy - 431) * e * (ME["lid"] if gy < 431 and e < 1 else 1.0))
+            gx, gy, gf = lid(94 + (gx - 94) * (e * 0.5 + 0.5), 431 + (gy - 431) * e * (ME["lid"] / build_boy.LID if gy < 431 and e < 1 else 1.0))
         elif x == 0 and z == 1.222:
             gy, gf = gy + 5 * nose, gf + 17 * nose
         elif x == 0 and z in (1.235, 1.251):
@@ -96,7 +96,7 @@ def body():
     b.co = relax(b.co, b.base.faces, legs, 40, 0.6)
     x, y, f = np.abs(b.co[:, 0]) / PX, D.ground - b.co[:, 2] / PX, -b.co[:, 1] / PX
     e = ME["eye"]
-    rim = np.sqrt(((x - 94) / (62 * (e * 0.5 + 0.5))) ** 2 + ((y - 431) / (60 * e * np.where((y < 431) & (e < 1), ME["lid"], 1.0))) ** 2)
+    rim = np.sqrt(((x - 94) / (62 * (e * 0.5 + 0.5))) ** 2 + ((y - 431) / (60 * e * np.where(y < 431, ME["lid"] if e < 1 else build_boy.LID, 1.0))) ** 2)
     calm = smooth(0.8, 0.98, rim) * (f > -20) * (x < 190) * (x > 34) * (1 - smooth(520, 535, y) * (x < 85)) * up
     b.co = relax(b.co, b.base.faces, calm, 60, 0.62)
     front = up * (f > 20)
@@ -107,7 +107,7 @@ def body():
     b.co = relax(b.co, b.base.faces, low, 14)
     b.co += build_boy._normals(b.co, b.base.faces) * hand[:, None] * (5.0 if not grown else 6.0) * PX
     b.co = relax(b.co, b.base.faces, hand * 0.7, 2)
-    character_face.learn(b, D, EYE, close=(3.25 * (e * 0.5 + 0.5), 6.2 * e), lip=24, seam=SEAM)
+    character_face.learn(b, D, EYE, close=(3.25 * (e * 0.5 + 0.5), 6.2 * e if e < 1 else 5.7), lip=24, seam=SEAM)
     return b
 
 
@@ -332,11 +332,11 @@ def build():
     skin.data.materials.append(material("skin", "F3C7A4", 0.55))
     modify(skin, "SUBSURF", levels=1, render_levels=1)
     e = ME["eye"]
-    eyes(D, EYE, size=36 * (0.35 + 0.65 * e), pupil=(20 if e == 1 else 16.5) * (0.35 + 0.65 * e))
-    brows_and_lashes(D, EYE, b, 351 + 28 * (1 - e), rim=47.5 * (0.25 + 0.75 * e), bold=ME["brow"], lash_wide=ME["lash"], lash_from=168 if e == 1 else 150, lash_high=1.0 if e == 1 else e * 0.84 / (0.25 + 0.75 * e) * 1.03)
+    eyes(D, EYE, size=(42 if e == 1 else 37) * (0.35 + 0.65 * e), pupil=(23 if e == 1 else 17) * (0.35 + 0.65 * e))
+    brows_and_lashes(D, EYE, b, (347 if e == 1 else 351) + 28 * (1 - e), rim=47.5 * (0.25 + 0.75 * e), bold=ME["brow"], lash_wide=ME["lash"], lash_from=168 if e == 1 else 150, lash_high=build_boy.LID + 0.02 if e == 1 else e * 0.84 / (0.25 + 0.75 * e) * 1.03)
     globals()["dress_" + NAME](b)
     character_face.follow(skin)
-    character_face.mouth(D, b, SEAM, 50)
+    character_face.mouth(D, b, SEAM, 63)
     return b
 
 
@@ -546,7 +546,7 @@ def colours(tx, parts):
         if not len(q):
             continue
         if part == "skin":
-            paint.skin(tx, q, ME["skin"], *((1.0, 1.0) if ME["high"] <= 1.2 else (0.62 if ME["lash"] > 1 or NAME == "grandma" else 0.42, ME["eye"])))
+            paint.skin(tx, q, ME["skin"], *((1.0, 1.0, build_boy.LID) if ME["high"] <= 1.2 else (0.62 if ME["lash"] > 1 or NAME == "grandma" else 0.42, ME["eye"])))
             if "lash" in PEOPLE[NAME]:
                 lips = np.linalg.norm(tx.colour[q] - paint.rgb("C9605A"), axis=1)
                 k = smooth(0.32, 0.08, lips) * (np.abs(tx.x[q]) < 64) * (tx.y[q] > 536) * (tx.y[q] < 576) * (tx.f[q] > 120)
@@ -562,7 +562,7 @@ def colours(tx, parts):
         elif part == "lash":
             paint.strands(tx, q, "2A150B", "3A2012", "4A2A18", 0.6)
         elif part in ("iris", "pupil", "eye_white"):
-            paint.eye(tx, q, *ME["iris"], part)
+            paint.eye(tx, q, *ME["iris"], part, (EYE[0] - 3, EYE[1]), 0.35 + 0.65 * ME["eye"])
         elif part == "linen":
             embroidered(tx, q, False)
         elif part == "linen_band":

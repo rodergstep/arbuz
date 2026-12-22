@@ -248,8 +248,8 @@ def stroke(x, y, a, b, w0, w1, bend=0.0):
     return smooth(1.6, -1.6, np.abs(off) - w) * (t < 1.02) * (t > -0.04)
 
 
-def skin(tx, q, tones, blush=1.0, eye=1.0):
-    """blush: rosy cheeks against a child's; eye: how far the eyes open against the boy's."""
+def skin(tx, q, tones, blush=1.0, eye=1.0, lid=1.0):
+    """lid: how high the upper lid stands (1 = wide open); blush: rosy cheeks against a child's; eye: how far the eyes open against the boy's."""
     x, y, f = np.abs(tx.x[q]), tx.y[q], tx.f[q]
     p = tx.p[q]
     base = mix(rgb(tones[0]), rgb(tones[1]), 0.5 + 0.5 * cloud(p / 60, 1))
@@ -259,14 +259,16 @@ def skin(tx, q, tones, blush=1.0, eye=1.0):
     red += spot(64, 1262, 34, 0.25) * front + smooth(1080, 1130, y) * 0.35 * (x > 210)
     base = mix(base, rgb("E8866C"), np.clip(red, 0, 0.8))
     # Lips follow the seam of the mouth.
-    seam = 555 - 13 * np.clip(x / 62, 0, 1.2) ** 2
-    up, low = 10 * np.sqrt(np.clip(1 - (x / 62) ** 2, 0, 1)), 15 * np.sqrt(np.clip(1 - (x / 57) ** 2, 0, 1))
-    lips = smooth(-1, 0, (y - seam) / np.maximum(up, 0.1)) * smooth(1.1, 0.5, (y - seam) / np.maximum(low, 0.1)) * (x < 62) * (f > 120)
+    seam = 556 - 21 * np.clip(x / 67, 0, 1.2) ** 2
+    up, low = 10 * np.sqrt(np.clip(1 - (x / 67) ** 2, 0, 1)), 15 * np.sqrt(np.clip(1 - (x / 61) ** 2, 0, 1))
+    # Soft towards the corners, and never thinner than the fold of the lip itself (else pale streaks show).
+    up, low = np.maximum(up, 5), np.maximum(low, 6)
+    lips = smooth(-1.1, -0.3, (y - seam) / up) * smooth(1.2, 0.45, (y - seam) / low) * smooth(70, 58, x) * (f > 120)
     base = mix(base, rgb("C9605A"), 0.75 * lips)
-    line = np.exp(-(((y - seam) / 1.7) ** 2)) * (x < 63) * (f > 120)
+    line = np.exp(-(((y - seam) / 1.7) ** 2)) * (x < 69) * (f > 120)
     base = mix(base, rgb("6E2A28"), 0.85 * line)
     # The soft crease over the eye and the warm edge of the lids.
-    r = np.hypot((x - 94) / (0.5 + 0.5 * eye), (y - 431) / np.where(y < 431, 1.0, eye))
+    r = np.hypot((x - 94) / (0.5 + 0.5 * eye), (y - 431) / np.where(y < 431, lid, eye))
     under = 1.0 if eye == 1 else np.where(y < 431, 1.0, 0.45)
     base = mix(base, rgb("B9705A"), 0.35 * under * np.exp(-(((r - 50) / 7) ** 2)) * front)
     fine = noise(p / 1.7, 5) * 0.5 + noise(p / 4.0, 6) * 0.5
@@ -341,7 +343,8 @@ def canvas(tx, q, colour):
     tx.rough[q] = 0.78
 
 
-def eye(tx, q, inner, outer, kind):
+def eye(tx, q, inner, outer, kind, middle=None, size=1.0):
+    """middle: of the right iris in the drawing, for the painted spark; both eyes have it on the same side."""
     u, v, p = tx.u[q], tx.v[q], tx.p[q]
     if kind == "pupil":
         tx.colour[q] = rgb("0B0808")
@@ -354,6 +357,12 @@ def eye(tx, q, inner, outer, kind):
         tx.colour[q] = c
     else:
         tx.colour[q] = mix(rgb("F7F4EE"), rgb("E9D3C8"), 0.25 + 0.25 * cloud(p / 14, 2))
+    if middle and kind != "eye_white":
+        x, y = tx.x[q], tx.y[q]
+        x = x - np.where(x > 0, middle[0], -middle[0])
+        spark = smooth(1.12, 0.88, np.hypot((x + 13 * size) / 8.5, (y - middle[1] + 15 * size) / 10) / size)
+        spark = np.maximum(spark, 0.55 * smooth(1.2, 0.8, np.hypot(x - 14 * size, y - middle[1] - 17 * size) / (4.5 * size)))
+        tx.colour[q] = mix(tx.colour[q], rgb("FFFFFF"), spark)
     tx.rough[q] = 0.07
 
 

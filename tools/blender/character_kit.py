@@ -569,13 +569,13 @@ def eyes(draw, EYE, iris="8A5A2E", size=36, pupil=20):
         ball = bpy.context.object
         ball.name = "Eye"
         ball.data.materials.append(material("eye_white", "F6F3EC", 0.2))
-        for name, colour, half, push in (("iris", iris, size, 1.0), ("pupil", "17100C", pupil, 1.8)):
+        for name, colour, half, push in (("iris", iris, size, 0.2), ("pupil", "17100C", pupil, 0.8)):
             rings = []
-            for k in (0, 0.25, 0.5, 0.7, 0.85, 1.0):
+            for k in (0.03, 0.25, 0.5, 0.7, 0.85, 1.0):
                 h = half * k
                 a = np.linspace(0, 2 * math.pi, 40, endpoint=False)
                 rings.append(np.array([draw.p((EYE[0] - 3) * s + math.cos(t) * h, EYE[1] + math.sin(t) * h * 1.08, ball_f(EYE, math.cos(t) * h - 3 * s, math.sin(t) * h * 1.08) + push) for t in a]))
-            disc = loft(name, rings)
+            disc = loft(name, rings, (True, False))
             disc.data.materials.append(material(name, colour, 0.15))
             out.append(disc)
         out.append(ball)

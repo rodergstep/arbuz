@@ -29,8 +29,10 @@ const STROLL_SPEED: float = 0.78
 const GIRL_SPEED: float = 0.58
 ## Render layer only people are on, for their own soft light.
 const LAYER: int = 1 << 11
+const SKIN: Shader = preload("res://game/art/people.gdshader")
 
 static var fresh: bool = true
+static var _skins: Dictionary[Material, ShaderMaterial] = {}
 
 
 static func make(person: String) -> Node3D:
@@ -99,6 +101,10 @@ static func _soften(model: Node3D, fill_energy: float) -> void:
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node
 		mesh.layers |= LAYER
+		for i: int in mesh.mesh.get_surface_count():
+			var skin: ShaderMaterial = _skin(mesh.mesh.surface_get_material(i) as BaseMaterial3D)
+			if skin != null:
+				mesh.set_surface_override_material(i, skin)
 		if mesh.name == &"Face":
 			# The nose and lids would throw hard little shadows over the cheeks; hair and body still do.
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -112,6 +118,20 @@ static func _soften(model: Node3D, fill_energy: float) -> void:
 	fill.omni_range = 2.4 if VILLAGERS.has(String(model.get_meta("person", ""))) else 4.0
 	fill.position = Vector3(-0.5, 1.7, -1.7)
 	model.add_child(fill)
+
+
+## The same pictures under the people's own light (people.gdshader); one material for all copies.
+static func _skin(from: BaseMaterial3D) -> ShaderMaterial:
+	if from == null or from.albedo_texture == null:
+		return null
+	if not _skins.has(from):
+		var skin: ShaderMaterial = ShaderMaterial.new()
+		skin.shader = SKIN
+		skin.set_shader_parameter(&"albedo_map", from.albedo_texture)
+		skin.set_shader_parameter(&"normal_map", from.normal_texture)
+		skin.set_shader_parameter(&"orm_map", from.roughness_texture)
+		_skins[from] = skin
+	return _skins[from]
 
 
 ## A node called Head that follows the head and stands upright, for hats.

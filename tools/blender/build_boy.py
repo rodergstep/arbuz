@@ -8,6 +8,7 @@ from character_kit import *  # noqa: E402,F403
 
 D = Draw(1520)
 EYE = (94, 431, 113, 61)
+LID = 0.8  # how high the upper lid stands over the middle of the eye, against wide open
 
 
 def lid(x, y):
@@ -25,15 +26,15 @@ FACE = [
     (0, 1.168, None, (0, 610, 170)), (0, 1.158, 0.075, (0, 635, 128)), (0, 1.152, 0.042, (0, 640, 45)),
     (0, 1.29, -0.089, (0, 370, -212)), (0, 1.335, -0.065, (0, 245, -150)), (0, 1.245, -0.082, (0, 500, -180)),
     (0, 1.212, -0.055, (0, 590, -100)), (0, 1.17, -0.056, (0, 650, -72)), (0, 1.135, 0.028, (0, 690, 48)),
-    (0.0155, 1.2495, None, lid(45, 436)), (0.0405, 1.2505, None, lid(136, 424)),
-    (0.029, 1.2585, None, lid(94, 386)), (0.029, 1.2458, None, lid(95, 475)),
-    (0.02, 1.2565, None, lid(64, 398)), (0.0375, 1.2565, None, lid(125, 398)),
+    (0.0155, 1.2495, None, lid(45, 436)), (0.0405, 1.2505, None, lid(136, 426)),
+    (0.029, 1.2585, None, lid(94, 395)), (0.029, 1.2458, None, lid(95, 475)),
+    (0.02, 1.2565, None, lid(64, 405)), (0.0375, 1.2565, None, lid(125, 404)),
     (0.021, 1.2465, None, lid(66, 466)), (0.037, 1.247, None, lid(125, 464)),
     (0.03, 1.272, None, (98, 342, 176)), (0.052, 1.268, None, (160, 352, 122)), (0.047, 1.25, None, (160, 428, 124)), (0.028, 1.205, None, (80, 531, 177)),
     (0.03, 1.236, None, (96, 502, 165)), (0.04, 1.215, None, (118, 538, 160)),
     (0.055, 1.235, None, (172, 478, 104)), (0.015, 1.219, None, (25, 491, 188)),
-    (0.008, 1.198, None, (20, 541, 190)), (0.0205, 1.189, None, (62, 542, 169)),
-    (0.01, 1.184, None, (28, 566, 184)), (0.02, 1.166, None, (66, 617, 146)),
+    (0.008, 1.198, None, (21, 540, 190)), (0.0205, 1.189, None, (66, 535, 166)),
+    (0.01, 1.184, None, (29, 565, 184)), (0.02, 1.166, None, (66, 617, 146)),
     (0.044, 1.18, None, (142, 582, 84)), (0.071, 1.28, 0.0, (204, 390, -12)),
     (0.0705, 1.303, 0.0, (199, 332, -15)), (0.06, 1.331, 0.0, (170, 266, -15)),
     (0.036, 1.349, 0.0, (100, 207, -15)), (0.063, 1.208, 0.012, (186, 522, -12)),
@@ -77,18 +78,18 @@ def body():
     leg = b.weights['thigh_l'] + b.weights['thigh_r'] + b.weights['calf_l'] + b.weights['calf_r']
     b.co = relax(b.co, b.base.faces, leg, 40, 0.6)
     x, y, f = np.abs(b.co[:, 0]) / PX, 1520 - b.co[:, 2] / PX, -b.co[:, 1] / PX
-    rim = np.sqrt(((x - 94) / 62) ** 2 + ((y - 431) / 60) ** 2)
+    rim = np.sqrt(((x - 94) / 62) ** 2 + ((y - 431) / np.where(y < 431, 60 * LID, 60)) ** 2)
     calm = smooth(0.8, 0.98, rim) * (f > -20) * (x < 190) * (x > 34) * (1 - smooth(520, 535, y) * (x < 85)) * face
     b.co = relax(b.co, b.base.faces, calm, 60, 0.62)
     front = face * (f > 20)
-    b.co = swell(b.co, _normals(b.co, b.base.faces), D, [(128, 512, 48, 13), (92, 497, 24, 6), (60, 512, 20, 5)], front)
+    b.co = swell(b.co, _normals(b.co, b.base.faces), D, [(128, 503, 48, 15), (92, 497, 24, 6), (60, 512, 20, 5)], front)
     b.co = relax(b.co, b.base.faces, calm * 0.7, 4)
     low = smooth(0.8, 0.95, rim) * smooth(1.7, 1.3, rim) * (y > 452) * (f > 20)
     b.co = relax(b.co, b.base.faces, low, 14)
     fat = _normals(b.co, b.base.faces) * hand[:, None]
     b.co += fat * 5.0 * PX
     b.co = relax(b.co, b.base.faces, hand * 0.7, 2)
-    character_face.learn(b, D, EYE, lip=24, seam=555)
+    character_face.learn(b, D, EYE, close=(3.25, 5.7), lip=24, seam=555)
     return b
 
 
@@ -336,13 +337,13 @@ def build():
     skin.data.materials.append(material("skin", "F3C7A4", 0.55))
     modify(skin, "SUBSURF", levels=1, render_levels=1)
     hair(b)
-    eyes(D, EYE)
-    brows_and_lashes(D, EYE, b)
+    eyes(D, EYE, size=42, pupil=23)
+    brows_and_lashes(D, EYE, b, 347, lash_high=LID + 0.02)
     shirt(b)
     shorts(b)
     socks_and_shoes()
     character_face.follow(skin)
-    character_face.mouth(D, b, 555, 50)
+    character_face.mouth(D, b, 555, 63)
     return b
 
 
@@ -355,7 +356,7 @@ def colours(tx, parts):
         if not len(q):
             continue
         if part == "skin":
-            paint.skin(tx, q, ("EFB78F", "F8CFAE"))
+            paint.skin(tx, q, ("EFB78F", "F8CFAE"), lid=LID)
         elif part == "hair":
             paint.strands(tx, q, "3A1D0C", "66381A", "A5662F", 0.5)
         elif part == "hair_cap":
@@ -400,7 +401,7 @@ def colours(tx, parts):
         elif part == "lace":
             paint.plain(tx, q, "F6F3EC", 0.8, 0.08, 0.6)
         elif part in ("iris", "pupil", "eye_white"):
-            paint.eye(tx, q, "A8713A", "5A3216", part)
+            paint.eye(tx, q, "A8713A", "5A3216", part, (EYE[0] - 3, EYE[1]))
 
 
 if __name__ == "__main__":

@@ -263,9 +263,9 @@ def thin(ob, parts, budget, rest):
 
 
 def face_apart(ob, parts):
-    """The skin of the head and the lashes, with the shape keys, apart from everything that never changes shape."""
+    """The skin of the head, the eyes and the lashes, with the shape keys, apart from everything that never changes shape."""
     ids = part_of(ob)
-    moving = [k + 1 for k, kind in enumerate(parts) if kind in ("skin", "fur", "lash")]
+    moving = [k + 1 for k, kind in enumerate(parts) if kind in ("skin", "fur", "lash", "iris", "pupil", "eye_white")]
     head = np.array([p.material_index == 0 for p in ob.data.polygons])
     face = split(ob, np.isin(ids, moving) & head)
     character_face.shape_keys(face)

@@ -1,6 +1,6 @@
 """Closing the eyes and opening the mouth: how far every point of the face moves, from MakeHuman's CC0
 expression targets, rescaled to our big eyes and small mouths. Kept on the mesh as the point
-attributes `blink` and `talk`, which survive joining and thinning, and become shape keys at the end."""
+attributes `blink`, `blink_arc` and `talk`, which survive joining and thinning, and become shape keys at the end."""
 import gzip
 import math
 import os
@@ -12,7 +12,7 @@ from human_base import DATA
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
-KEYS = ("blink", "talk")
+KEYS = ("blink", "talk", "blink_arc")
 
 
 def _target(name):
@@ -42,13 +42,29 @@ def learn(b, draw, EYE, close=(3.25, 6.2), lip=24, seam=555):
         lay = near & (d2 < r * r)
         share = smooth(0.0, 0.25, size / size.max())
         goal[lay, 1] = np.minimum(goal[lay, 1], b.co[lay, 1] + (ball - b.co[:, 1])[lay] * share[lay])
+    # Halfway down, a lid on its straight way would cut through the ball: every point keeps the distance
+    # from the middle of the eye that lies between its first and its last one (the game adds `blink_arc`
+    # by 4 k (1 - k) at k of the way). The eyes give way too, see follow().
+    arc = np.zeros_like(b.co)
+    for s in (1, -1):
+        c = draw.p(EYE[0] * s, EYE[1], EYE[2])
+        near = (size > 1e-5) & (np.sign(b.co[:, 0]) == s)
+        first, last = np.linalg.norm(b.co - c, axis=1), np.linalg.norm(goal - c, axis=1)
+        for t in np.linspace(0.2, 0.8, 13):
+            d = b.co + (goal - b.co) * t - c
+            far = np.linalg.norm(d, axis=1)
+            keep = first + (last - first) * t
+            need = np.where(near & (d[:, 1] < 0), np.maximum(0, keep - far), 0) / (4 * t * (1 - t))
+            push = d / np.maximum(far, 1e-6)[:, None] * need[:, None]
+            more = need > np.linalg.norm(arc, axis=1)
+            arc[more] = push[more]
     talk = _target("mouth-open")
     x, y = np.abs(b.co[:, 0]) / PX, draw.ground - b.co[:, 2] / PX
     low = (x < 12) & (np.abs(y - seam) < 40)
     drop = -talk[low, 2].min()
     talk = talk * (lip * PX / drop)
     print("face: lids move", int((size > 1e-5).sum()), "points, jaw", int((np.linalg.norm(talk, axis=1) > 1e-5).sum()))
-    b.face_moves = {"blink": goal - b.co, "talk": talk}
+    b.face_moves = {"blink": goal - b.co, "talk": talk, "blink_arc": arc}
 
 
 def write(ob, values):
@@ -66,9 +82,10 @@ def read(ob, key):
 
 
 def follow(skin):
-    """Lashes go down with the edge of the upper lid. (Lip lines belong to the upper lip and stay.)"""
+    """Lashes go down with the edge of the upper lid. (Lip lines belong to the upper lip and stay.)
+    The eyes sink a little behind the moving lids, so that the iris never shows through them."""
     me = skin.data
-    blink = read(skin, "blink")
+    blink, arc = read(skin, "blink"), read(skin, "blink_arc")
     size = np.linalg.norm(blink, axis=1)
     edge = np.where(size > 0.6 * size.max())[0]
     tree = KDTree(len(edge))
@@ -76,12 +93,17 @@ def follow(skin):
         tree.insert(me.vertices[i].co, int(i))
     tree.balance()
     for ob in [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.split(".")[0] == "Lash"]:
-        rows = []
+        rows, arcs = [], []
         for v in ob.data.vertices:
             hits = tree.find_n(ob.matrix_world @ v.co, 4)
             w = np.array([1 / (h[2] + 1e-4) for h in hits])
-            rows.append((blink[[h[1] for h in hits]] * w[:, None]).sum(0) / w.sum())
-        write(ob, {"blink": rows})
+            ids = [h[1] for h in hits]
+            rows.append((blink[ids] * w[:, None]).sum(0) / w.sum())
+            arcs.append((arc[ids] * w[:, None]).sum(0) / w.sum())
+        write(ob, {"blink": rows, "blink_arc": arcs})
+    for ob in [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.split(".")[0] in ("Eye", "iris", "pupil")]:
+        back = np.tile([0.0, PX, 0.0], (len(ob.data.vertices), 1))
+        write(ob, {"blink": back * 5, "blink_arc": back * 11})
 
 
 def shape_keys(ob):

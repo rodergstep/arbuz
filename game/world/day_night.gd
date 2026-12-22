@@ -173,6 +173,7 @@ func _set_moonlight(k: float) -> void:
 		_sky.set_shader_parameter(&"night", k)
 	if _env != null:
 		_env.ambient_light_energy = lerpf(1.0, NIGHT_GLOW, k)
+		_env.set_meta(PeopleFace.LIGHT, PeopleFace.DAY.lerp(PeopleFace.NIGHT, k))
 		_env.adjustment_saturation = float(_day.get("colour", 1.0)) * lerpf(1.0, NIGHT_COLOUR, k)
 		_env.fog_light_energy = lerpf(0.9, 0.55, k)
 		_env.fog_sun_scatter = lerpf(0.12, 0.0, k)

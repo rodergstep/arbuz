@@ -65,6 +65,7 @@ static func _light(stage: Node3D, kind: String) -> void:
 			sky.set_shader_parameter(&"night", 1.0)
 			sky.set_shader_parameter(&"moon_dir", Vector3(0.01, -1, 0))
 			env.ambient_light_energy = 13.0
+			env.set_meta(PeopleFace.LIGHT, PeopleFace.NIGHT * 1.6)
 			sun.light_color = Color(0.62, 0.74, 1.0)
 			sun.light_energy = 1.2
 			sun.shadow_opacity = 0.55

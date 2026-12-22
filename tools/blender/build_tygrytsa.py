@@ -375,7 +375,7 @@ def colours(tx, parts):
         elif part in ("brow", "lash"):
             paint.strands(tx, q, "1C100C", "3A2016", "4A2A1C", 0.55)
         elif part in ("iris", "pupil", "eye_white"):
-            paint.eye(tx, q, "8CC04A", "2F6A24", part)
+            paint.eye(tx, q, "8CC04A", "2F6A24", part, (EYE[0] - 3, EYE[1]))
 
 
 if __name__ == "__main__":
