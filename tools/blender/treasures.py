@@ -158,8 +158,8 @@ def star(b):
 
 
 def umbrella(b):
-    """An open umbrella: eight panels, red and white by turns, on steel ribs, with a hooked wooden handle."""
-    ribs, rim, top, hem = 8, 0.80, 1.60, 1.20
+    """An open umbrella: eight blue panels with a white hem, on steel ribs, with a hooked wooden handle."""
+    ribs, rim, top, hem = 8, 0.80, 1.84, 1.46
 
     def cloth(a, u, inside=0.0):
         k = (a / math.tau * ribs) % 1.0
@@ -170,20 +170,20 @@ def umbrella(b):
 
     around, down = ribs * 8, 14
     for panel in range(ribs):
-        paint = (0.72, 0.04, 0.035) if panel % 2 == 0 else (0.93, 0.91, 0.86)
+        paint = (0.03, 0.17, 0.62) if panel % 2 == 0 else (0.06, 0.27, 0.78)
         ids = []
         for i in range(down + 1):
-            ids.append([b.vert(cloth(math.tau * (panel * 8 + j) / around, i / down), tuple(c * (0.84 if i == down else 1) for c in paint)) for j in range(9)])
+            ids.append([b.vert(cloth(math.tau * (panel * 8 + j) / around, i / down), (0.93, 0.92, 0.88) if i >= down - 1 else paint) for j in range(9)])
         for i in range(down):
             for j in range(8):
                 b.face((ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]), [(0, 0)] * 4, "party_cloth")
         a = math.tau * panel / ribs
         b.tube([cloth(a, u / 8, 0.008) for u in range(9)], [0.006] * 9, "tin", 6)
-        b.tube([Vector((0, 0, 1.20)), cloth(a, 0.52, 0.010)], [0.005, 0.005], "tin", 6)
+        b.tube([Vector((0, 0, 1.45)), cloth(a, 0.52, 0.010)], [0.005, 0.005], "tin", 6)
         blob(b, cloth(a, 1.0) + Vector((0, 0, -0.004)), (0.014, 0.014, 0.014), "gold", n=10, m=6)
-    b.tube([(0, 0, 0.22), (0, 0, 1.66)], [0.012, 0.012], "tin", 10)
-    lathe(b, (0, 0, 1.58), (0, 0, 1), [(0.040, 0.0), (0.030, 0.025), (0.014, 0.04), (0.010, 0.13), (0.0, 0.14)], "gold", 16)
-    lathe(b, (0, 0, 1.16), (0, 0, 1), [(0.0, 0.0), (0.024, 0.0), (0.024, 0.06), (0.0, 0.06)], "gold", 16)
+    b.tube([(0, 0, 0.22), (0, 0, 1.90)], [0.012, 0.012], "tin", 10)
+    lathe(b, (0, 0, 1.82), (0, 0, 1), [(0.040, 0.0), (0.030, 0.025), (0.014, 0.04), (0.010, 0.13), (0.0, 0.14)], "gold", 16)
+    lathe(b, (0, 0, 1.41), (0, 0, 1), [(0.0, 0.0), (0.024, 0.0), (0.024, 0.06), (0.0, 0.06)], "gold", 16)
     hook = [Vector((0, 0, 0.34)), Vector((0, 0, 0.22))] + [Vector((0.075 - 0.075 * math.cos(t), 0, 0.12 - 0.075 * math.sin(t))) for t in [math.pi * q / 12 for q in range(13)]] + [Vector((0.15, 0, 0.16))]
     b.tube(hook, [0.019, 0.021] + [0.021] * 13 + [0.018], "varnish", 12)
     blob(b, hook[-1], (0.019, 0.019, 0.019), "varnish", n=12, m=8)

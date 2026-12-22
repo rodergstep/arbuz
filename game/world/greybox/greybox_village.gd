@@ -951,7 +951,7 @@ func _populate(life: TownLife) -> void:
 
 ## Things he can click in this town: {id, uk, en, pos}.
 func _clickable_things() -> Array[Dictionary]:
-	var water: float = RealRiver.LEVEL if PaintedMaterials.realistic else 0.0
+	var water: float = RealRiver.LEVEL - RealRiver.DUCK_DOWN if PaintedMaterials.realistic else 0.0
 	return [
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": Vector3(-10, 0, 2)},
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": Vector3(16, 0, -6)},

@@ -309,6 +309,8 @@ func _add_actor(parts: PackedStringArray) -> void:
 	node.position = start
 	add_child(node)
 	var actor: Dictionary = {"node": node, "action": action, "start": start, "walker": WALKERS.has(thing)}
+	if thing == "duck" and PaintedMaterials.realistic:
+		actor["sinks"] = RealRiver.DUCK_DOWN
 	var animal: AnimalMoves = AnimalMoves.of(node)
 	if animal != null:
 		animal.grazes = false
@@ -488,7 +490,7 @@ func _move(actor: Dictionary, t: float) -> void:
 		y = Props.bridge_height(p.x) + 0.06
 	match actor["action"]:
 		"swim":
-			y = _water_y
+			y = _water_y - float(actor.get("sinks", 0.0))
 			node.rotation.z = sin(t * 3.0) * 0.06
 		"kick":
 			y += absf(sin(k * PI * 3.0)) * 0.6

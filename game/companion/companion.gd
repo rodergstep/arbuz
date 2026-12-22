@@ -19,6 +19,9 @@ const WAY_HIDDEN: float = 3.0
 const FOLLOW_OFFSET: Vector3 = Vector3(1.4, 0.0, 1.0)
 
 var follow: Node3D
+## Where to step next: (where she is, where she wants to be, whose side to keep to) -> a place. A town
+## with a river sets it (RealRiver.way), so that she uses the bridges too.
+var way: Callable
 var goal: Node3D
 var goal_marker: GoalMarker
 ## The hint's line key in content/voice/lines.csv ("" = no hint).
@@ -82,8 +85,12 @@ func _process(delta: float) -> void:
 		return
 	var leader: Vector3 = follow.global_position
 	var target: Vector3 = leader + FOLLOW_OFFSET
+	var beside: Vector3 = leader
 	if _level >= 2 and goal != null:
-		target = goal.global_position + Vector3(1.2, 0.0, 0.0)
+		beside = goal.global_position
+		target = beside + Vector3(1.2, 0.0, 0.0)
+	if way.is_valid():
+		target = way.call(global_position, target, beside)
 	var speed: float = FOLLOW_SPEED * (2.0 if _level >= 2 else 1.0)
 	var to: Vector3 = target - global_position
 	to.y = 0.0

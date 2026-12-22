@@ -57,9 +57,11 @@ void fragment() {
 	float down = max(0.12, abs(dot(VIEW, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz))));
 	float here = -VERTEX.z;
 	vec2 bent = SCREEN_UV + slope * 0.010 * clamp(8.0 / here, 0.0, 1.0);
+	// Never past the edge of the picture: there is nothing to see there.
+	bent = clamp(bent, vec2(0.004), vec2(0.996));
 	float behind = bed_behind(bent, INV_PROJECTION_MATRIX);
 	if (behind < here) {
-		bent = SCREEN_UV;
+		bent = clamp(SCREEN_UV, vec2(0.004), vec2(0.996));
 		behind = bed_behind(bent, INV_PROJECTION_MATRIX);
 	}
 	float water = max(0.0, behind - here) * down;
