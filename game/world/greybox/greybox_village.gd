@@ -10,9 +10,6 @@ const CHAPTER_PATH: String = "res://content/chapters/greybox_loop.tres"
 const PROLOGUE_PATH: String = "res://content/chapters/prologue.tres"
 const PROLOGUE_DONE: String = "chapter:prologue"
 const ENGLAND_SCENE: String = "res://game/world/england/england_town.tscn"
-const POSTMAN_POS: Vector3 = Vector3(-15, 0, 14.5)
-const FERRY_DOCK: Vector3 = Vector3(12, 0, 14)
-const FERRY_TRIP: Vector3 = Vector3(0, 0, -18)
 
 const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
@@ -51,6 +48,19 @@ var houses: Array[Vector2] = [
 	Vector2(2, -4), Vector2(4, 8), Vector2(-30, -8), Vector2(30, 6), Vector2(-4, 30)
 ]
 var look: Dictionary = UKRAINE_LOOK
+## Where the story happens: a quest step names a place, the town says where it is.
+var places: Dictionary[StringName, Vector3] = {
+	&"postman": Vector3(-15, 0, 14.5),
+	&"ferry": Vector3(12, 0, 14),
+	&"ferry_away": Vector3(12, 0, -4),
+	&"first_walk": Vector3(-9, 0, 12),
+	&"meet_postman": Vector3(-15, 0, 17),
+	&"landing": Vector3(8.5, 0, 14),
+	&"drive_west": Vector3(-24, 0, -6),
+	&"drive_north": Vector3(0, 0, -22),
+	&"drive_home": Vector3(-30, 0, 20),
+	&"at_door": Vector3(-14, 0, -21.5),
+}
 ## Hidden treasures to find freely: [word id, position], tucked behind houses and fields.
 var treasures: Array[Array] = [
 	[&"teddy", Vector3(5.2, 0, -4.8)], [&"kite", Vector3(-36, 0, 23)], [&"star", Vector3(17, 0, -27)]
@@ -115,6 +125,15 @@ func _configure() -> void:
 	pass
 
 
+## The height of the ground, for a town with hills; null: flat.
+func _shape_land() -> LandField:
+	return null
+
+
+func place(place_name: StringName) -> Vector3:
+	return places[place_name]
+
+
 ## The chapter this town starts with.
 func _first_chapter_path() -> String:
 	return CHAPTER_PATH if SaveSystem.has_encountered(PROLOGUE_DONE) else PROLOGUE_PATH
@@ -123,6 +142,7 @@ func _first_chapter_path() -> String:
 func _ready() -> void:
 	_configure()
 	PaintedMaterials.realistic = look.has("realistic")
+	Land.field = _shape_land()
 	_build_environment()
 	_nav = NavigationRegion3D.new()
 	add_child(_nav)
@@ -289,7 +309,7 @@ func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
 	marker = GoalMarker.new()
 	marker.picture = picture
 	add_child(marker)
-	marker.global_position = Vector3(pos.x, 0.0, pos.z)
+	marker.global_position = Land.place(Vector3(pos.x, 0.0, pos.z))
 	marker.reached.connect(_on_marker_reached)
 
 
@@ -425,17 +445,15 @@ func play_ferry() -> void:
 	companion.visible = false
 	Speech.line("ferry:board", null, true)
 	var deck: Vector3 = Vector3(0, 0.6, 0.4)
-	deck = ferry.global_position + (RealRiver.ferry_deck() if PaintedMaterials.realistic else deck)
+	deck = ferry.to_global(RealRiver.ferry_deck() if PaintedMaterials.realistic else deck)
 	var board: Tween = create_tween()
 	board.tween_property(car, "global_position", deck, 2.2).set_trans(Tween.TRANS_SINE)
-	board.parallel().tween_property(car, "rotation:y", 0.0, 1.0)
+	board.parallel().tween_property(car, "rotation:y", ferry.rotation.y, 1.0)
 	await board.finished
 	car.reparent(ferry)
 	Speech.line("ferry:bye")
 	Sfx.play(&"horn")
-	var sail: Tween = create_tween()
-	sail.tween_property(ferry, "global_position", FERRY_DOCK + FERRY_TRIP, 8.0).set_trans(Tween.TRANS_SINE)
-	await sail.finished
+	await _sail().finished
 	await _fade(true)
 	# The prologue's ferry goes to England: switch to the English town while the screen is dark.
 	if quest.chapter != null and quest.chapter.id == &"prologue":
@@ -443,7 +461,7 @@ func play_ferry() -> void:
 		get_tree().change_scene_to_file(ENGLAND_SCENE)
 		return
 	car.reparent(self)
-	ferry.global_position = FERRY_DOCK
+	ferry.global_position = places[&"ferry"]
 	car.global_position = car_start
 	car.rotation.y = PI / 2.0
 	car.process_mode = Node.PROCESS_MODE_INHERIT
@@ -454,6 +472,13 @@ func play_ferry() -> void:
 	_cutscene = false
 	await _fade(false)
 	quest.notify_ferry_done()
+
+
+## The ferry leaves with him aboard.
+func _sail() -> Tween:
+	var sail: Tween = create_tween()
+	sail.tween_property(ferry, "global_position", places[&"ferry_away"], 8.0).set_trans(Tween.TRANS_SINE)
+	return sail
 
 
 func _fade(to_dark: bool) -> void:
@@ -538,13 +563,13 @@ func _build_parent_area() -> void:
 func _build_story_cast() -> void:
 	postman = PostmanNpc.new()
 	add_child(postman)
-	postman.global_position = POSTMAN_POS
-	Blocks.hidden_solid(_nav, POSTMAN_POS + Vector3(0, 0.9, 0), Vector3(0.6, 1.8, 0.6))
+	postman.global_position = places[&"postman"]
+	Blocks.hidden_solid(_nav, places[&"postman"] + Vector3(0, 0.9, 0), Vector3(0.6, 1.8, 0.6))
 	ferry = Node3D.new()
 	var realistic: bool = PaintedMaterials.realistic
 	ferry.add_child(RealRiver.ferry() if realistic else Blocks.prop("ferry", Vector3.ZERO))
 	add_child(ferry)
-	ferry.global_position = FERRY_DOCK
+	ferry.global_position = places[&"ferry"]
 	# His turn to speak during a talk: the microphone sign at the bottom of the screen.
 	say_hud = CanvasLayer.new()
 	say_hud.layer = 4
@@ -666,38 +691,8 @@ func _on_learning_spot(spot: LearningSpot) -> void:
 func _build_environment() -> void:
 	if PaintedMaterials.realistic:
 		RealLook.build(self, look)
-		return
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_SKY
-	# Painted sky with drifting clouds; its radiance isn't used for light, so it is computed
-	# rarely (ambient light comes from a colour), which keeps it cheap.
-	var sky: Sky = Sky.new()
-	var sky_mat: ShaderMaterial = ShaderMaterial.new()
-	sky_mat.shader = preload("res://game/art/painted_sky.gdshader")
-	sky_mat.set_shader_parameter(&"top_color", look["sky_top"])
-	sky_mat.set_shader_parameter(&"horizon_color", look["sky_horizon"])
-	sky_mat.set_shader_parameter(&"cloud_cover", look["cloud_cover"])
-	sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
-	env.sky = sky
-	# Golden morning (time-of-day preset): warm key light, cool blue-violet fill.
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = look["ambient"]
-	env.ambient_light_energy = 0.42
-	env.adjustment_enabled = true
-	env.adjustment_saturation = look["saturation"]
-	var world_env: WorldEnvironment = WorldEnvironment.new()
-	world_env.environment = env
-	add_child(world_env)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = look["sun"]
-	sun.light_energy = look["sun_energy"]
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
-	add_child(sun)
-	LookGrade.apply(world_env, sun, look["sky_horizon"])
+	else:
+		PaintedLook.build(self, look)
 
 
 func _build_ground() -> void:
@@ -754,7 +749,7 @@ func _clear_of_things(p: Vector2) -> bool:
 	for h: Vector2 in houses:
 		if absf(p.x - h.x) < 4.6 and p.y > h.y and p.y < h.y + 9.0:
 			return true
-	var keep_clear: Array[Vector3] = [POSTMAN_POS, hero_start, car_start, STORK_POS]
+	var keep_clear: Array[Vector3] = [places[&"postman"], hero_start, car_start, STORK_POS]
 	for thing: Dictionary in _clickable_things():
 		keep_clear.append(thing["pos"])
 	for spot: Array in learning_spots + treasures:

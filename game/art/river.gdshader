@@ -9,11 +9,12 @@ uniform vec3 shallow : source_color = vec3(0.16, 0.42, 0.50);
 uniform float clearness = 0.55; // metres of water until the bed is gone
 uniform float flow = 0.55;
 uniform float river_x = 12.0;
+uniform bool ribbon = false; // the mesh follows a winding river: UV is metres across and along the stream
 uniform sampler2D dice : filter_nearest, repeat_enable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
-varying vec3 v_world;
+varying vec2 v_stream;
 
 float hash(vec2 p) {
 	return texelFetch(dice, ivec2(floor(p)) & ivec2(255), 0).r;
@@ -37,7 +38,7 @@ float waves(vec2 p, float detail) {
 }
 
 void vertex() {
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_stream = ribbon ? UV : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 float bed_behind(vec2 uv, mat4 inv_projection) {
@@ -46,7 +47,7 @@ float bed_behind(vec2 uv, mat4 inv_projection) {
 }
 
 void fragment() {
-	vec2 w = v_world.xz;
+	vec2 w = v_stream;
 	float near = smoothstep(45.0, 8.0, -VERTEX.z);
 	float e = mix(0.30, 0.06, near);
 	float h = waves(w, near);

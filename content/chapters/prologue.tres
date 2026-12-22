@@ -5,14 +5,14 @@
 
 [sub_resource type="Resource" id="Resource_e83ep"]
 script = ExtResource("2_0b6c7")
-spots = Array[Vector3]([Vector3(-9, 0, 12)])
+places = Array[StringName]([&"first_walk"])
 start_line = "line:walk_tutorial"
 hint_line = "hint:walk"
 
 [sub_resource type="Resource" id="Resource_0woad"]
 script = ExtResource("2_0b6c7")
 kind = 5
-spots = Array[Vector3]([Vector3(-15, 0, 17)])
+places = Array[StringName]([&"meet_postman"])
 start_line = "line:to_postman"
 hint_line = "hint:to_postman"
 
@@ -25,7 +25,7 @@ arrive_line = "line:here_car"
 [sub_resource type="Resource" id="Resource_jr0ih"]
 script = ExtResource("2_0b6c7")
 kind = 1
-spots = Array[Vector3]([Vector3(8.5, 0, 14)])
+places = Array[StringName]([&"landing"])
 start_line = "line:to_ferry"
 hint_line = "hint:to_ferry"
 

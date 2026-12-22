@@ -1,0 +1,312 @@
+class_name HillVillage
+extends GreyboxVillage
+## The Ukrainian village on its hills (new look): VillageLand shapes the ground, this puts the houses, the
+## bridges, the story and the life of the village on it. Positions are (x, z); the land gives the height.
+
+const LOOK: Dictionary = {"realistic": true}
+## The hata model's walls (its roof reaches further).
+const WALLS: Vector3 = Vector3(5, 3.5, 4.5)
+## No way over: this high, from the ground up.
+const WALL_HIGH: float = 3.0
+
+var land: VillageLand
+
+
+func _shape_land() -> LandField:
+	return land.field
+
+
+func _configure() -> void:
+	land = VillageLand.new()
+	look = UKRAINE_LOOK.duplicate()
+	look.merge(LOOK, true)
+	houses = []
+	for key: StringName in VillageLand.HOUSES:
+		if key != &"door":
+			houses.append(VillageLand.HOUSES[key][0])
+	hero_start = land.on(-13, 5)
+	car_start = land.on(-20.5, 9.0)
+	door_pos = Vector3(-5, land.floors[&"door"], -32)
+	var dock: int = land.river.nearest(Vector2(-3, 14.5))
+	places = {
+		&"postman": land.on(-17.5, 5.2),
+		&"meet_postman": land.on(-16.4, 7.4),
+		&"first_walk": land.on(-8.6, 4.6),
+		&"landing": land.on(-3.4, 10.2),
+		&"ferry": land.river.points[dock],
+		&"ferry_away": land.river.points[maxi(dock - 18, 0)],
+		&"drive_west": land.on(-33.6, 1.0),
+		&"drive_north": land.on(-1.0, -26.4),
+		&"drive_home": land.on(-15.6, -14.0),
+		&"at_door": land.on(-5, -28.2),
+	}
+	treasures = [[&"teddy", land.on(8.0, 0.4)], [&"kite", land.on(-38, 37)], [&"star", land.on(16.4, -31.6)]]
+	learning_spots = [
+		[&"bridge", land.bridges[0], 3.5, Vector3(7, 4, 6)],
+		[&"bridge", land.bridges[1], 3.5, Vector3(7, 4, 6)],
+		[&"river", land.on(-10.5, 13.0), 2.5, Vector3(-3, 5, -5)],
+		[&"river", land.on(12, 12.2), 2.5, Vector3(3, 5, -5)],
+		[&"river", land.on(-18, 30.0), 2.5, Vector3(4, 5, 5)],
+		[&"road", land.on(-31.5, 12), 3.0, Vector3(6, 5, 6)],
+		[&"road", land.on(8, 32.4), 3.0, Vector3(5, 5, 7)],
+		[&"fence", land.on(-38.6, 6.4), 3.0, Vector3(5, 3, 5)],
+		[&"fence", land.on(17, -8.6), 3.0, Vector3(5, 3, 5)],
+	]
+
+
+# --- The ground, the water and the edge -----------------------------------------------
+
+
+func _build_ground() -> void:
+	_nav.add_child(land.field.body())
+	add_child(land.field.mesh(LandLook.ground(land.field)))
+	var far: MeshInstance3D = land.far_mesh()
+	far.material_override = LandLook.fields(VillageLand.REACH)
+	add_child(far)
+	_build_rim()
+
+
+## Nobody leaves: unseen walls along the woods, the banks and the field fence.
+func _build_rim() -> void:
+	var rim: LandPath = land.rim
+	const STRIDE: int = 3
+	for i: int in range(0, rim.size(), STRIDE):
+		_wall(rim.flat(i), rim.flat((i + STRIDE) % rim.size()), WALL_HIGH, 0.4)
+
+
+## An unseen wall between two spots, standing on the ground.
+func _wall(a: Vector2, b: Vector2, high: float, thick: float) -> void:
+	var low: float = minf(land.field.height(a), land.field.height(b)) - 1.0
+	var top: float = maxf(land.field.height(a), land.field.height(b)) + high
+	var middle: Vector2 = (a + b) / 2.0
+	var body: StaticBody3D = Blocks.hidden_solid(
+		_nav,
+		Vector3(middle.x, (low + top) / 2.0, middle.y),
+		Vector3(a.distance_to(b) + 0.4, top - low, thick)
+	)
+	body.rotation.y = -(b - a).angle()
+
+
+func _build_road() -> void:
+	for i: int in land.bridges.size():
+		var deck: Vector3 = land.bridges[i]
+		var yaw: float = land.bridge_yaws[i]
+		var bridge: MeshInstance3D = MeshInstance3D.new()
+		bridge.mesh = RealMaterials.mesh("road_bridge")
+		bridge.position = deck
+		bridge.rotation.y = yaw
+		add_child(bridge)
+		Blocks.hidden_solid(_nav, deck + Vector3(0, -0.2, 0), Vector3(7.2, 0.4, 5.5)).rotation.y = yaw
+		for side: float in [-2.75, 2.75]:
+			var rail: Vector3 = deck + Vector3(0, 0.5, side).rotated(Vector3.UP, yaw)
+			Blocks.hidden_solid(_nav, rail, Vector3(7.2, 1.1, 0.2)).rotation.y = yaw
+
+
+func _build_river() -> void:
+	var water: MeshInstance3D = land.water_mesh()
+	LandLook.wet(water, true)
+	add_child(water)
+	var pond: MeshInstance3D = land.pond_mesh()
+	LandLook.wet(pond, false)
+	add_child(pond)
+	# Nobody walks into the water: low blocks, so that a card's camera sees the duck over them.
+	const STRIDE: int = 2
+	for i: int in range(0, land.river.size() - STRIDE, STRIDE):
+		var a: Vector2 = land.river.flat(i)
+		var b: Vector2 = land.river.flat(i + STRIDE)
+		var middle: Vector2 = (a + b) / 2.0
+		if maxf(absf(middle.x), absf(middle.y)) > 54.0 or _on_bridge(middle, 3.6):
+			continue
+		var level: float = land.river.points[i].y
+		var wide: float = land.river.half[i] * 2.0 - 0.1
+		var body: StaticBody3D = Blocks.hidden_solid(
+			_nav, Vector3(middle.x, level - 0.3, middle.y), Vector3(a.distance_to(b) + 0.7, 1.7, wide)
+		)
+		body.rotation.y = -(b - a).angle()
+		var side: Vector2 = (b - a).normalized().orthogonal() * (wide / 2.0 + 0.1)
+		_no_way(PackedVector2Array([a + side, b + side, b - side, a - side]), level - 1.5, 3.4)
+	var shore: PackedVector2Array = PackedVector2Array()
+	for k: int in 14:
+		shore.append(
+			(
+				VillageLand.POND
+				+ Vector2.from_angle(TAU * k / 14.0) * (VillageLand.POND_HALF - Vector2.ONE * 0.15)
+			)
+		)
+	for k: int in shore.size():
+		_wall(shore[k], shore[(k + 1) % shore.size()], 0.6, 0.3)
+	_no_way(shore, land.pond_level - 1.0, 3.0)
+
+
+func _on_bridge(p: Vector2, within: float) -> bool:
+	for deck: Vector3 in land.bridges:
+		if p.distance_to(Vector2(deck.x, deck.z)) < within:
+			return true
+	return false
+
+
+## Cuts a piece out of the walkable ground.
+func _no_way(outline: PackedVector2Array, low: float, high: float) -> void:
+	var gap: NavigationObstacle3D = NavigationObstacle3D.new()
+	gap.affect_navigation_mesh = true
+	gap.carve_navigation_mesh = true
+	var ring: PackedVector3Array = PackedVector3Array()
+	for p: Vector2 in outline:
+		ring.append(Vector3(p.x, 0, p.y))
+	gap.vertices = ring
+	gap.position.y = low
+	gap.height = high
+	_nav.add_child(gap)
+
+
+func _bake_navigation() -> void:
+	var mesh: NavigationMesh = NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.agent_radius = 0.5
+	mesh.agent_height = 1.5
+	mesh.agent_max_climb = 0.25
+	mesh.agent_max_slope = 40.0
+	# Only the ground inside the ring matters, not the far corners.
+	mesh.filter_baking_aabb = AABB(Vector3(-52, -4, -52), Vector3(104, 30, 104))
+	_nav.navigation_mesh = mesh
+	_nav.bake_navigation_mesh(false)
+
+
+# --- Houses ----------------------------------------------------------------------------
+
+
+func _build_houses() -> void:
+	for key: StringName in VillageLand.HOUSES:
+		if key != &"door":
+			_build_hata(key)
+	Blocks.hidden_solid(_nav, door_pos + Vector3(0, 2.25, -3.5), Vector3(7, 4.5, 7))
+	var door_house: MeshInstance3D = MeshInstance3D.new()
+	door_house.mesh = ModelPainter.merged_mesh("hata", [], 0.0, ["Door"])
+	door_house.position = door_pos + Vector3(0, 0, -3.5)
+	door_house.rotation_degrees.y = 180.0
+	door_house.scale = Vector3(1.4, 1.3, 1.58)
+	add_child(door_house)
+	_footing(door_house.position, 0.0, Vector2(7.3, 7.3))
+	_make_door()
+	_build_windmill()
+
+
+func _build_hata(key: StringName) -> void:
+	var row: Array = VillageLand.HOUSES[key]
+	var at: Vector2 = row[0]
+	var yaw: float = row[1]
+	var spot: Vector3 = Vector3(at.x, land.floors[key], at.y)
+	Blocks.hidden_solid(_nav, spot + Vector3(0, WALLS.y / 2.0, 0), WALLS).rotation_degrees.y = yaw
+	add_child(Blocks.prop("hata", spot, 180.0 + yaw))
+	_footing(spot, yaw, Vector2(WALLS.x + 0.3, WALLS.z + 0.3))
+
+
+## A stone footing down into the terrace: a house on a slope never floats.
+func _footing(at: Vector3, yaw: float, size: Vector2) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(size.x, 1.3, size.y)
+	box.material = RealMaterials.get_material("stone")
+	var inst: MeshInstance3D = MeshInstance3D.new()
+	inst.mesh = box
+	inst.position = at + Vector3(0, -0.53, 0)
+	inst.rotation_degrees.y = yaw
+	add_child(inst)
+
+
+## The landmark: seen from most of the village.
+func _build_windmill() -> void:
+	var at: Vector3 = land.on(VillageLand.WINDMILL.x, VillageLand.WINDMILL.y)
+	Blocks.hidden_solid(_nav, at + Vector3(0, 3.0, 0), Vector3(4.2, 6.0, 4.2))
+	add_child(Blocks.box_mesh(Vector3(3.6, 7.0, 3.6), Color(0.42, 0.32, 0.22), at + Vector3(0, 3.6, 0)))
+	var roof: PrismMesh = PrismMesh.new()
+	roof.size = Vector3(4.4, 2.0, 4.4)
+	add_child(Blocks.mesh(roof, Color(0.35, 0.28, 0.2), at + Vector3(0, 8.1, 0)))
+	for k: int in 2:
+		var sail: MeshInstance3D = Blocks.box_mesh(
+			Vector3(0.9, 11.0, 0.1), Color(0.6, 0.5, 0.36), at + Vector3(0, 6.6, 2.3)
+		)
+		sail.rotation.z = PI / 4.0 + PI / 2.0 * k
+		add_child(sail)
+
+
+func _door_leaf() -> String:
+	return "plank_door"
+
+
+# --- Plants (after the plain ground is right) --------------------------------------------
+
+
+func _build_scenery() -> void:
+	pass
+
+
+func _build_grass() -> void:
+	add_child(PerfMonitor.new())
+
+
+# --- Story and life ----------------------------------------------------------------------
+
+
+func _build_actors() -> void:
+	super._build_actors()
+	hero.global_position = hero_start
+	car.global_position = car_start
+	car.rotation.y = -PI / 2.0
+	companion.global_position = Land.place(Vector3(hero_start.x, 0, hero_start.z) + Companion.FOLLOW_OFFSET)
+	companion.way = land.way
+
+
+func _build_story_cast() -> void:
+	super._build_story_cast()
+	var ahead: Vector3 = places[&"ferry_away"] - places[&"ferry"]
+	ferry.rotation.y = atan2(-ahead.x, -ahead.z)
+
+
+## Up the winding river.
+func _sail() -> Tween:
+	var from: int = land.river.nearest(Vector2(places[&"ferry"].x, places[&"ferry"].z))
+	var sail: Tween = create_tween()
+	var go: Callable = func(gone: float) -> void:
+		var i: int = from - int(gone)
+		var here: Vector3 = land.river.points[i].lerp(land.river.points[i - 1], gone - int(gone))
+		var ahead: Vector3 = here - ferry.global_position
+		ferry.global_position = here
+		if Vector2(ahead.x, ahead.z).length() > 0.002:
+			ferry.rotation.y = lerp_angle(ferry.rotation.y, atan2(-ahead.x, -ahead.z), 0.05)
+	sail.tween_method(go, 0.0, 18.0, 8.0).set_trans(Tween.TRANS_SINE)
+	return sail
+
+
+func _populate(life: TownLife) -> void:
+	life.add_vehicle("tractor", &"tractor", land.loop.stops(2), 2.5, 60)
+	life.add_wanderer("hen", &"hen", land.on(-38.4, 7.0), 2.0)
+	life.add_wanderer("pig", &"pig", land.on(11, 25), 2.5)
+	life.add_wanderer("sheep", &"sheep", land.on(28, -24), 4.0)
+	life.add_wanderer("grandma", &"grandma", land.on(-20, 1), 3.5)
+	life.add_wanderer("girl", &"girl", land.on(18, 6.5), 3.0)
+	var lights: Array[Vector3] = [door_pos + Vector3(0, 2, 2)]
+	for key: StringName in VillageLand.HOUSES:
+		if key == &"door":
+			continue
+		var row: Array = VillageLand.HOUSES[key]
+		var front: Vector2 = (row[0] as Vector2) + Vector2(0, 3).rotated(-deg_to_rad(row[1]))
+		lights.append(Vector3(front.x, land.floors[key] + 2.0, front.y))
+	life.add_day_night(lights)
+	life.add_dress_up(Vector3(-27.5, 0, 4.4), Vector3(11.5, 0, 3.6))
+	life.add_butterflies(
+		[land.on(-24, 1), land.on(-9, 7), land.on(0, 27), land.on(-12, -6), land.on(24, -22)]
+	)
+
+
+func _clickable_things() -> Array[Dictionary]:
+	var duck: Vector3 = land.river.points[land.river.nearest(Vector2(-10, 16.5))]
+	return [
+		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(-18.4, -1.6)},
+		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(21.5, -9)},
+		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(-6.2, 6.8)},
+		{"id": &"sunflower", "uk": "соняшник", "en": "sunflower", "pos": land.on(-21, 6)},
+		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-10.6, 7.2)},
+		{"id": &"duck", "uk": "качка", "en": "duck", "pos": duck - Vector3(0, RealRiver.DUCK_DOWN, 0)},
+		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(0.4, 8.4)},
+		{"id": &"house", "uk": "будинок", "en": "house", "pos": land.on(4, 4)},
+	]

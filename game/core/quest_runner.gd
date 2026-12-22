@@ -3,7 +3,7 @@ extends Node
 ## Runs a ChapterData in a scene. The scene reports what happened (car entered, marker reached,
 ## door opened); the runner decides when a step is done and what comes next. It talks to the
 ## scene only through the QuestHost methods: place_marker, clear_marker, set_hint, say_when_free,
-## exit_car, car_position, start_find, start_talk(talk_id), play_ferry, start_collect(step).
+## exit_car, car_position, place(name), start_find, start_talk(talk_id), play_ferry, start_collect(step).
 
 signal step_started(index: int, step: QuestStep)
 signal chapter_finished(chapter_id: StringName)
@@ -142,7 +142,10 @@ func _go(next: int) -> void:
 		QuestStep.Kind.GET_IN_CAR:
 			host.call("place_marker", host.call("car_position") + Vector3(-2.2, 0, 0), &"car")
 		QuestStep.Kind.DRIVE_TO, QuestStep.Kind.WALK_TO, QuestStep.Kind.TALK_TO:
-			if step.spots.is_empty():
+			if not step.places.is_empty():
+				var place: StringName = step.places[visit % step.places.size()]
+				host.call("place_marker", host.call("place", place))
+			elif step.spots.is_empty():
 				host.call("clear_marker")
 			else:
 				host.call("place_marker", step.spots[visit % step.spots.size()])

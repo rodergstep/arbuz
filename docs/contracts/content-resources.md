@@ -28,6 +28,7 @@ inspector.
 |---|---|---|
 | `kind` | `GET_IN_CAR` · `DRIVE_TO` · `WALK_TO` · `OPEN_DOOR` · `FIND_OBJECT` · `TALK_TO` · `FERRY` · `COLLECT` | what finishes the step: entering the car; the car reaching the marker (he gets out); the hero reaching the marker or the door question starting; the door opening; clicking the asked thing; the talk with the character at the marker ending; the ferry cutscene ending; every item of a collect step found. New kinds are appended (the `.tres` stores the number) |
 | `spots` | Array[Vector3] | marker positions; each loop visit uses the next |
+| `places` | Array[StringName] | the same as names; the town says where each is (`GreyboxVillage.places`). Used before `spots`. The Ukrainian chapters use names, so the hill village and the old flat one share them |
 | `start_line` | String | line key said when the step starts (after any learning card) |
 | `hint_line` | String | Tygrytsa's idle-hint line key |
 | `arrive_line` | String | said on reaching the marker when one more action is needed |
@@ -53,7 +54,7 @@ prompt; default `talk:say_hello`), `card` (learning card word), `after` (cheer l
 
 ## Host API (the scene running a chapter)
 
-`place_marker(pos: Vector3)`, `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
+`place_marker(pos: Vector3)`, `place(name: StringName) -> Vector3`, `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
 `say_when_free(line_key: String)`, `car_position() -> Vector3`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, and a `marker`
 property. The scene reports `notify_car_entered()`, `notify_marker_reached(&"hero"|&"car")`,
 `notify_door_question()`, `notify_door_opened()`, `notify_found()`, `notify_talk_done()`, `notify_ferry_done()`, `notify_collected()`.

@@ -57,7 +57,7 @@ const SETTLE: int = 110
 const MEASURE: int = 60
 
 var _tag: String = "corner"
-var _scene: String = "res://game/world/greybox/greybox_village.tscn"
+var _scene: String = ""
 var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "start"])
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
@@ -106,7 +106,10 @@ func _initialize() -> void:
 			_waits = arg.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
 	# Loaded here, not by name: that would compile it before the autoloads exist.
-	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
+	var looks: GDScript = load("res://game/art/looks.gd")
+	looks.call("read", OS.get_cmdline_user_args())
+	if _scene == "":
+		_scene = looks.call("village")
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)
@@ -146,8 +149,10 @@ func _run() -> void:
 			at = Vector3(float(shot.get_slice(":", 0)), 0, float(shot.get_slice(":", 1)))
 		if shot == "goal":
 			at = (_town.get("marker") as Node3D).global_position + Vector3(-1.0, 0, 4.2)
+		var land: GDScript = load("res://game/world/land.gd")
+		at = land.call("place", Vector3(at.x, 0, at.z))
 		hero.global_position = at
-		friend.global_position = at + Vector3(1.4, 0, 1.0)
+		friend.global_position = land.call("place", Vector3(at.x + 1.4, 0, at.z + 1.0))
 		# Waiting for the time of day counts as standing still: she would walk ahead to the goal.
 		friend.set("_level", 0)
 		friend.set("_idle", 0.0)

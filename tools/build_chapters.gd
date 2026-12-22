@@ -3,8 +3,6 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tools/build_chapters.gd
 ## (Edit the .tres in the inspector afterwards if you like; this is the starting point.)
 
-const DOOR_POS: Vector3 = Vector3(-14, 0, -28)
-
 
 func _initialize() -> void:
 	var chapter: ChapterData = ChapterData.new()
@@ -16,13 +14,13 @@ func _initialize() -> void:
 		_step(QuestStep.Kind.GET_IN_CAR, [], "", "hint:to_car", "line:here_car"),
 		# Drive spots sit on the car's side of the river with a clear straight line from the
 		# previous spot, so driving straight at the marker never hits water, a house or a tree.
-		_step(
+		_at(
+			[&"drive_west", &"drive_north", &"drive_home"],
 			QuestStep.Kind.DRIVE_TO,
-			[Vector3(-24, 0, -6), Vector3(0, 0, -22), Vector3(-30, 0, 20)],
 			"line:drive",
 			"hint:drive"
 		),
-		_step(QuestStep.Kind.WALK_TO, [DOOR_POS + Vector3(0, 0, 6.5)], "line:to_door", "hint:to_door"),
+		_at([&"at_door"], QuestStep.Kind.WALK_TO, "line:to_door", "hint:to_door"),
 		_step(QuestStep.Kind.OPEN_DOOR, [], "", ""),
 		_step(QuestStep.Kind.FIND_OBJECT, [], "", ""),
 	]
@@ -34,10 +32,10 @@ func _initialize() -> void:
 	prologue.id = &"prologue"
 	prologue.done_key = "chapter:prologue"
 	prologue.steps = [
-		_step(QuestStep.Kind.WALK_TO, [Vector3(-9, 0, 12)], "line:walk_tutorial", "hint:walk"),
-		_step(QuestStep.Kind.TALK_TO, [Vector3(-15, 0, 17)], "line:to_postman", "hint:to_postman"),
+		_at([&"first_walk"], QuestStep.Kind.WALK_TO, "line:walk_tutorial", "hint:walk"),
+		_at([&"meet_postman"], QuestStep.Kind.TALK_TO, "line:to_postman", "hint:to_postman"),
 		_step(QuestStep.Kind.GET_IN_CAR, [], "", "hint:to_car", "line:here_car"),
-		_step(QuestStep.Kind.DRIVE_TO, [Vector3(8.5, 0, 14)], "line:to_ferry", "hint:to_ferry"),
+		_at([&"landing"], QuestStep.Kind.DRIVE_TO, "line:to_ferry", "hint:to_ferry"),
 		_step(QuestStep.Kind.FERRY, [], "", ""),
 	]
 	var err2: Error = ResourceSaver.save(prologue, "res://content/chapters/prologue.tres")
@@ -210,4 +208,11 @@ func _step(
 	s.start_line = start_line
 	s.hint_line = hint
 	s.arrive_line = arrive
+	return s
+
+
+## A step at named places of the town (GreyboxVillage.places).
+func _at(places: Array[StringName], kind: QuestStep.Kind, start_line: String, hint: String) -> QuestStep:
+	var s: QuestStep = _step(kind, [], start_line, hint)
+	s.places = places
 	return s
