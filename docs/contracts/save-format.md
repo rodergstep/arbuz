@@ -67,4 +67,5 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 
 `SaveSystem.start_over()` (parent screen, "Почати гру спочатку", pressed twice) copies the save to
 `<profile>.backup-<date-time>.json` in the same folder, then clears progress, first meetings and
-word numbers, keeping the parent settings (session length, volume, microphone).
+word numbers, keeping the parent settings (session length, volume, microphone). If the copy can't be written, nothing is
+cleared and it returns `false`.

@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev helper: pictures of the screens over the real game (album, door cards, pause, parent, progress). Run:
 ## godot --audio-driver Dummy --path . --resolution 1280x720 --script res://tools/capture_ui.gd --
 ## --tag=x [--shots=album,door] [--start] (an almost empty album)
-## --check plays every screen with real mouse and key events instead and prints what failed.
+## --check plays every screen with real mouse and key events instead and prints what failed (also --headless).
 ## Shots land in build/look/ui_<tag>_<shot>.png. Uses its own save folder.
 
 const SHOTS: PackedStringArray = [
@@ -72,6 +72,8 @@ func _fill_save(save: Node) -> void:
 
 
 func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		root.size = Vector2i(1280, 720)  # Without a window it is tiny and every click misses.
 	(_town.get("learning") as Node).set("is_busy", func() -> bool: return true)
 	(_town.get("pointer") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	await _wait(2.5)
@@ -149,6 +151,55 @@ func _play_all() -> void:
 	await _click(_find_text(parent, "Закрити"))
 	_judge("parents: close", not bool(parent.get("visible")) and root.disable_3d == world_was_off)
 	await _play_door()
+	await _play_start_over()
+
+
+## Pause, the parents' keys, a first press that is forgotten, then really from the beginning.
+func _play_start_over() -> void:
+	var save: Node = root.get_node("SaveSystem")
+	var pause: Node = _town.get("screens").get("pause")
+	var parent: Node = _child("ParentScreen")
+	var folder: String = save.get("save_dir")
+	var is_backup: Callable = func(f: String) -> bool: return f.contains(".backup-")
+	var backups: int = Array(DirAccess.get_files_at(folder)).filter(is_backup).size()
+	await _key(&"pause")
+	await _hold_parent_keys(1.0)
+	_judge("parents: a short hold leaves the pause", bool(pause.get("visible")) and not parent.get("visible"))
+	await _hold_parent_keys(3.4)
+	_judge("parents: a 3 s hold opens their screen", bool(parent.get("visible")) and not pause.get("visible"))
+	await _key(&"pause")
+	_judge("parents: no pause under their screen", not bool(pause.get("visible")))
+	await _click(_find_text(parent, "Почати гру спочатку"))
+	_judge("start over: the first click asks", _find_text(parent, "Точно? Натисніть ще раз") != null)
+	await _click(_find_text(parent, "Закрити"))
+	_judge("parents: closing plays on", not paused)
+	await _hold_parent_keys(3.4)
+	_judge("parents: opens from play too", bool(parent.get("visible")) and not pause.get("visible"))
+	await _click(_find_text(parent, "Почати гру спочатку"))
+	_judge("start over: asks again", bool(save.call("has_encountered", "chapter:prologue")))
+	await _click(_find_text(parent, "Точно? Натисніть ще раз"))
+	_judge("start over: progress is cleared", not bool(save.call("has_encountered", "chapter:prologue")))
+	var now: int = Array(DirAccess.get_files_at(folder)).filter(is_backup).size()
+	_judge("start over: the old save is kept", now == backups + 1)
+	await _wait(3.0)
+	_judge("start over: the village opens", _scene_path().contains("ukraine_village"))
+
+
+func _scene_path() -> String:
+	return current_scene.scene_file_path if current_scene != null else ""
+
+
+func _hold_parent_keys(seconds: float) -> void:
+	for pressed: bool in [true, false]:
+		for key: Key in [KEY_CTRL, KEY_SHIFT, KEY_P]:
+			var event: InputEventKey = InputEventKey.new()
+			event.keycode = key
+			event.physical_keycode = key
+			event.pressed = pressed
+			event.ctrl_pressed = true
+			event.shift_pressed = true
+			Input.parse_input_event(event)
+		await _wait(seconds if pressed else 0.4)
 
 
 func _play_door() -> void:
@@ -263,7 +314,7 @@ func _door(shot: String) -> void:
 
 
 func _child(type: String) -> Node:
-	return _child_of(_town, type)
+	return _child_of(_town.get("screens"), type)
 
 
 func _child_of(parent: Node, type: String) -> Node:

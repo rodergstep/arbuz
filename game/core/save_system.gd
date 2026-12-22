@@ -67,11 +67,16 @@ func load_profile() -> void:
 
 ## Starts over from the very beginning (the parent's "start over"): the current save is kept as
 ## a dated backup next to it (saves are sacred), then progress, first meetings and word numbers
-## are cleared. Parent settings (session length, volume, microphone) are kept.
-func start_over() -> void:
+## are cleared. Parent settings (session length, volume, microphone) are kept. Without a backup
+## nothing is cleared: returns false.
+func start_over() -> bool:
 	if FileAccess.file_exists(path()):
 		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
-		DirAccess.copy_absolute(path(), "%s/%s.backup-%s.json" % [save_dir, profile_id, stamp])
+		var backup: String = "%s/%s.backup-%s.json" % [save_dir, profile_id, stamp]
+		var err: Error = DirAccess.copy_absolute(path(), backup)
+		if err != OK:
+			push_warning("SaveSystem: cannot back up to %s (error %d); not starting over" % [backup, err])
+			return false
 	var keep: Dictionary = {}
 	for key: String in ["session_minutes", "volume", "microphone"]:
 		if settings.has(key):
@@ -80,7 +85,7 @@ func start_over() -> void:
 	words.clear()
 	settings = default_settings()
 	settings.merge(keep, true)
-	save_now()
+	return save_now()
 
 
 ## Brings an older save up to VERSION, one step at a time. Never edit a shipped step.

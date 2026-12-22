@@ -1,9 +1,11 @@
 class_name PauseOverlay
 extends CanvasLayer
 ## Pause is always available (Esc / P / Start), also over a learning card. A soft dim and one
-## big play button; any click, Space or the pause key resumes. No text.
+## big play button; any click, Space or the pause key resumes. The only text is one small line for
+## the parents: how to open their screen (settings, start over).
 
 const PLAY_SIZE: float = 260.0
+const PARENT_HINT: String = "Для батьків: налаштування і нова гра — тримайте Ctrl + Shift + P 3 секунди"
 
 ## True while the pause screen is up; other always-processing UI (the learning card) waits.
 static var active: bool = false
@@ -43,6 +45,16 @@ func _build() -> void:
 	var breath: Tween = play.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	breath.tween_property(play, "scale", Vector2.ONE * 1.05, 1.1)
 	breath.tween_property(play, "scale", Vector2.ONE, 1.1)
+	var hint: Label = Label.new()
+	hint.text = PARENT_HINT
+	hint.theme_type_variation = &"ParentText"
+	hint.add_theme_color_override("font_color", UiTokens.BG_PAPER)
+	hint.add_theme_color_override("font_outline_color", UiTokens.INK)
+	hint.add_theme_constant_override("outline_size", 10)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 28)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(hint)
 
 
 func set_paused(paused: bool) -> void:
@@ -66,6 +78,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"pause"):
 			get_viewport().set_input_as_handled()
 			set_paused(true)
+		return
+	# The P of the parents' Ctrl + Shift + P doesn't resume: this screen stays until theirs opens.
+	if event is InputEventKey and event.ctrl_pressed and event.shift_pressed:
 		return
 	var resume: bool = event.is_action_pressed(&"use") or event.is_action_pressed(&"pause")
 	resume = resume or (event is InputEventMouseButton and event.pressed)
