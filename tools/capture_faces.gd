@@ -6,6 +6,7 @@ extends SceneTree
 
 const TOWN: String = "res://game/world/greybox/greybox_village.tscn"
 const SPOT: Vector3 = Vector3(-9.0, 0.0, 21.0)
+const FAR_SPOT: Vector3 = Vector3(-15.6, 0.0, 8.0)
 const TILE: Vector2i = Vector2i(480, 480)
 
 var _args: Dictionary[String, String] = {
@@ -63,7 +64,7 @@ func _run() -> void:
 	for who: String in _args["who"].split(","):
 		var person: Node3D = (load("res://game/art/people_model.gd") as GDScript).call("make", who)
 		town.add_child(person)
-		person.global_position = SPOT
+		person.global_position = FAR_SPOT if _far else SPOT
 		if without.has("fill"):
 			(person.get_node("Fill") as Light3D).visible = false
 		var face: MeshInstance3D = person.find_child("Face", true, false)
@@ -87,7 +88,7 @@ func _run() -> void:
 				var head: Vector3 = (person.find_child("Head", true, false) as Node3D).global_position
 				head.y += 0.17 * person.scale.x
 				var away: float = 9.0 if _far else 1.5 * person.scale.x
-				camera.look_at_from_position(head + Vector3(0, 0.12 * away, away), head)
+				camera.look_at_from_position(head + Vector3(0, (0.3 if _far else 0.12) * away, away), head)
 				camera.make_current()
 				for i: int in 70 if column + row == 0 else 14:
 					await process_frame

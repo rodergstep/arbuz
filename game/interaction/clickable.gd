@@ -24,6 +24,7 @@ var _highlight: StandardMaterial3D
 var _highlight_time: float = 0.0
 var _hop_timer: float = 0.0
 var _ring: MeshInstance3D
+var _size: Vector3
 
 
 ## Builds the pick area around the given visual; height places the word label.
@@ -33,6 +34,7 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	word_en = en
 	visual = art
 	add_to_group(GROUP)
+	_size = pick_size
 	_height = pick_size.y + 0.6
 	_footprint = maxf(pick_size.x, pick_size.z) / 2.0
 	add_child(art)
@@ -84,7 +86,7 @@ func picture_view() -> Vector3:
 	var distance: float = clampf(_height * 1.3, 2.5, 9.0)
 	var target: Vector3 = global_position
 	if box.size != Vector3.ZERO:
-		distance = clampf(box.size.length() * 1.75, 1.5, 9.0)
+		distance = clampf(box.size.length() * 1.75, 1.5, 12.0)
 		target = box.get_center()
 	var side: Vector3 = Vector3(0.55, 0.42, 0.67)
 	if has_face:
@@ -92,9 +94,12 @@ func picture_view() -> Vector3:
 	return target + side.normalized() * distance
 
 
-## The space its look takes up in the world (zero when the town draws it, like a house).
+## The space it takes up in the world: its look, or its pick area when the town draws it (a house).
 func _box() -> AABB:
-	return AABB() if visual == null else box_of(visual)
+	var box: AABB = AABB() if visual == null else box_of(visual)
+	if box.size == Vector3.ZERO and _size != Vector3.ZERO:
+		return AABB(global_position - Vector3(_size.x, 0.0, _size.z) / 2.0, _size)
+	return box
 
 
 ## The world box round everything drawn under `art`.
