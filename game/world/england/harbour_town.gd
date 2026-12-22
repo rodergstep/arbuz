@@ -207,14 +207,14 @@ func _populate(life: TownLife) -> void:
 			SeeThrough.watch(parts[0], parts.slice(1))
 	life.add_wanderer("dog", &"dog", land.on(6.0, 30.4), 1.4)
 	life.add_wanderer("man", &"man", land.on(-15.6, -29.6), 1.6)
-	life.add_wanderer("woman", &"woman", land.on(11.6, -2.2), 1.8)
+	life.add_wanderer("woman", &"woman", land.on(2.4, -2.6), 1.8)
 	var lights: Array[Vector3] = []
 	for lamp: Vector2 in things.lamps:
 		lights.append(land.on(lamp.x, lamp.y, 3.3))
 	for key: StringName in [&"bakery", &"cafe", &"toys"]:
 		lights.append(_by(key, Vector2(1.0, 1.9)) + Vector3(0, 2.1, 0))
 	life.add_day_night(lights)
-	life.add_dress_up(Vector3(-21, 0, -29.6), Vector3(6.6, 0, -29.6))
+	life.add_dress_up(Vector3(-21, 0, -29.6), Vector3(6.6, 0, -31.3))
 	var weather: Weather = Weather.new()
 	add_child(weather)
 	weather.setup(self)
@@ -223,7 +223,7 @@ func _populate(life: TownLife) -> void:
 func _clickable_things() -> Array[Dictionary]:
 	return [
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(20.8, 10.6)},
-		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(2.4, 13.2)},
+		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-33.4, -21.6)},
 		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(-12.8, 13.4)},
 		{"id": &"house", "uk": "будинок", "en": "house", "pos": _by(&"garden", Vector2.ZERO)},
 		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(12.6, 8.8)},

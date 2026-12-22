@@ -27,7 +27,6 @@ const SHAPES: Dictionary[String, Array] = {
 	"woodpile": [["box", 2.6, 1.4, 0.7]],
 	"gorse": [["post", 0.6, 1.0]],
 	"garden_wall": [["box", 2.05, 0.95, 0.45]],
-	"border": [["box", 1.9, 0.5, 0.55]],
 	"veg_bed": [["box", 2.05, 0.5, 1.05]],
 	"bollard": [["post", 0.22, 0.6]],
 	"stork_nest": [["post", 0.16, 5.0]],

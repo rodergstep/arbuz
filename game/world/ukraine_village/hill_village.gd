@@ -172,7 +172,8 @@ func _build_river() -> void:
 	var pond: MeshInstance3D = land.pond_mesh()
 	LandLook.wet(pond, false)
 	add_child(pond)
-	# Nobody walks into the water: low blocks, so that a card's camera sees the duck over them.
+	# Nobody walks into the water, nor over it from a high bank. On the layer of the small things, so that a
+	# click and a card's camera go through.
 	const STRIDE: int = 2
 	for i: int in range(0, land.river.size() - STRIDE, STRIDE):
 		var a: Vector2 = land.river.flat(i)
@@ -183,11 +184,12 @@ func _build_river() -> void:
 		var level: float = land.river.points[i].y
 		var wide: float = land.river.half[i] * 2.0 - 0.1
 		var body: StaticBody3D = Blocks.hidden_solid(
-			_nav, Vector3(middle.x, level - 0.3, middle.y), Vector3(a.distance_to(b) + 0.7, 1.7, wide)
+			_nav, Vector3(middle.x, level + 0.7, middle.y), Vector3(a.distance_to(b) + 0.7, 3.8, wide)
 		)
+		body.collision_layer = Blocks.LAYER_SMALL
 		body.rotation.y = -(b - a).angle()
 		var side: Vector2 = (b - a).normalized().orthogonal() * (wide / 2.0 + 0.1)
-		no_way(PackedVector2Array([a + side, b + side, b - side, a - side]), level - 1.5, 3.4)
+		no_way(PackedVector2Array([a + side, b + side, b - side, a - side]), level - 1.5, 4.6)
 	var shore: PackedVector2Array = PackedVector2Array()
 	for k: int in 14:
 		shore.append(
@@ -197,7 +199,7 @@ func _build_river() -> void:
 			)
 		)
 	for k: int in shore.size():
-		wall(shore[k], shore[(k + 1) % shore.size()], 0.6, 0.3)
+		fence(shore[k], shore[(k + 1) % shore.size()], 1.4, 0.3)
 	no_way(shore, land.pond_level - 1.0, 3.0)
 
 

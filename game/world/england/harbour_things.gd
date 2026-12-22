@@ -193,8 +193,6 @@ func solids(town: HarbourTown) -> void:
 	for k: int in ring.size():
 		LandBuild.fence(town._nav, land.field, ring[k], ring[(k + 1) % ring.size()], 0.6, 0.3)
 	LandBuild.no_way(town._nav, ring, land.pond_level - 1.0, 3.0)
-	for bed: Vector3 in _beds:
-		solid("border", Vector2(bed.x, bed.y), bed.z)
 	for bed: Vector3 in VEG:
 		solid("veg_bed", Vector2(bed.x, bed.y), bed.z)
 	for row: Array in HUTS:
