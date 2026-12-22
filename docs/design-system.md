@@ -12,7 +12,7 @@ status: draft              # draft | confirmed-at-gate-1 | …
 
 ## Principles
 
-1. **No reading.** Every instruction is voiced; icons, motion and voice carry meaning. Text only on parent screens.
+1. **No reading.** Every instruction is voiced; icons, motion and voice carry meaning. Text only on parent screens, plus one small line on the pause screen that tells parents how to open theirs.
 2. **No fail states.** A wrong pick gets a gentle redirect and a hint; nothing is lost.
 3. **Big and forgiving.** Large targets, generous spacing, hit areas larger than the art.
 4. **Answer every touch.** Every tap or press produces sound and motion within ~100 ms *(start)*.

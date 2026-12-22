@@ -32,16 +32,27 @@ func setup(learning: LearningDirector) -> void:
 
 
 func _on_gate_unlocked() -> void:
-	# Over a learning card the parent gate is the parent's override: close the card only.
+	if parent_screen.visible:
+		return
+	# The pause screen promises the parent's screen, and would take its first click: close it first.
+	var from_pause: bool = pause.visible
+	pause.set_paused(false)
+	# Over a learning card the parent gate is the parent's override: close the card, and only that
+	# unless the parent came from the pause screen.
 	if _learning.is_open():
 		_learning.card.parent_close()
-		return
+		if not from_pause:
+			return
 	_was_paused = get_tree().paused
 	get_tree().paused = true
+	pause.set_process_input(false)
+	await get_tree().process_frame  # One drawn frame without the pause screen, for the still behind.
+	await get_tree().process_frame
 	parent_screen.open()
 
 
 func _on_parent_closed() -> void:
+	pause.set_process_input(true)
 	session.refresh_limit()
 	get_tree().paused = _was_paused or session.visible
 

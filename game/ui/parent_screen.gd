@@ -1,7 +1,7 @@
 class_name ParentScreen
 extends CanvasLayer
 ## Parent-only settings behind the ParentGate. Text is allowed here (parents read Ukrainian):
-## session length, volume, and "play 15 more minutes" after the goodbye.
+## session length, volume, "play 15 more minutes" after the goodbye, and "start over".
 
 signal closed
 signal extend_requested
@@ -9,9 +9,14 @@ signal extend_requested
 const PANEL_SIZE: Vector2 = Vector2(1180, 660)
 const LENGTHS: Array[int] = [10, 15, 20, 30]
 
+const START_OVER: String = "Почати гру спочатку"
+const START_OVER_SURE: String = "Точно? Натисніть ще раз"
+const START_OVER_FAILED: String = "Не вдалося зберегти копію"
+
 var _length_buttons: Array[Button] = []
 var _volume_label: Label
 var _mic_button: Button
+var _start_over: Button
 var _behind: WorldStill
 
 
@@ -73,17 +78,9 @@ func _ready() -> void:
 	extend.pressed.connect(func() -> void: extend_requested.emit())
 	actions.add_child(extend)
 	# Start the game from the very beginning: pressed twice (the first press asks to confirm).
-	var start_over: Button = _button("Почати гру спочатку")
-	start_over.pressed.connect(
-		func() -> void:
-			if start_over.text != "Точно? Натисніть ще раз":
-				start_over.text = "Точно? Натисніть ще раз"
-				return
-			SaveSystem.start_over()
-			get_tree().paused = false
-			get_tree().change_scene_to_file("res://game/boot.tscn")
-	)
-	actions.add_child(start_over)
+	_start_over = _button(START_OVER)
+	_start_over.pressed.connect(_on_start_over)
+	actions.add_child(_start_over)
 	var close_button: Button = _button("Закрити")
 	close_button.pressed.connect(close)
 	actions.add_child(close_button)
@@ -106,7 +103,19 @@ static func panel(screen: CanvasLayer) -> CenterContainer:
 	return center
 
 
+func _on_start_over() -> void:
+	if _start_over.text != START_OVER_SURE:
+		_start_over.text = START_OVER_SURE
+		return
+	if not SaveSystem.start_over():
+		_start_over.text = START_OVER_FAILED
+		return
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://game/boot.tscn")
+
+
 func open() -> void:
+	_start_over.text = START_OVER  # A first press from an earlier visit doesn't count.
 	_refresh()
 	visible = true
 	_behind.freeze()
