@@ -58,7 +58,7 @@ func detour(
 		for i: int in 12:
 			var spot: Vector3 = from + Vector3(step, 0, 0).rotated(Vector3.UP, TAU * i / 12.0)
 			var there: Vector3 = NavigationServer3D.map_get_closest_point(map, spot)
-			if _flat(there - spot).length() > 0.3 or not _open(world, from, there, size, skip):
+			if _flat(there - spot).length() > 0.3 or not is_open(world, from, there, size, skip):
 				continue
 			var on: PackedVector3Array = NavigationServer3D.map_get_path(map, there, goal, true)
 			if on.size() < 2:
@@ -67,7 +67,7 @@ func detour(
 			for k: int in on.size() - 1:
 				far += _flat(on[k + 1] - on[k]).length()
 			var leg: Vector3 = _flat(on[1] - there).limit_length(step + 1.0)
-			if far < shortest and _open(world, there, there + leg, size, skip):
+			if far < shortest and is_open(world, there, there + leg, size, skip):
 				shortest = far
 				best = on
 	if best.is_empty():
@@ -77,7 +77,8 @@ func detour(
 	return true
 
 
-static func _open(world: World3D, a: Vector3, b: Vector3, size: float, skip: Array[RID]) -> bool:
+## Nothing stands on the straight way from `a` to `b` for somebody this wide (`size`: half the width).
+static func is_open(world: World3D, a: Vector3, b: Vector3, size: float, skip: Array[RID]) -> bool:
 	var from: Vector3 = Land.place(Vector3(a.x, size + 0.4, a.z))
 	var to: Vector3 = Land.place(Vector3(b.x, size + 0.4, b.z))
 	return Solids.free_way(world, from, to - from, size, Blocks.SOLID & ~Blocks.LAYER_BALL, skip) > 0.98
@@ -94,6 +95,11 @@ func corners(from: Vector3, home: Vector3) -> PackedVector3Array:
 			out.append(at.lerp(corner, float(i + 1) / parts))
 		at = corner
 	return out
+
+
+## The corner it heads for.
+func corner() -> Vector3:
+	return _points[_next] if _next < _points.size() else end()
 
 
 func end() -> Vector3:

@@ -208,8 +208,12 @@ func _place_beside_him() -> Vector3:
 	var off: float = _flat(global_position - follow.global_position).dot(right)
 	if absf(off) > 0.5:
 		_hand = signf(off)
+	var him: Array[RID] = [get_rid(), (follow as CollisionObject3D).get_rid()]
 	for side: float in [_hand, -_hand]:
 		var spot: Vector3 = follow.global_position + right * side * BESIDE - _leader_way * BEHIND
+		# Not on the far side of a fence: she would run all the way round it.
+		if not PathWalk.is_open(get_world_3d(), follow.global_position, spot, 0.2, him):
+			continue
 		var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
 		if _flat(near - spot).length() < 0.35:
 			return spot

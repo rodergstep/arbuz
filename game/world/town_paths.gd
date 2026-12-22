@@ -4,19 +4,23 @@ extends RefCounted
 ## everything that stands still, wherever it hangs in the town (Blocks.STILL).
 
 const WALKER: float = 0.5
-const CAR: float = 1.5
+## Room enough to turn round anywhere on its way.
+const CAR: float = 1.75
 
 
-## Bakes both. The walkers' mesh is the region's own (the world's navigation map); returns the car's map.
-static func bake(town: Node3D, region: NavigationRegion3D, old_car_map: RID = RID()) -> RID:
+## Bakes both, for him starting at `on_foot` and his car at `by_car`. The walkers' mesh is the region's own
+## (the world's navigation map); returns the car's map.
+static func bake(
+	town: Node3D, region: NavigationRegion3D, on_foot: Vector3, by_car: Vector3, old_car_map: RID = RID()
+) -> RID:
 	var walk: NavigationMesh = _mesh(WALKER, 1.5)
 	var drive: NavigationMesh = _mesh(CAR, 1.5)
 	var source: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(walk, source, town)
 	NavigationServer3D.bake_from_source_geometry_data(walk, source)
 	NavigationServer3D.bake_from_source_geometry_data(drive, source)
-	_keep_mainland(walk)
-	_keep_mainland(drive)
+	_keep_mainland(walk, on_foot)
+	_keep_mainland(drive, by_car)
 	NavigationServer3D.map_set_cell_height(town.get_world_3d().navigation_map, walk.cell_height)
 	region.navigation_mesh = walk
 	free_map(old_car_map)
@@ -38,9 +42,10 @@ static func free_map(map: RID) -> void:
 	NavigationServer3D.free_rid(map)
 
 
-## Drops the islands nobody can get to (roofs, the top of a haystack, the sea): a click there would send
-## him to the wall below it instead of round to the nearest place he can reach.
-static func _keep_mainland(mesh: NavigationMesh) -> void:
+## Keeps the land around `home` and drops the islands nobody can get to (roofs, the top of a haystack, the
+## far side of the edge of play): a click there would send him to the wall in front of it instead of round
+## to the nearest place he can reach.
+static func _keep_mainland(mesh: NavigationMesh, home: Vector3) -> void:
 	var points: PackedVector3Array = mesh.get_vertices()
 	var count: int = mesh.get_polygon_count()
 	var by_edge: Dictionary[String, Array] = {}
@@ -63,30 +68,43 @@ static func _keep_mainland(mesh: NavigationMesh) -> void:
 					beside[a].append(b)
 	var seen: Dictionary[int, bool] = {}
 	var best: Array[int] = []
-	var widest: float = 0.0
+	var nearest: float = INF
 	for start: int in count:
 		if seen.has(start):
 			continue
 		seen[start] = true
 		var land: Array[int] = [start]
-		var area: float = 0.0
+		var off: float = INF
 		var at: int = 0
 		while at < land.size():
 			var face: PackedInt32Array = faces[land[at]]
 			for k: int in range(1, face.size() - 1):
-				var side: Vector3 = points[face[k]] - points[face[0]]
-				area += side.cross(points[face[k + 1]] - points[face[0]]).length() / 2.0
+				off = minf(off, _off(home, points[face[0]], points[face[k]], points[face[k + 1]]))
 			for next: int in beside[land[at]]:
 				if not seen.has(next):
 					seen[next] = true
 					land.append(next)
 			at += 1
-		if area > widest:
-			widest = area
+		if off < nearest:
+			nearest = off
 			best = land
 	mesh.clear_polygons()
 	for i: int in best:
 		mesh.add_polygon(faces[i])
+
+
+## How far `spot` is from a triangle.
+static func _off(spot: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
+	if Geometry2D.point_is_inside_triangle(_flat(spot), _flat(a), _flat(b), _flat(c)):
+		return absf(spot.y - Plane(a, b, c).project(spot).y)
+	var off: float = INF
+	for pair: Array in [[a, b], [b, c], [c, a]]:
+		off = minf(off, spot.distance_to(Geometry3D.get_closest_point_to_segment(spot, pair[0], pair[1])))
+	return off
+
+
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
 
 
 static func _mesh(radius: float, height: float) -> NavigationMesh:

@@ -30,6 +30,11 @@ const AXLES: float = 1.15
 const WHEELS: float = 0.75
 ## How it leans on its springs (radians for each m/s²).
 const SPRINGS: float = 0.006
+## Wedged in for this long (seconds) it is helped out: rolled to where there is room, and turned.
+const JAMMED: float = 1.2
+const HELP_TIME: float = 2.5
+const HELP_SPEED: float = 1.2
+const HELP_TURN: float = 1.6
 const ARRIVE_RADIUS: float = 1.8
 const BUMP_COOLDOWN: float = 0.6
 const GRAVITY: float = 20.0
@@ -49,6 +54,11 @@ var _speed: float = 0.0
 var _path: PathWalk = PathWalk.new()
 var _back_timer: float = 0.0
 var _tries: int = 0
+var _tried_at: Vector3 = Vector3.INF
+## How long it has got nowhere, and where; then it is helped out for a moment.
+var _jam: float = 0.0
+var _jam_at: Vector3 = Vector3.INF
+var _help: float = 0.0
 ## Body and collision tilt together with the ground.
 var _tilt: Node3D
 var _shape: CollisionShape3D
@@ -76,11 +86,11 @@ func _ready() -> void:
 	collision_mask = Blocks.STILL | Blocks.LAYER_FRIEND | Blocks.LAYER_BALL
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.5
-	# As big as it looks. The box hangs clear of the ground; a round belly rolls over it.
+	# As big as it looks, with round bumpers. The hull hangs clear of the ground; a round belly rolls over it.
 	_shape = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(1.86, 0.95, 3.6)
-	_shape.shape = box
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = _hull(Vector3(0.93, 0.475, 1.8), 0.4)
+	_shape.shape = hull
 	_shape.position.y = 0.9
 	add_child(_shape)
 	var belly: CollisionShape3D = CollisionShape3D.new()
@@ -120,6 +130,17 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		TownPaths.free_map(paths)
+
+
+## The corners of a box of this half size, cut off by `cut` as seen from above.
+static func _hull(half: Vector3, cut: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				out.append(Vector3(x * half.x, y * half.y, z * (half.z - cut)))
+				out.append(Vector3(x * (half.x - cut), y * half.y, z * half.z))
+	return out
 
 
 ## Repaints the car's body (all shades of its main colour), keeping each shade's lightness.
@@ -209,8 +230,13 @@ func _physics_process(delta: float) -> void:
 				_has_target = false
 			else:
 				want = _path.way(global_position)
+				if _back_timer <= 0.0 and _is_inside_turn(_path.corner()):
+					_back_timer = BACK_TIME
 	_back_timer = maxf(0.0, _back_timer - delta)
-	if want != Vector3.ZERO:
+	_watch_jam(delta)
+	if _help > 0.0 and _has_target and want != Vector3.ZERO:
+		_help_out(want, delta)
+	elif want != Vector3.ZERO:
 		_steer(want, delta)
 	else:
 		_speed = move_toward(_speed, 0.0, BRAKE * delta)
@@ -265,12 +291,73 @@ func _watch_motion(delta: float) -> void:
 func _steer(want: Vector3, delta: float) -> void:
 	var target_yaw: float = atan2(-want.x, -want.z)
 	var rate: float = minf(TURN_RATE, maxf(absf(_speed), 0.4) / TURN_RADIUS)
-	rotation.y = rotate_toward(rotation.y, target_yaw, rate * delta)
+	_turn(rotate_toward(rotation.y, target_yaw, rate * delta))
 	if _back_timer > 0.0:
 		_speed = move_toward(_speed, -BACK_SPEED, ACCEL * delta)
 		return
 	var alignment: float = clampf((-transform.basis.z).dot(want), 0.45, 1.0)
 	_speed = move_toward(_speed, MAX_SPEED * alignment, ACCEL * delta)
+
+
+## Sent somewhere and wedged in between things: after a second it gets help.
+func _watch_jam(delta: float) -> void:
+	_help = maxf(0.0, _help - delta)
+	if not _has_target or global_position.distance_to(_jam_at) > 0.8:
+		_jam = 0.0
+		_jam_at = global_position
+		return
+	_jam += delta
+	if _jam > JAMMED:
+		_jam = 0.0
+		_help = HELP_TIME
+
+
+## It rolls sideways out to where there is room (the way for cars has that everywhere) and turns there.
+func _help_out(want: Vector3, delta: float) -> void:
+	_speed = 0.0
+	_back_timer = 0.0
+	var room: Vector3 = NavigationServer3D.map_get_closest_point(paths, global_position) - global_position
+	room.y = 0.0
+	move_and_collide(room.limit_length(HELP_SPEED * delta))
+	var target_yaw: float = atan2(-want.x, -want.z)
+	_turn(rotate_toward(rotation.y, target_yaw, HELP_TURN * delta))
+	if room.length() < 0.1 and absf(angle_difference(rotation.y, target_yaw)) < 0.1:
+		_help = 0.0
+
+
+## A corner so close beside it that the tightest circle goes round it for ever: it backs off first.
+func _is_inside_turn(corner: Vector3) -> bool:
+	var to: Vector3 = global_basis.inverse() * (corner - global_position)
+	return Vector2(absf(to.x) - TURN_RADIUS, to.z).length() < TURN_RADIUS - _path.reach + 0.1
+
+
+## Turns to `yaw`. Where a corner of the car would swing into a house or a tree, the car gives way as much
+## as it turns; between two of them it goes on straight until there is room.
+func _turn(yaw: float) -> void:
+	var was: Transform3D = global_transform
+	var had_room: bool = _has_room()
+	var give: float = absf(angle_difference(rotation.y, yaw)) * 2.2
+	rotation.y = yaw
+	if not had_room or _has_room():
+		return
+	var room: Vector3 = NavigationServer3D.map_get_closest_point(paths, was.origin) - was.origin
+	room.y = 0.0
+	var side: Vector3 = was.basis.x
+	for way: Vector3 in [room.normalized(), side, -side, was.basis.z, -was.basis.z]:
+		global_position = was.origin + way * give
+		if _has_room():
+			return
+	global_transform = was
+
+
+## Nothing that stands still reaches into the car's hull.
+func _has_room() -> bool:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.transform = _shape.global_transform
+	query.collision_mask = Blocks.STILL
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Head-on it bounces; brushing past, it slides along and loses a little speed.
@@ -300,6 +387,10 @@ func _meet_walls(forward: Vector3) -> void:
 func _drive_round() -> void:
 	if not _has_target:
 		return
+	# Only bumps on one spot count.
+	if global_position.distance_to(_tried_at) > 4.0:
+		_tries = 0
+		_tried_at = global_position
 	_tries += 1
 	if _tries > TRIES:
 		_has_target = false

@@ -907,7 +907,7 @@ func _make_door() -> void:
 
 
 func _bake_navigation() -> void:
-	car.paths = TownPaths.bake(self, _nav, car.paths)
+	car.paths = TownPaths.bake(self, _nav, hero_start, car_start, car.paths)
 
 
 func _build_actors() -> void:

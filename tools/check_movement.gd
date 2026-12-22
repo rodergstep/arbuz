@@ -3,10 +3,11 @@ extends SceneTree
 ## speed. No window needed. The boy runs a tour of random clicks through the town; every physics step the
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_movement.gd -- --town=ukraine|england --case=things|tour|drive|ball
+##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england --case=things|tour|drive|ball
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/greybox/greybox_village.tscn",
+	"hills": "res://game/world/ukraine_village/hill_village.tscn",
 	"england": "res://game/world/england/england_town.tscn",
 }
 const STILL: int = 1 | 16
@@ -90,7 +91,7 @@ func _into_things() -> void:
 		if from == Vector3.INF:
 			continue
 		seen[str(size)] = true
-		_hero.global_position = from
+		_hero.global_position = _on_ground(from)
 		_hero.velocity = Vector3.ZERO
 		await _steps(5)
 		var deepest: float = 0.0
@@ -188,6 +189,7 @@ func _drive() -> void:
 		var miss: float = _flat(_car.global_position - end)
 		arrived += int(miss < 3.0)
 		if miss >= 3.0:
+			print("  beside the car: ", _beside(_car.global_position - _car.global_basis.z * 2.0))
 			print(
 				(
 					"  car %.1f m short of %s at %s"
@@ -211,7 +213,7 @@ func _ball() -> void:
 	for node: Node in _town.find_children("*", "RigidBody3D", true, false):
 		ball = node
 	var from: Vector3 = ball.global_position
-	_hero.global_position = Vector3(from.x, 0, from.z + 2.5)
+	_hero.global_position = _on_ground(Vector3(from.x, 0, from.z + 2.5))
 	await _steps(5)
 	_push(Vector3(0, 0, -1))
 	var deepest: float = 0.0
@@ -251,6 +253,10 @@ func _push(way: Vector3) -> void:
 func _steps(count: int) -> void:
 	for i: int in count:
 		await physics_frame
+
+
+func _on_ground(spot: Vector3) -> Vector3:
+	return (load("res://game/world/land.gd") as GDScript).call("place", Vector3(spot.x, 0, spot.z))
 
 
 static func _flat(v: Vector3) -> float:
@@ -300,7 +306,7 @@ func _free(spot: Vector3, radius: float) -> bool:
 	ball.radius = radius
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = ball
-	query.transform.origin = spot + Vector3(0, radius + 0.1, 0)
+	query.transform.origin = _on_ground(spot) + Vector3(0, radius + 0.35, 0)
 	query.collision_mask = EVERYBODY
 	return root.world_3d.direct_space_state.intersect_shape(query, 1).is_empty()
 
