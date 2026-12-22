@@ -22,6 +22,8 @@ var _quest: Node
 var _clicks: int = 0
 var _astray: int = 0
 var _dodge: int = 0
+## Where he was after each of his last clicks.
+var _trail: Array[Vector3] = []
 var _dodged_at: Vector3 = Vector3.INF
 var _heard: Variant
 var _fails: int = 0
@@ -126,6 +128,7 @@ func _step(chapter: Resource, index: int) -> void:
 		await _wait(0.5)
 		var now: Vector3 = _who().global_position
 		still = still + 0.5 if now.distance_to(last) < 0.15 else 0.0
+		_to_and_fro(now)
 		longest = maxf(longest, still)
 		last = now
 	var word: String = str(step.get("word")) + str(step.get("places"))
@@ -136,6 +139,21 @@ func _step(chapter: Resource, index: int) -> void:
 		)
 	)
 	_picture("%s_%d" % [chapter.get("id"), index])
+
+
+## Back where he was some seconds ago: his clicks send him to and fro. Next time a click nearer on the way.
+func _to_and_fro(now: Vector3) -> void:
+	_trail.append(now)
+	if _trail.size() <= 12:
+		return
+	_trail.pop_front()
+	var far: float = 0.0
+	for was: Vector3 in _trail:
+		far = maxf(far, was.distance_to(now))
+	if far < 3.0:
+		_dodge += 1
+		_dodged_at = now
+		_trail.clear()
 
 
 ## Cards, talks and the ferry run on their own.
