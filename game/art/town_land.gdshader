@@ -8,6 +8,8 @@ uniform sampler2D street_map : filter_nearest, repeat_disable; // metres across 
 uniform float reach = 60.0;
 uniform float cells = 241.0;
 uniform float half_street = 2.5;
+uniform vec2 crossings[3]; // where he crosses a street on white stripes
+uniform float quay_edge = -25.5; // north of this the square is laid with setts
 uniform vec3 meadow_tint : source_color = vec3(0.78, 0.80, 0.62); // the far land's
 
 uniform sampler2D meadow_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -105,6 +107,17 @@ void fragment() {
 	vec3 slab = texture(paving_albedo, uv3).rgb * mix(vec3(0.62, 0.66, 0.70), vec3(1.0, 0.98, 0.92), stone);
 	slab *= mix(0.80, 1.06, smoothstep(0.1, 0.75, patchy * 0.7 + broad * 0.3));
 	slab *= mix(1.0, 0.80, smoothstep(-0.30, 0.0, slabs) * (0.5 + fine * 0.5));
+	// The quay is laid with granite setts in rows, each a little proud of its joints.
+	vec2 sett = w / vec2(0.30, 0.19);
+	sett.x += 0.5 * mod(floor(sett.y), 2.0) + 0.2 * hash(vec2(3.0, floor(sett.y)));
+	vec2 sit = abs(fract(sett) - 0.5) * vec2(0.30, 0.19);
+	float gap = min(0.15 - sit.x, 0.095 - sit.y);
+	float laid = step(1.32, street) * smoothstep(0.1, -0.1, w.y - quay_edge);
+	float seen = clamp(1.4 - width * 14.0, 0.0, 1.0);
+	float joint = mix(0.85, smoothstep(0.004, 0.022, gap + (fine - 0.5) * 0.012), seen);
+	vec3 granite = texture(asphalt_albedo, w * 0.9).rgb * 2.1 * mix(vec3(0.78, 0.80, 0.84), vec3(1.16, 1.10, 1.02), hash(floor(sett) + 17.0));
+	granite *= mix(0.42, 1.0, joint) * mix(0.82, 1.08, broad);
+	slab = mix(slab, granite, laid);
 	vec3 slab_n = texture(paving_normal, uv3).rgb;
 	vec3 slab_o = texture(paving_orm, uv3).rgb;
 
@@ -126,7 +139,21 @@ void fragment() {
 	float yellow = smoothstep(0.035 + width, 0.035, edge) * step(0.0, corner);
 	tar = mix(tar, vec3(0.62, 0.61, 0.57), middle * rubbed * 0.7);
 	tar = mix(tar, vec3(0.62, 0.40, 0.04), yellow * rubbed * 0.85);
-	float paint = max(middle, yellow) * rubbed;
+	// White stripes where he crosses; iron covers over the drains.
+	float zebra = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec2 off = w - crossings[i];
+		zebra = max(zebra, step(abs(off.x), 1.5) * step(abs(off.y), 4.0));
+	}
+	zebra *= smoothstep(0.25 + width, 0.25, abs(fract(across + 0.5) - 0.5)) * smoothstep(0.0, 0.1, -street - 0.15);
+	tar = mix(tar, vec3(0.70, 0.69, 0.65), zebra * mix(0.55, 1.0, rubbed));
+	float every = floor(along / 17.0);
+	vec2 lid = vec2(mod(along, 17.0) - 6.0 - 6.0 * hash(vec2(every, 5.0)), across - 1.15);
+	float iron = smoothstep(0.31 + width, 0.31, length(lid)) * step(0.0, corner);
+	float cast = step(0.5, fract(lid.x * 9.0 + 0.5)) + step(0.5, fract(lid.y * 9.0));
+	tar = mix(tar, vec3(0.055, 0.052, 0.048) * (0.8 + 0.5 * mod(cast, 2.0)), iron);
+	tar *= 1.0 - 0.5 * smoothstep(0.05, 0.0, abs(length(lid) - 0.33)) * step(0.0, corner);
+	float paint = max(max(middle, yellow) * rubbed, zebra);
 	vec3 tar_n = texture(asphalt_normal, uv4).rgb;
 	vec3 tar_o = texture(asphalt_orm, uv4).rgb;
 

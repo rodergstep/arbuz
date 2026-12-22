@@ -57,13 +57,9 @@ const COPSES: Array[Array] = [
 ]
 ## Garden hedges, round the houses and beside the lanes.
 const HEDGES: Array[Array] = [
-	[Vector2(-20.6, 21.4), Vector2(-6.4, 21.0)],
 	[Vector2(9.4, 21.8), Vector2(22.4, 20.4)],
-	[Vector2(-34.0, -6.6), Vector2(-33.2, -13.0)],
-	[Vector2(30.0, -9.8), Vector2(30.8, -16.8)],
 	[Vector2(36.4, -8.6), Vector2(39.8, -9.4)],
 	[Vector2(38.6, 10.4), Vector2(41.6, 10.0)],
-	[Vector2(31.8, 7.6), Vector2(31.2, 1.8)],
 	[Vector2(-41.4, 9.0), Vector2(-42.2, 1.0)],
 	[Vector2(28.6, 32.0), Vector2(33.0, 36.0)],
 ]
@@ -76,6 +72,28 @@ const OUTCROPS: Array[Array] = [
 	["outcrop_b", Vector2(43.0, -34.0), 0.9],
 	["boulders", Vector2(33.2, -42.0), 0.8],
 	["outcrop", Vector2(-43.0, -13.0), 0.8],
+]
+const WALLS: Array[Array] = [
+	[Vector2(-20.4, 21.6), Vector2(-14.0, 21.9)],
+	[Vector2(-11.4, 21.6), Vector2(-6.4, 21.0)],
+	[Vector2(30.0, -9.8), Vector2(30.8, -16.8)],
+	[Vector2(31.8, 7.6), Vector2(31.2, 1.8)],
+	[Vector2(-34.0, -6.6), Vector2(-33.2, -13.0)],
+]
+## Flower borders away from the houses: x, z, turn.
+const BEDS: Array[Vector3] = [
+	Vector3(-5.0, 7.0, 90.0),
+	Vector3(-4.9, 9.3, 95.0),
+	Vector3(-0.7, 7.4, 90.0),
+	Vector3(8.6, 14.6, 40.0),
+	Vector3(2.4, 13.4, -30.0),
+	Vector3(-18.4, 11.8, 10.0),
+	Vector3(-16.2, 11.6, 5.0),
+	Vector3(18.0, 11.0, -8.0),
+	Vector3(-9.0, -21.0, 0.0),
+	Vector3(-6.8, -21.0, 0.0),
+	Vector3(5.0, -20.8, 0.0),
+	Vector3(7.2, -20.8, 0.0),
 ]
 const LIGHTER: Dictionary[String, String] = {
 	"tree_a": "tree_mid", "tree_b": "tree_mid_b", "tree_tall": "tree_tall_mid", "tree_old": "tree_old_mid"
@@ -91,6 +109,7 @@ var land: HarbourLand
 var keep_clear: Array[Vector2] = []
 ## model, x and z, size, turn
 var trees: Array[Array] = []
+var _beds: Array[Vector3] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -114,6 +133,7 @@ func plan() -> void:
 	for key: StringName in HarbourLand.PLOTS:
 		if not key in [&"bakery", &"cafe", &"clock"]:
 			land.field.tread(land.by_house(key, Vector2(0, 4.0)), 1.6, 0.8)
+	_plan_beds()
 
 
 func _free(at: Vector2, apart: float) -> bool:
@@ -146,7 +166,11 @@ func solids(town: HarbourTown) -> void:
 	LandBuild.no_way(town._nav, ring, land.pond_level - 1.0, 3.0)
 	for row: Array in OUTCROPS:
 		_block(town, row[1], Vector3(1.7, 1.0, 1.2) * float(row[2]))
-	for row: Array in HEDGES:
+	for bed: Vector3 in _beds:
+		_block(town, Vector2(bed.x, bed.y), Vector3(1.9, 0.9, 0.6), bed.z)
+	for bush: Vector3 in HarbourCoast.GORSE:
+		_block(town, Vector2(bush.x, bush.y), Vector3(1.2, 1.0, 1.2) * bush.z)
+	for row: Array in HEDGES + WALLS:
 		var line: PackedVector2Array = PackedVector2Array(row)
 		for i: int in line.size() - 1:
 			LandBuild.wall(town._nav, land.field, line[i], line[i + 1], 1.0, 0.8)
@@ -169,8 +193,14 @@ func _prop(model: String, at: Vector2, yaw: float = 0.0, size: float = 1.0) -> M
 func grow() -> void:
 	_kerbs()
 	_quay()
-	_breakwater()
+	_outcrops()
 	_hedges()
+	_gardens()
+	var coast: HarbourCoast = HarbourCoast.new()
+	coast.land = land
+	coast.things = self
+	add_child(coast)
+	coast.grow()
 	for tree: Array in trees:
 		_tree(tree)
 	_lawn()
@@ -188,7 +218,7 @@ func _kerbs() -> void:
 				line.append(way.flat(k) + way.along(k).orthogonal() * side * HarbourLand.STREET)
 			var gap: Callable = func(p: Vector2) -> bool: return land.from_street(p) < -0.22
 			spots.append_array(_evenly(line, 0.9, gap))
-	_scatter(RealMaterials.mesh("kerb"), spots, 0.0, 60.0)
+	scatter(self, RealMaterials.mesh("kerb"), spots, 0.0, 60.0)
 
 
 ## The line again in steps of `long`, whatever its own points are, as leaning pieces.
@@ -206,7 +236,7 @@ func _quay() -> void:
 	while x <= HarbourLand.QUAY.y:
 		spots.append(Scenery.at(Vector3(x, 0, HarbourLand.SEA_Z - 0.45)))
 		x += 2.0
-	_scatter(RealMaterials.mesh("quay"), spots, 0.0, 120.0)
+	scatter(self, RealMaterials.mesh("quay"), spots, 0.0, 120.0)
 	for at: float in [-22.0, -9.5, 1.5, 12.0]:
 		var bollard: MeshInstance3D = MeshInstance3D.new()
 		bollard.mesh = RealMaterials.mesh("bollard")
@@ -214,31 +244,15 @@ func _quay() -> void:
 		add_child(bollard)
 
 
-## Great blocks along both sides of the breakwater, tumbled together, and at the foot of the cliffs.
-func _breakwater() -> void:
-	for i: int in HarbourLand.ARM.size() - 1:
-		var a: Vector2 = HarbourLand.ARM[i]
-		var b: Vector2 = HarbourLand.ARM[i + 1]
-		for k: int in 9:
-			for side: float in [-1.0, 1.0]:
-				var out: Vector2 = (b - a).normalized().orthogonal() * side * _rng.randf_range(1.3, 2.3)
-				_rock(a.lerp(b, (k + _rng.randf()) / 9.0) + out, _rng.randf_range(0.7, 1.15))
-	for i: int in range(9, HarbourLand.COAST.size() - 5):
-		for k: int in 5:
-			var p: Vector2 = HarbourLand.COAST[i].lerp(HarbourLand.COAST[i + 1], k / 5.0)
-			_rock(
-				p + Vector2(_rng.randf_range(-0.8, 0.8), _rng.randf_range(-1.2, 0.4)),
-				_rng.randf_range(0.8, 1.6)
-			)
-	# The headland's bones show through the turf.
+## The headland's bones show through the turf.
+func _outcrops() -> void:
 	for row: Array in OUTCROPS:
 		_rock(row[1], row[2], row[0])
 
 
-func _rock(at: Vector2, size: float, model: String = "") -> void:
-	var kind: String = ["boulders", "boulders_b", "outcrop_b"][_rng.randi() % 3] if model == "" else model
+func _rock(at: Vector2, size: float, model: String) -> void:
 	var rock: MeshInstance3D = MeshInstance3D.new()
-	rock.mesh = RealMaterials.mesh(kind)
+	rock.mesh = RealMaterials.mesh(model)
 	rock.transform = Scenery.at(land.on(at.x, at.y), _rng.randf() * 360.0, size)
 	var up: Vector3 = land.field.normal(at)
 	var axis: Vector3 = Vector3.UP.cross(up)
@@ -300,7 +314,7 @@ func _lawn() -> void:
 			var spots: Array[Transform3D] = []
 			for i: int in int(CHUNK * CHUNK * 6.0):
 				var p: Vector2 = (Vector2(cx, cz) + Vector2(_rng.randf(), _rng.randf())) * CHUNK
-				if not _grassy(p):
+				if not grassy(p):
 					continue
 				var spot: Transform3D = Scenery.at(
 					land.on(p.x, p.y), _rng.randf() * 360.0, _rng.randf_range(0.75, 1.0)
@@ -308,11 +322,11 @@ func _lawn() -> void:
 				# Mown in the town, higher on the downs.
 				var tall: float = lerpf(0.5, 0.85, smoothstep(6.0, 14.0, land.from_street(p)))
 				spots.append(spot.scaled_local(Vector3(1.0, tall, 1.0)))
-			_scatter(near, spots, 0.0, LAWN_NEAR, false)
-			_scatter(far, spots, LAWN_NEAR, LAWN_FAR, false)
+			scatter(self, near, spots, 0.0, LAWN_NEAR, false)
+			scatter(self, far, spots, LAWN_NEAR, LAWN_FAR, false)
 
 
-func _grassy(p: Vector2) -> bool:
+func grassy(p: Vector2) -> bool:
 	if not land.inside(p) or land.from_paving(p) < 0.1 or land.field.edge_of_road(p) < 0.15:
 		return false
 	if land.field.from_water(p) < 0.4 or land.field.normal(p).y < 0.76:
@@ -327,7 +341,9 @@ func _grassy(p: Vector2) -> bool:
 	return true
 
 
-func _scatter(mesh: Mesh, spots: Array[Transform3D], from: float, to: float, shadow: bool = true) -> void:
+func scatter(
+	parent: Node3D, mesh: Mesh, spots: Array[Transform3D], from: float, to: float, shadow: bool = true
+) -> void:
 	if spots.is_empty():
 		return
 	var centre: Vector3 = Vector3.ZERO
@@ -341,7 +357,38 @@ func _scatter(mesh: Mesh, spots: Array[Transform3D], from: float, to: float, sha
 		inst.visibility_range_begin = from
 		inst.visibility_range_end = to
 	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(inst)
+	parent.add_child(inst)
+
+
+## Borders under the front walls, along the garden path and round the pond; dry-stone walls where a garden
+## meets the street.
+func _gardens() -> void:
+	var beds: Array[Transform3D] = []
+	for bed: Vector3 in _beds:
+		beds.append(Scenery.at(land.on(bed.x, bed.y), bed.z))
+	scatter(self, RealMaterials.mesh("border"), beds, 0.0, 0.0)
+	var stones: Array[Transform3D] = []
+	for row: Array in WALLS:
+		stones.append_array(
+			LandBuild.row(land.field, PackedVector2Array(row), 2.0, func(_p: Vector2) -> bool: return false)
+		)
+	scatter(self, RealMaterials.mesh("garden_wall"), stones, 0.0, 0.0)
+
+
+## Where the flower borders lie: x, z and turn. Nothing he looks for or walks to is under one.
+func _plan_beds() -> void:
+	for key: StringName in [&"mews", &"corner", &"beach", &"cliff", &"garden"]:
+		for side: float in [-1.75, 1.75]:
+			_bed(land.by_house(key, Vector2(side, 2.75)), HarbourLand.PLOTS[key][1])
+	for bed: Vector3 in BEDS:
+		_bed(Vector2(bed.x, bed.y), bed.z)
+
+
+func _bed(at: Vector2, yaw: float) -> void:
+	for spot: Vector2 in keep_clear:
+		if spot.distance_to(at) < 1.7:
+			return
+	_beds.append(Vector3(at.x, at.y, yaw))
 
 
 func _pond() -> Node3D:

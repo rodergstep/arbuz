@@ -43,6 +43,12 @@ boat, gate, well sweep, stork nest, plank door, reeds, bank stones, wheat, pumpk
 sun, door, letter, clock, toy train, cup, arrows, newspaper, shoes and the butterfly's body: `tools/blender/card_things.py`), and so is the cloth texture
 (`tools/prepare_textures.py`); the bucket and basket there are the scans listed above.
 
+## The English harbour (2026-12-22)
+
+| Files | Source | Licence |
+|---|---|---|
+| `assets/models/village/`: `crag_*`, `armour_*`, `lighthouse`, `garden_wall`, `border`, `thrift`, `gorse`, `house_cream`, `house_stone` | our own work: `tools/blender/harbour_models.py`, `build_england.py`; surfaces are the CC0 sets above | own work |
+
 ## The boy and Tygrytsa, new models (2026-12-21)
 
 | Files | Source | Licence |

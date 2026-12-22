@@ -105,6 +105,8 @@ const PAVED: Array[Vector4] = [
 	Vector4(0, -5.6, 14.6, 7.0),
 	Vector4(-6.5, -30.2, 24.5, 2.8),
 ]
+## Striped crossings: garden path to the square, the upper street, the way down to the quay.
+const CROSSINGS: Array[Vector2] = [Vector2(-2.6, 3.8), Vector2(0.0, 24.6), Vector2(0.0, -24.4)]
 const POND: Vector2 = Vector2(5.6, 11.6)
 const POND_ROUND: float = 2.5
 const PLOTS: Dictionary[StringName, Array] = {

@@ -39,6 +39,7 @@ static func town(land: HarbourLand) -> ShaderMaterial:
 	mat.set_shader_parameter(&"reach", land.field.reach)
 	mat.set_shader_parameter(&"cells", float(land.field.side))
 	mat.set_shader_parameter(&"half_street", HarbourLand.STREET)
+	mat.set_shader_parameter(&"crossings", PackedVector2Array(HarbourLand.CROSSINGS))
 	return mat
 
 
