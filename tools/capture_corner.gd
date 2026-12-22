@@ -218,16 +218,16 @@ func _film_folk() -> void:
 	for i: int in names.size():
 		var person: Node3D = models.call("make", names[i])
 		_town.add_child(person)
-		person.global_position = _on_ground(Vector3(-13.6 + i * 1.15, 0, 21.0))
+		person.global_position = _on_ground(Vector3(-14.6 + i * 1.15, 0, 7.0))
 		person.rotation.y = PI
 		row.append(person)
 	var camera: Camera3D = Camera3D.new()
 	_town.add_child(camera)
 	camera.make_current()
 	for part: int in [1, 2, 3]:
-		var middle: float = [0.0, -12.45, -9.0, -5.5][part]
+		var middle: float = [0.0, -13.45, -10.0, -6.55][part]
 		camera.fov = 32.0
-		_view(camera, Vector3(middle, 1.7, 24.4), Vector3(middle, 1.3, 21.0))
+		_view(camera, Vector3(middle, 1.5, 12.4), Vector3(middle, 0.95, 7.0))
 		for i: int in 40:
 			await _frame()
 		_save("folk_%d" % part)
@@ -237,7 +237,7 @@ func _film_folk() -> void:
 			player.play(&"wave" if i % 2 == 0 else &"walk")
 			row[i].rotation.y = PI if i % 2 == 0 else PI - 1.1
 	camera.fov = 40.0
-	_view(camera, Vector3(-11.3, 1.7, 25.8), Vector3(-11.3, 1.0, 21.0))
+	_view(camera, Vector3(-10.0, 2.0, 15.6), Vector3(-10.0, 1.0, 7.0))
 	for i: int in 50:
 		await _frame()
 	_save("folk_moves")
@@ -249,10 +249,10 @@ func _film_folk() -> void:
 ## --car: his car on the village road, from the front, the side, behind and the play camera's height.
 func _film_car() -> void:
 	var car: Node3D = _town.get("car")
-	car.global_position = _on_ground(Vector3(-24.4, 0, 2.0))
+	car.global_position = _on_ground(Vector3(-26.5, 0, -3.6))
 	car.rotation.y = PI - 0.5
-	(_town.get("hero") as Node3D).global_position = _on_ground(Vector3(-27.5, 0, -2.0))
-	(_town.get("companion") as Node3D).global_position = _on_ground(Vector3(-28.8, 0, -2.0))
+	(_town.get("hero") as Node3D).global_position = _on_ground(Vector3(-30.5, 0, -2.2))
+	(_town.get("companion") as Node3D).global_position = _on_ground(Vector3(-31.8, 0, -1.8))
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 32.0
 	_town.add_child(camera)
@@ -271,11 +271,11 @@ func _film_car() -> void:
 			await _frame()
 		_save("car_" + view)
 	# The paint shop and the hat stand in the meadow (TownLife.add_dress_up).
-	_view(camera, Vector3(-27.5, 2.6, 11.4), Vector3(-27.5, 0.5, 4.4))
+	_view(camera, Vector3(-24.65, 2.6, 12.6), Vector3(-24.65, 0.5, 4.4))
 	for i: int in 40:
 		await _frame()
 	_save("paints")
-	_view(camera, Vector3(11.5, 2.0, 10.2), Vector3(11.5, 0.9, 3.6))
+	_view(camera, Vector3(13.4, 2.6, 13.4), Vector3(13.4, 0.8, 4.6))
 	for i: int in 40:
 		await _frame()
 	_save("stands")
