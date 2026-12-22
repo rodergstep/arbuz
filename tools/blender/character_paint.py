@@ -248,13 +248,14 @@ def stroke(x, y, a, b, w0, w1, bend=0.0):
     return smooth(1.6, -1.6, np.abs(off) - w) * (t < 1.02) * (t > -0.04)
 
 
-def skin(tx, q, tones):
+def skin(tx, q, tones, blush=1.0, eye=1.0):
+    """blush: rosy cheeks against a child's; eye: how far the eyes open against the boy's."""
     x, y, f = np.abs(tx.x[q]), tx.y[q], tx.f[q]
     p = tx.p[q]
     base = mix(rgb(tones[0]), rgb(tones[1]), 0.5 + 0.5 * cloud(p / 60, 1))
     spot = lambda cx, cy, r, k: k * np.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / r**2))  # noqa: E731
     front = (f > 20).astype(float)
-    red = spot(134, 500, 40, 0.62) * front + spot(0, 484, 24, 0.35) * (f > 170) + spot(236, 440, 46, 0.45)
+    red = spot(134, 500, 40, 0.62 * blush) * front + spot(0, 484, 24, 0.35) * (f > 170) + spot(236, 440, 46, 0.45)
     red += spot(64, 1262, 34, 0.25) * front + smooth(1080, 1130, y) * 0.35 * (x > 210)
     base = mix(base, rgb("E8866C"), np.clip(red, 0, 0.8))
     # Lips follow the seam of the mouth.
@@ -265,8 +266,9 @@ def skin(tx, q, tones):
     line = np.exp(-(((y - seam) / 1.7) ** 2)) * (x < 63) * (f > 120)
     base = mix(base, rgb("6E2A28"), 0.85 * line)
     # The soft crease over the eye and the warm edge of the lids.
-    r = np.hypot(x - 94, y - 431)
-    base = mix(base, rgb("B9705A"), 0.35 * np.exp(-(((r - 50) / 7) ** 2)) * front)
+    r = np.hypot((x - 94) / (0.5 + 0.5 * eye), (y - 431) / np.where(y < 431, 1.0, eye))
+    under = 1.0 if eye == 1 else np.where(y < 431, 1.0, 0.45)
+    base = mix(base, rgb("B9705A"), 0.35 * under * np.exp(-(((r - 50) / 7) ** 2)) * front)
     fine = noise(p / 1.7, 5) * 0.5 + noise(p / 4.0, 6) * 0.5
     tx.colour[q] = base * (1 + 0.025 * cloud(p / 9, 9))[:, None]
     tx.high[q] = 0.16 * fine

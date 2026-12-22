@@ -15,15 +15,15 @@ from character_kit import *  # noqa: E402,F403
 SKIN = ("E9B48E", "F5CBAA")
 # eye: opening against the boy's; nose: how much bigger; jaw: longer and wider chin; brow: thickness.
 PEOPLE = {
-    "postman": {"wide": 1.36, "eye": 0.84, "nose": 1.0, "jaw": 1.0, "brow": 1.5, "iris": ("6E8FB8", "2E4A78"), "hair": ("2A1609", "50290F", "80491F"), "skin": ("DDA27C", "EEBE9B")},
-    "grandma": {"wide": 1.34, "belly": 1.2, "eye": 0.84, "nose": 0.7, "jaw": 0.2, "brow": 1.1, "iris": ("7F9A6A", "3F5A3A"), "hair": ("8E8A86", "BDB9B4", "E8E5E0"), "old": 1.0},
+    "postman": {"wide": 1.36, "eye": 0.76, "nose": 1.0, "jaw": 1.0, "brow": 1.5, "iris": ("6E8FB8", "2E4A78"), "hair": ("2A1609", "50290F", "80491F"), "skin": ("DDA27C", "EEBE9B")},
+    "grandma": {"wide": 1.34, "belly": 1.2, "eye": 0.78, "nose": 0.7, "jaw": 0.2, "brow": 1.1, "iris": ("7F9A6A", "3F5A3A"), "hair": ("8E8A86", "BDB9B4", "E8E5E0"), "old": 1.0},
     "girl": {"wide": 1.0, "high": 1.0, "eye": 1.0, "nose": 0.0, "jaw": 0.0, "brow": 0.8, "iris": ("6FA0D0", "2C5A94"), "hair": ("6A3F1A", "A56A30", "DDA45C"), "lash": 1.35},
-    "farmer": {"wide": 1.46, "belly": 1.14, "eye": 0.82, "nose": 1.2, "jaw": 1.1, "brow": 1.7, "iris": ("8A6A3A", "4A3216"), "hair": ("5A3014", "8E5524", "C08444"), "skin": ("D99C74", "EBB88F")},
-    "baker": {"wide": 1.42, "belly": 1.3, "eye": 0.88, "nose": 0.4, "jaw": 0.2, "brow": 1.0, "iris": ("6FA0C0", "2C587A"), "hair": ("6E3512", "A85A24", "DE9450"), "lash": 1.3},
-    "toy_maker": {"wide": 1.28, "eye": 0.88, "nose": 0.5, "jaw": 0.1, "brow": 1.0, "iris": ("7FB07A", "2E6640"), "hair": ("9A8A70", "CDBB9A", "F0E4C8"), "lash": 1.3, "old": 0.4},
-    "clock_maker": {"wide": 1.32, "belly": 1.12, "eye": 0.82, "nose": 1.3, "jaw": 0.8, "brow": 2.0, "iris": ("7A9CC4", "35567E"), "hair": ("A8A6A2", "D6D4D0", "F6F5F2"), "old": 1.0},
-    "man": {"wide": 1.36, "eye": 0.84, "nose": 1.0, "jaw": 1.0, "brow": 1.4, "iris": ("8A7048", "4E3A1C"), "hair": ("22140C", "43291A", "6E4A30")},
-    "woman": {"wide": 1.24, "eye": 0.9, "nose": 0.3, "jaw": 0.1, "brow": 0.9, "iris": ("7FA8A0", "2E6058"), "hair": ("5A2410", "94441C", "CC7A3C"), "lash": 1.35},
+    "farmer": {"wide": 1.46, "belly": 1.14, "eye": 0.75, "nose": 1.2, "jaw": 1.1, "brow": 1.7, "iris": ("8A6A3A", "4A3216"), "hair": ("5A3014", "8E5524", "C08444"), "skin": ("D99C74", "EBB88F")},
+    "baker": {"wide": 1.42, "belly": 1.3, "eye": 0.81, "nose": 0.4, "jaw": 0.2, "brow": 1.0, "iris": ("6FA0C0", "2C587A"), "hair": ("6E3512", "A85A24", "DE9450"), "lash": 1.3},
+    "toy_maker": {"wide": 1.28, "eye": 0.81, "nose": 0.5, "jaw": 0.1, "brow": 1.0, "iris": ("7FB07A", "2E6640"), "hair": ("9A8A70", "CDBB9A", "F0E4C8"), "lash": 1.3, "old": 0.4},
+    "clock_maker": {"wide": 1.32, "belly": 1.12, "eye": 0.75, "nose": 1.3, "jaw": 0.8, "brow": 2.0, "iris": ("7A9CC4", "35567E"), "hair": ("A8A6A2", "D6D4D0", "F6F5F2"), "old": 1.0},
+    "man": {"wide": 1.36, "eye": 0.76, "nose": 1.0, "jaw": 1.0, "brow": 1.4, "iris": ("8A7048", "4E3A1C"), "hair": ("22140C", "43291A", "6E4A30")},
+    "woman": {"wide": 1.24, "eye": 0.82, "nose": 0.3, "jaw": 0.1, "brow": 0.9, "iris": ("7FA8A0", "2E6058"), "hair": ("5A2410", "94441C", "CC7A3C"), "lash": 1.35},
 }
 NAME = "man"
 ME = PEOPLE["man"]
@@ -34,7 +34,7 @@ SEAM = 555
 
 def setup(name):
     global NAME, ME, D, EYE
-    NAME, ME = name, {"high": 1.56, "belly": 1.0, "skin": SKIN, "lash": 0.8, "old": 0.0} | PEOPLE[name]
+    NAME, ME = name, {"high": 1.56, "belly": 1.0, "skin": SKIN, "lash": 0.8, "old": 0.0, "lid": 0.72} | PEOPLE[name]
     D = w.Tall(ME["high"], ME["wide"], 1 + (ME["wide"] - 1) * 0.8)
     build_boy.D = D
     EYE = (94, 431, 113, 61)
@@ -47,7 +47,7 @@ def face():
     out = []
     for x, z, side, (gx, gy, gf) in build_boy.FACE:
         if side is None and 0.015 < x < 0.041 and 1.245 < z < 1.259:  # rim of the eye opening
-            gx, gy, gf = lid(94 + (gx - 94) * (e * 0.5 + 0.5), 431 + (gy - 431) * e * (0.84 if gy < 431 and e < 1 else 1.0))
+            gx, gy, gf = lid(94 + (gx - 94) * (e * 0.5 + 0.5), 431 + (gy - 431) * e * (ME["lid"] if gy < 431 and e < 1 else 1.0))
         elif x == 0 and z == 1.222:
             gy, gf = gy + 5 * nose, gf + 17 * nose
         elif x == 0 and z in (1.235, 1.251):
@@ -96,7 +96,7 @@ def body():
     b.co = relax(b.co, b.base.faces, legs, 40, 0.6)
     x, y, f = np.abs(b.co[:, 0]) / PX, D.ground - b.co[:, 2] / PX, -b.co[:, 1] / PX
     e = ME["eye"]
-    rim = np.sqrt(((x - 94) / (62 * (e * 0.5 + 0.5))) ** 2 + ((y - 431) / (60 * e * np.where((y < 431) & (e < 1), 0.84, 1.0))) ** 2)
+    rim = np.sqrt(((x - 94) / (62 * (e * 0.5 + 0.5))) ** 2 + ((y - 431) / (60 * e * np.where((y < 431) & (e < 1), ME["lid"], 1.0))) ** 2)
     calm = smooth(0.8, 0.98, rim) * (f > -20) * (x < 190) * (x > 34) * (1 - smooth(520, 535, y) * (x < 85)) * up
     b.co = relax(b.co, b.base.faces, calm, 60, 0.62)
     front = up * (f > 20)
@@ -219,10 +219,10 @@ def dress_baker(b):
     w.swept_hair(build_boy.towards(0, 262, -190))
     w.bun(D, 0, 470, -238, 62)
     w.earrings(D, b)
-    coat = w.trunk(D, b, 1130, 1.05, ME["belly"])
+    coat = w.trunk(D, b, 1000, 1.0, ME["belly"])
     w.collar(D, b, "cloth_top_rib", 17, 10)
     w.cuffs(D, b, "cloth_top_rib", 14)
-    w.skirt(D, b, 1010, 1432, 214, "cloth_legs", 14, 0.03, belly=ME["belly"])
+    w.skirt(D, b, 966, 1432, 200, "cloth_legs", 14, 0.03, belly=ME["belly"])
     w.apron(D, b, coat, ME["belly"])
     w.shoes(D)
     buttons(coat, b, [(x, y) for x in (34, -34) for y in (736, 772)], 8, "button")
@@ -332,7 +332,7 @@ def build():
     skin.data.materials.append(material("skin", "F3C7A4", 0.55))
     modify(skin, "SUBSURF", levels=1, render_levels=1)
     e = ME["eye"]
-    eyes(D, EYE, size=36 * (0.35 + 0.65 * e), pupil=20 * (0.35 + 0.65 * e))
+    eyes(D, EYE, size=36 * (0.35 + 0.65 * e), pupil=(20 if e == 1 else 16.5) * (0.35 + 0.65 * e))
     brows_and_lashes(D, EYE, b, 351 + 28 * (1 - e), rim=47.5 * (0.25 + 0.75 * e), bold=ME["brow"], lash_wide=ME["lash"], lash_from=168 if e == 1 else 150, lash_high=1.0 if e == 1 else e * 0.84 / (0.25 + 0.75 * e) * 1.03)
     globals()["dress_" + NAME](b)
     character_face.follow(skin)
@@ -546,7 +546,7 @@ def colours(tx, parts):
         if not len(q):
             continue
         if part == "skin":
-            paint.skin(tx, q, ME["skin"])
+            paint.skin(tx, q, ME["skin"], *((1.0, 1.0) if ME["high"] <= 1.2 else (0.62 if ME["lash"] > 1 or NAME == "grandma" else 0.42, ME["eye"])))
             if "lash" in PEOPLE[NAME]:
                 lips = np.linalg.norm(tx.colour[q] - paint.rgb("C9605A"), axis=1)
                 k = smooth(0.32, 0.08, lips) * (np.abs(tx.x[q]) < 64) * (tx.y[q] > 536) * (tx.y[q] < 576) * (tx.f[q] > 120)
@@ -596,6 +596,7 @@ if __name__ == "__main__":
         character_finish.CLOSE = False
         character_finish.CLOTH = ("cloth_top", "cloth_legs", "vest", "apron")
         character_rig.MOVES = ("idle", "walk", "wave")
+        character_rig.GROWN = (0.82, 0.034 * D.wide / 1.36, 0.016) if ME["high"] > 1.2 else None
         grow = D.high * 0.94
         character_rig.STEP, character_rig.STAND, character_rig.WALK = 0.31 * grow, 0.58, 30 if grow > 1.2 else 26
         character_rig.BOB, character_rig.LIFT, character_rig.ARMS = (-0.03 * grow, 0.008 * grow, -1), 0.06 * grow, (20, 18)

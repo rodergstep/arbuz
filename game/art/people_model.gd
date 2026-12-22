@@ -11,7 +11,7 @@ const LOOPS: Array[StringName] = [&"idle", &"walk", &"sit", &"wave"]
 const BLEND: float = 0.18
 ## Drawn to one scale; she is a little shorter than the boy (whom Hero scales himself).
 const SIZES: Dictionary[String, float] = {"tygrytsa": 1.2, "girl": 1.2}
-const GROWN_UP: float = 1.24
+const GROWN_UP: float = 1.34
 ## The people of the village and the town: idle, walk and wave; the voice they speak with, if any.
 const VILLAGERS: Dictionary[String, String] = {
 	"postman": "postman",
@@ -47,7 +47,8 @@ static func make(person: String) -> Node3D:
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	player.playback_default_blend_time = BLEND
 	player.play(&"idle")
-	_soften(model, 0.3 if VILLAGERS.has(person) else 0.55)
+	model.set_meta("person", person)
+	_soften(model, 0.55 if VILLAGERS.has(person) else 0.55)
 	_add_head(model)
 	model.scale = Vector3.ONE * float(SIZES.get(person, GROWN_UP if VILLAGERS.has(person) else 1.0))
 	model.set_meta("walk_speed", _walk_speed(person))
@@ -108,7 +109,7 @@ static func _soften(model: Node3D, fill_energy: float) -> void:
 	fill.light_energy = fill_energy
 	fill.light_specular = 1.0
 	# Several villagers stand together: a small light each, so they do not add up.
-	fill.omni_range = 4.0 if fill_energy > 0.5 else 2.4
+	fill.omni_range = 2.4 if VILLAGERS.has(String(model.get_meta("person", ""))) else 4.0
 	fill.position = Vector3(-0.5, 1.7, -1.7)
 	model.add_child(fill)
 

@@ -16,10 +16,63 @@ WALK = 16  # frames
 BOB = (-0.047, 0.012, 1)
 LIFT = 0.085
 ARMS = (34, 38)
+WAVE = (24, -34, 96)  # upper arm sideways and forwards, forearm up: low, so the shoulder stays smooth
 MOVES = ("idle", "walk", "point", "celebrate", "sit")
 
 
+# Grown-up proportions, put on the finished, skinned model (build_villager.py): the size of the head, and how
+# far the arms move out and up (metres). Everything worn moves along by its own weights.
+GROWN = None
+
+
+def grow_up(pieces, b):
+    """A smaller head on broader, squarer shoulders. The bones move by the same rule as the skin."""
+    head, out, up = GROWN
+    pivot = np.array(b.bones["head"][0], float)
+    arm = ("upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb")
+
+    def shift(group):
+        if group == "head":
+            return "head"
+        side = {"_l": 1.0, "_r": -1.0}.get(group[-2:], 0.0)
+        share = 1.0 if group.startswith(arm) else 0.45 if group.startswith("clavicle") else 0.0
+        return np.array([out * side, 0.0, up]) * share
+
+    for ob in pieces:
+        groups = {g.index: shift(g.name) for g in ob.vertex_groups}
+        n = len(ob.data.vertices)
+        skull, move = np.zeros(n), np.zeros((n, 3))
+        for v in ob.data.vertices:
+            whole = sum(g.weight for g in v.groups) or 1.0
+            for g in v.groups:
+                what = groups[g.group]
+                if isinstance(what, str):
+                    skull[v.index] += g.weight / whole
+                else:
+                    move[v.index] += what * g.weight / whole
+        keys = ob.data.shape_keys
+        for data in [ob.data.vertices, *([k.data for k in keys.key_blocks] if keys else [])]:
+            co = np.zeros(n * 3)
+            data.foreach_get("co", co)
+            co = co.reshape(-1, 3)
+            co += move + skull[:, None] * (co - pivot) * (head - 1)
+            data.foreach_set("co", co.ravel())
+        ob.data.update()
+    for bone, (a, z) in list(b.bones.items()):
+        a, z = np.array(a, float), np.array(z, float)
+        what = shift(bone)
+        if isinstance(what, str):
+            z = pivot + (z - pivot) * head
+        elif bone.startswith("clavicle"):
+            z = z + what / 0.45
+        else:
+            a, z = a + what, z + what
+        b.bones[bone] = (a, z)
+
+
 def rig(name, pieces, b):
+    if GROWN:
+        grow_up(pieces, b)
     arm = bpy.data.armatures.new(name + "Rig")
     rigged = bpy.data.objects.new(name, arm)
     bpy.context.scene.collection.objects.link(rigged)
@@ -214,8 +267,8 @@ class Moves:
         for f in range(0, n + 1, 3):
             t = f / n * 2 * math.pi
             turns = self.arms((0, 0), 14, 14)
-            turns["upperarm_r"] = [(self.Y, 54), (self.X, -16)]
-            turns["lowerarm_r"] = [(self.Y, 68 + 17 * math.sin(t * 2))]
+            turns["upperarm_r"] = [(self.Y, WAVE[0]), (self.X, WAVE[1])]
+            turns["lowerarm_r"] = [(self.Y, WAVE[2] + 17 * math.sin(t * 2))]
             turns["hand_r"] = [(self.Y, 9 * math.sin(t * 2 - 0.7))]
             turns |= {"head": [(self.Y, 3 * math.sin(t)), (self.X, -2)], "spine_03": [(self.Y, -2.5 + 1.2 * math.sin(t * 2))]}
             for s in ("_l", "_r"):

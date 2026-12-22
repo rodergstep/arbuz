@@ -395,8 +395,9 @@ def melt(name, parts, voxel=6.5, rounds=12):
     return ob
 
 
-def dress(ob, b, only=None, legs=1.0, rounds=12):
-    """Skin weights for a garment, taken from the nearest body points."""
+def dress(ob, b, only=None, legs=1.0, rounds=12, still=None):
+    """Skin weights for a garment, taken from the nearest body points. `still(co)` says which points never
+    follow the arms (a skirt, the hem of a coat), however near the hands hang."""
     from mathutils.kdtree import KDTree
 
     tree = KDTree(len(b.co))
@@ -411,6 +412,12 @@ def dress(ob, b, only=None, legs=1.0, rounds=12):
         k = np.array([1 / (h[2] + 0.004) for h in hits])
         for j, n in enumerate(names):
             table[v, j] = sum(ki * b.weights[n][h[1]] for ki, h in zip(k, hits)) / k.sum()
+    if still:
+        arm = [j for j, n in enumerate(names) if n.startswith(("upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"))]
+        calm = np.array([bool(still(c)) for c in co])
+        loose = table[:, arm].sum(1) * calm
+        table[np.ix_(calm, arm)] = 0
+        table[:, names.index("spine_01")] += loose
     faces = [list(p.vertices) for p in ob.data.polygons]
     e0, e1 = neighbours(len(co), faces)
     count = np.maximum(np.bincount(e0, minlength=len(co)), 1)
@@ -419,8 +426,12 @@ def dress(ob, b, only=None, legs=1.0, rounds=12):
         if legs < 1 and n[:-2] in ("thigh", "calf"):
             table[:, names.index("pelvis")] += table[:, j] * (1 - legs)
             table[:, j] *= legs
-    for _ in range(rounds):
-        table = 0.5 * table + 0.5 * np.stack([np.bincount(e0, table[e1, j], len(co)) / count for j in range(len(names))], 1)
+    # Long rounds are for skirts; above the waist they would tie the sleeves to the ribs.
+    waist = b.bones["spine_02"][0][2]
+    low = np.array([float(smooth(waist, waist - 0.08, c[2])) for c in co])[:, None]
+    for i in range(rounds):
+        soft = 0.5 if i < 12 else 0.5 * low
+        table = (1 - soft) * table + soft * np.stack([np.bincount(e0, table[e1, j], len(co)) / count for j in range(len(names))], 1)
     table /= np.maximum(table.sum(1), 1e-6)[:, None]
     ob.vertex_groups.clear()
     for j, n in enumerate(names):

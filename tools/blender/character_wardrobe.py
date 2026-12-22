@@ -96,7 +96,10 @@ def trunk(d, b, hem, flare=1.0, belly=1.0, short=False, mat="cloth_top", grow=0)
     folds(ob, [f for f in build_boy.SHIRT_FOLDS if max(f[0][1], f[1][1]) < min(hem, 1000) + 60], d)
     paint_as(ob, mat)
     modify(ob, "SOLIDIFY", thickness=6 * PX, offset=0, use_rim=True, use_rim_only=True)
-    dress(ob, b, legs=0.45 if hem > 1130 else 1.0, rounds=40 if hem > 1130 else 12)
+    # The trunk itself, under the arms, stays with the ribs and hips.
+    side = [(d.p(0, y)[2], abs(d.p(w * 1.05, y)[0])) for y, w, _, _ in rows if y > 820]
+    ribs = lambda c: c.z < side[0][0] and abs(c.x) < np.interp(-c.z, [-z for z, _ in side], [x for _, x in side])  # noqa: E731
+    dress(ob, b, legs=0.45 if hem > 1130 else 1.0, rounds=40 if hem > 1130 else 12, still=ribs)
     return ob
 
 
@@ -142,7 +145,7 @@ def trousers(d, b, mat="cloth_legs", rise=1010, belly=1.0, wide=1.0):
     folds(ob, creases, d)
     paint_as(ob, mat)
     modify(ob, "SOLIDIFY", thickness=6 * PX, offset=0, use_rim=True, use_rim_only=True)
-    dress(ob, b)
+    dress(ob, b, still=lambda c: True)
     return ob
 
 
@@ -155,7 +158,7 @@ def skirt(d, b, top, hem, half, mat="skirt", pleats=18, depth=0.05, legs=0.35, b
     y, w, f, k = rows[-1]
     rows += [(y + 3, w - 3, f - 3, k + 3), (y - 2, w - 9, f - 9, k + 9), (y - 60, w - 16, f - 16, k + 16)]
     ob = paint_as(closed("Skirt", d, rows, 108, 2.1, pleats, depth), mat)
-    dress(ob, b, legs=legs, rounds=60)
+    dress(ob, b, legs=legs, rounds=60, still=lambda c: True)
     return ob
 
 
@@ -700,7 +703,7 @@ def vest(d, b, shirt, belly):
     carve_open(ob, v)
     modify(ob, "SOLIDIFY", thickness=7 * PX, offset=0, use_rim=True)
     paint_as(ob, "vest")
-    dress(ob, b)
+    dress(ob, b, still=lambda c: True)
     at = onto(ob)
     for y in (900, 944, 988, 1032):
         bead(at, d, 0, y, 9, "metal", b)
@@ -759,7 +762,7 @@ def apron(d, b, coat, belly):
         rings.append(np.array([d.p(math.cos(v) * k * gi, y, math.sin(v) * k * 0.95 * gi - 6) for v, gi in zip(a, g)]))
     ob = paint_as(loft("Apron", rings, closed=False), "apron")
     modify(ob, "SOLIDIFY", thickness=5 * PX, offset=0, use_rim=True)
-    dress(ob, b, legs=0.35, rounds=40)
+    dress(ob, b, legs=0.35, rounds=40, still=lambda c: True)
     line = np.linspace(0, 2 * math.pi, 72, endpoint=False)
     k = 170 * (1 + (belly - 1) * 0.35)
     band = paint_as(hoop("Belt", [d.p(math.cos(v) * k, 966, -4 + math.sin(v) * k * (0.94 if math.sin(v) > 0 else 0.80)) for v in line], 11, 5), "apron")
