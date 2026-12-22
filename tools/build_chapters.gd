@@ -49,11 +49,11 @@ func _initialize() -> void:
 		_step(QuestStep.Kind.GET_IN_CAR, [], "", "hint:to_car", "line:here_car"),
 		_step(
 			QuestStep.Kind.DRIVE_TO,
-			[Vector3(24, 0, -14), Vector3(24, 0, 16), Vector3(-24, 0, 16)],
+			[&"drive_east", &"drive_south", &"drive_west"],
 			"line:drive",
 			"hint:drive"
 		),
-		_step(QuestStep.Kind.WALK_TO, [Vector3(-9.4, 0, -2.9)], "line:to_door", "hint:to_door"),
+		_step(QuestStep.Kind.WALK_TO, [&"at_door"], "line:to_door", "hint:to_door"),
 		_step(QuestStep.Kind.OPEN_DOOR, [], "", ""),
 		_step(QuestStep.Kind.FIND_OBJECT, [], "", ""),
 	]
@@ -65,19 +65,17 @@ func _initialize() -> void:
 	ch1.id = &"chapter1_bakery"
 	ch1.done_key = "chapter:bakery"
 	ch1.next_chapter = "res://content/chapters/chapter2_balloons.tres"
-	var intro: QuestStep = _step(
-		QuestStep.Kind.TALK_TO, [Vector3(-5.5, 0, -6.2)], "ch1:to_baker", "hint:to_baker"
-	)
+	var intro: QuestStep = _step(QuestStep.Kind.TALK_TO, [&"by_baker"], "ch1:to_baker", "hint:to_baker")
 	intro.talk_id = &"baker_intro"
-	var thanks: QuestStep = _step(QuestStep.Kind.TALK_TO, [Vector3(-5.5, 0, -6.2)], "", "hint:to_baker")
+	var thanks: QuestStep = _step(QuestStep.Kind.TALK_TO, [&"by_baker"], "", "hint:to_baker")
 	thanks.talk_id = &"baker_thanks"
 	ch1.steps = [
 		intro,
-		_collect(&"apple", [Vector3(-30, 0, 18), Vector3(-34, 0, 10), Vector3(-22, 0, 25)]),
-		_collect(&"egg", [Vector3(26, 0, 26), Vector3(35, 0, 22)]),
-		_collect(&"milk", [Vector3(8, 0, -6)]),
-		_collect(&"flour", [Vector3(22, 0, -6)]),
-		_step(QuestStep.Kind.WALK_TO, [Vector3(-9.4, 0, -2.9)], "ch1:back_to_baker", "hint:to_door"),
+		_collect(&"apple", [&"apple_1", &"apple_2", &"apple_3"]),
+		_collect(&"egg", [&"egg_1", &"egg_2"]),
+		_collect(&"milk", [&"milk"]),
+		_collect(&"flour", [&"flour"]),
+		_step(QuestStep.Kind.WALK_TO, [&"at_door"], "ch1:back_to_baker", "hint:to_door"),
 		_step(QuestStep.Kind.OPEN_DOOR, [], "", ""),
 		thanks,
 	]
@@ -89,17 +87,17 @@ func _initialize() -> void:
 	ch2.id = &"chapter2_balloons"
 	ch2.done_key = "chapter:balloons"
 	ch2.next_chapter = "res://content/chapters/chapter3_animals.tres"
-	var toy_spot: Array[Vector3] = [Vector3(-30, 0, 13.5)]
+	var toy_spot: Array[StringName] = [&"by_toy_maker"]
 	var hello: QuestStep = _step(QuestStep.Kind.TALK_TO, toy_spot, "ch2:to_toy_maker", "hint:to_toy_maker")
 	hello.talk_id = &"toy_intro"
 	var bye: QuestStep = _step(QuestStep.Kind.TALK_TO, toy_spot, "ch2:back_to_toy_maker", "hint:to_toy_maker")
 	bye.talk_id = &"toy_thanks"
 	ch2.steps = [
 		hello,
-		_balloon(&"red", Vector3(-32, 0, 22)),
-		_balloon(&"blue", Vector3(14, 0, -28)),
-		_balloon(&"yellow", Vector3(6, 0, 9)),
-		_balloon(&"green", Vector3(-14, 0, 22)),
+		_balloon(&"red"),
+		_balloon(&"blue"),
+		_balloon(&"yellow"),
+		_balloon(&"green"),
 		bye,
 	]
 	var err5: Error = ResourceSaver.save(ch2, "res://content/chapters/chapter2_balloons.tres")
@@ -110,17 +108,17 @@ func _initialize() -> void:
 	ch3.id = &"chapter3_animals"
 	ch3.done_key = "chapter:animals"
 	ch3.next_chapter = "res://content/chapters/chapter4_clock.tres"
-	var farm_spot: Array[Vector3] = [Vector3(24, 0, 22.5)]
+	var farm_spot: Array[StringName] = [&"by_farmer"]
 	var meet: QuestStep = _step(QuestStep.Kind.TALK_TO, farm_spot, "ch3:to_farmer", "hint:to_farmer")
 	meet.talk_id = &"farmer_intro"
 	var done: QuestStep = _step(QuestStep.Kind.TALK_TO, farm_spot, "ch3:back_to_farmer", "hint:to_farmer")
 	done.talk_id = &"farmer_thanks"
 	ch3.steps = [
 		meet,
-		_animal(&"cow", Vector3(-18, 0, -27), Vector3(28, 0, 21)),
-		_animal(&"sheep", Vector3(-34, 0, 28), Vector3(30.5, 0, 21)),
-		_animal(&"duck", Vector3(20, 0, -28.5), Vector3(32.5, 0, 21)),
-		_animal(&"pig", Vector3(8, 0, 12), Vector3(34.5, 0, 21)),
+		_animal(&"cow"),
+		_animal(&"sheep"),
+		_animal(&"duck"),
+		_animal(&"pig"),
 		done,
 	]
 	var err6: Error = ResourceSaver.save(ch3, "res://content/chapters/chapter3_animals.tres")
@@ -131,7 +129,7 @@ func _initialize() -> void:
 	ch4.id = &"chapter4_clock"
 	ch4.done_key = "chapter:clock"
 	ch4.next_chapter = "res://content/chapters/chapter5_festival.tres"
-	var clock_spot: Array[Vector3] = [Vector3(3, 0, 9.5)]
+	var clock_spot: Array[StringName] = [&"by_clock_maker"]
 	var start: QuestStep = _step(
 		QuestStep.Kind.TALK_TO, clock_spot, "ch4:to_clock_maker", "hint:to_clock_maker"
 	)
@@ -142,11 +140,11 @@ func _initialize() -> void:
 	finish.talk_id = &"clock_thanks"
 	ch4.steps = [
 		start,
-		_number(&"one", Vector3(-10, 0, 14)),
-		_number(&"two", Vector3(14, 0, 4)),
-		_number(&"three", Vector3(-18, 0, -6)),
-		_number(&"four", Vector3(18, 0, -10)),
-		_number(&"five", Vector3(-4, 0, 22)),
+		_number(&"one"),
+		_number(&"two"),
+		_number(&"three"),
+		_number(&"four"),
+		_number(&"five"),
 		finish,
 	]
 	var err7: Error = ResourceSaver.save(ch4, "res://content/chapters/chapter4_clock.tres")
@@ -156,7 +154,7 @@ func _initialize() -> void:
 	ch5.id = &"chapter5_festival"
 	ch5.done_key = "chapter:festival"
 	ch5.next_chapter = "res://content/chapters/england_practice.tres"
-	var party: QuestStep = _step(QuestStep.Kind.TALK_TO, [Vector3(0, 0, 12)], "ch5:to_party", "hint:to_party")
+	var party: QuestStep = _step(QuestStep.Kind.TALK_TO, [&"party"], "ch5:to_party", "hint:to_party")
 	party.talk_id = &"festival"
 	ch5.steps = [party]
 	var err8: Error = ResourceSaver.save(ch5, "res://content/chapters/chapter5_festival.tres")
@@ -167,52 +165,50 @@ func _initialize() -> void:
 	quit(0 if all_ok else 1)
 
 
-func _number(number: StringName, spot: Vector3) -> QuestStep:
-	var s: QuestStep = _collect(number, [spot])
+func _number(number: StringName) -> QuestStep:
+	var s: QuestStep = _collect(number, [StringName("number_" + number)])
 	s.find_line = "ch4:find_number"
 	s.found_line = "ch4:found_number"
 	s.hint_line = "ch4:find_number"
 	return s
 
 
-func _animal(animal: StringName, spot: Vector3, home: Vector3) -> QuestStep:
-	var s: QuestStep = _collect(animal, [spot])
+func _animal(animal: StringName) -> QuestStep:
+	var s: QuestStep = _collect(animal, [StringName("lost_" + animal)])
 	s.find_line = "ch3:find_animal"
 	s.found_line = "ch3:found_%s" % animal
 	s.hint_line = "ch3:find_animal"
-	s.homes = [home]
+	s.home_places = [StringName("home_" + animal)]
 	return s
 
 
-func _balloon(colour: StringName, spot: Vector3) -> QuestStep:
-	var s: QuestStep = _collect(colour, [spot])
+func _balloon(colour: StringName) -> QuestStep:
+	var s: QuestStep = _collect(colour, [StringName("balloon_" + colour)])
 	s.find_line = "ch2:find_balloon"
 	s.found_line = "ch2:found_balloon"
 	s.hint_line = "ch2:find_balloon"
 	return s
 
 
-func _collect(word: StringName, spots: Array[Vector3]) -> QuestStep:
-	var s: QuestStep = _step(QuestStep.Kind.COLLECT, spots, "", "")
+func _collect(word: StringName, places: Array[StringName]) -> QuestStep:
+	var s: QuestStep = _step(QuestStep.Kind.COLLECT, places, "", "")
 	s.word = word
-	s.count = spots.size()
+	s.count = places.size()
 	return s
 
 
+## Every place is a name; the town says where it is (GreyboxVillage.places).
 func _step(
-	kind: QuestStep.Kind, spots: Array[Vector3], start_line: String, hint: String, arrive: String = ""
+	kind: QuestStep.Kind, places: Array[StringName], start_line: String, hint: String, arrive: String = ""
 ) -> QuestStep:
 	var s: QuestStep = QuestStep.new()
 	s.kind = kind
-	s.spots = spots
+	s.places = places
 	s.start_line = start_line
 	s.hint_line = hint
 	s.arrive_line = arrive
 	return s
 
 
-## A step at named places of the town (GreyboxVillage.places).
 func _at(places: Array[StringName], kind: QuestStep.Kind, start_line: String, hint: String) -> QuestStep:
-	var s: QuestStep = _step(kind, [], start_line, hint)
-	s.places = places
-	return s
+	return _step(kind, places, start_line, hint)

@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_m5cck"]
 script = ExtResource("2_ar411")
 kind = 5
-spots = Array[Vector3]([Vector3(-30, 0, 13.5)])
+places = Array[StringName]([&"by_toy_maker"])
 start_line = "ch2:to_toy_maker"
 hint_line = "hint:to_toy_maker"
 talk_id = &"toy_intro"
@@ -14,7 +14,7 @@ talk_id = &"toy_intro"
 [sub_resource type="Resource" id="Resource_qw6lh"]
 script = ExtResource("2_ar411")
 kind = 7
-spots = Array[Vector3]([Vector3(-32, 0, 22)])
+places = Array[StringName]([&"balloon_red"])
 hint_line = "ch2:find_balloon"
 word = &"red"
 find_line = "ch2:find_balloon"
@@ -23,7 +23,7 @@ found_line = "ch2:found_balloon"
 [sub_resource type="Resource" id="Resource_jfskv"]
 script = ExtResource("2_ar411")
 kind = 7
-spots = Array[Vector3]([Vector3(14, 0, -28)])
+places = Array[StringName]([&"balloon_blue"])
 hint_line = "ch2:find_balloon"
 word = &"blue"
 find_line = "ch2:find_balloon"
@@ -32,7 +32,7 @@ found_line = "ch2:found_balloon"
 [sub_resource type="Resource" id="Resource_lhk6r"]
 script = ExtResource("2_ar411")
 kind = 7
-spots = Array[Vector3]([Vector3(6, 0, 9)])
+places = Array[StringName]([&"balloon_yellow"])
 hint_line = "ch2:find_balloon"
 word = &"yellow"
 find_line = "ch2:find_balloon"
@@ -41,7 +41,7 @@ found_line = "ch2:found_balloon"
 [sub_resource type="Resource" id="Resource_pssrf"]
 script = ExtResource("2_ar411")
 kind = 7
-spots = Array[Vector3]([Vector3(-14, 0, 22)])
+places = Array[StringName]([&"balloon_green"])
 hint_line = "ch2:find_balloon"
 word = &"green"
 find_line = "ch2:find_balloon"
@@ -50,7 +50,7 @@ found_line = "ch2:found_balloon"
 [sub_resource type="Resource" id="Resource_s3ked"]
 script = ExtResource("2_ar411")
 kind = 5
-spots = Array[Vector3]([Vector3(-30, 0, 13.5)])
+places = Array[StringName]([&"by_toy_maker"])
 start_line = "ch2:back_to_toy_maker"
 hint_line = "hint:to_toy_maker"
 talk_id = &"toy_thanks"

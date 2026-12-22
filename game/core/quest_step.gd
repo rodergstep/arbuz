@@ -28,3 +28,5 @@ enum Kind { GET_IN_CAR, DRIVE_TO, WALK_TO, OPEN_DOOR, FIND_OBJECT, TALK_TO, FERR
 @export var found_line: String = ""
 ## COLLECT: things go home when found (animals to the farm): one spot each, in order.
 @export var homes: Array[Vector3] = []
+## The same as names of the town's places; used before `homes`.
+@export var home_places: Array[StringName] = []

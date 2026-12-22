@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_xixx3"]
 script = ExtResource("2_0krcj")
 kind = 5
-spots = Array[Vector3]([Vector3(-5.5, 0, -6.2)])
+places = Array[StringName]([&"by_baker"])
 start_line = "ch1:to_baker"
 hint_line = "hint:to_baker"
 talk_id = &"baker_intro"
@@ -14,32 +14,32 @@ talk_id = &"baker_intro"
 [sub_resource type="Resource" id="Resource_2iskw"]
 script = ExtResource("2_0krcj")
 kind = 7
-spots = Array[Vector3]([Vector3(-30, 0, 18), Vector3(-34, 0, 10), Vector3(-22, 0, 25)])
+places = Array[StringName]([&"apple_1", &"apple_2", &"apple_3"])
 word = &"apple"
 count = 3
 
 [sub_resource type="Resource" id="Resource_gjvqy"]
 script = ExtResource("2_0krcj")
 kind = 7
-spots = Array[Vector3]([Vector3(26, 0, 26), Vector3(35, 0, 22)])
+places = Array[StringName]([&"egg_1", &"egg_2"])
 word = &"egg"
 count = 2
 
 [sub_resource type="Resource" id="Resource_ond6e"]
 script = ExtResource("2_0krcj")
 kind = 7
-spots = Array[Vector3]([Vector3(8, 0, -6)])
+places = Array[StringName]([&"milk"])
 word = &"milk"
 
 [sub_resource type="Resource" id="Resource_qtijy"]
 script = ExtResource("2_0krcj")
 kind = 7
-spots = Array[Vector3]([Vector3(22, 0, -6)])
+places = Array[StringName]([&"flour"])
 word = &"flour"
 
 [sub_resource type="Resource" id="Resource_fpilf"]
 script = ExtResource("2_0krcj")
-spots = Array[Vector3]([Vector3(-9.4, 0, -2.9)])
+places = Array[StringName]([&"at_door"])
 start_line = "ch1:back_to_baker"
 hint_line = "hint:to_door"
 
@@ -50,7 +50,7 @@ kind = 3
 [sub_resource type="Resource" id="Resource_qqawx"]
 script = ExtResource("2_0krcj")
 kind = 5
-spots = Array[Vector3]([Vector3(-5.5, 0, -6.2)])
+places = Array[StringName]([&"by_baker"])
 hint_line = "hint:to_baker"
 talk_id = &"baker_thanks"
 

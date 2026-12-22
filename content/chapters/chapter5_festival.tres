@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_txh72"]
 script = ExtResource("2_urwra")
 kind = 5
-spots = Array[Vector3]([Vector3(0, 0, 12)])
+places = Array[StringName]([&"party"])
 start_line = "ch5:to_party"
 hint_line = "hint:to_party"
 talk_id = &"festival"
