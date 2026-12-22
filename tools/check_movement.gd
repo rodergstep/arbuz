@@ -239,14 +239,16 @@ func _ball() -> void:
 
 ## He runs straight on for some seconds: she runs beside him, steadily and without wagging.
 func _together() -> void:
-	for way: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(1, 0, 1).normalized()]:
+	for way: Vector3 in [
+		Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(1, 0, 1).normalized(), Vector3(-1, 0, 0)
+	]:
 		_push(way)
-		await _steps(70)
+		await _steps(40)
 		var swings: int = 0
 		var side: float = 0.0
 		var turned: float = 0.0
 		var body: Node3D = _friend.get("_body")
-		for i: int in 90:
+		for i: int in 200:
 			var was: float = body.rotation.y
 			await physics_frame
 			var step: float = rad_to_deg(angle_difference(was, body.rotation.y))
@@ -255,7 +257,7 @@ func _together() -> void:
 			if absf(turned) > 12.0 and absf(turned - step) <= 12.0:
 				swings += 1
 		_push(Vector3.ZERO)
-		_judge("beside him: she swung round %d times in 1.5 s" % swings, swings <= 3)
+		_judge("beside him: she swung round %d times in 3.3 s" % swings, swings <= 6)
 		await _steps(40)
 
 

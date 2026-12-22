@@ -19,7 +19,8 @@ const SHAPES: Dictionary[String, Array] = {
 	"haystack": [["post", 1.2, 2.4]],
 	"well": [["box", 1.75, 1.2, 1.6]],
 	"zhuravel": [["post", 0.78, 1.0], ["post", 0.14, 3.0, 2.08, 0.0]],
-	# One tall flower on its own; in a field they are "sunflower" and soft.
+	# The big flowers that stand alone to be clicked; in a field they are "sunflower", in a bed soft.
+	"flower": [["post", 0.16, 0.9]],
 	"lone_sunflower": [["post", 0.14, 1.6]],
 	"pumpkin": [["post", 0.32, 0.45]],
 	"fence": [["box", 2.05, 1.1, 0.16]],

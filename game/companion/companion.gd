@@ -18,6 +18,10 @@ const CATCH_UP: float = 4.7
 ## that he walks into her.
 const BESIDE: float = 1.35
 const BEHIND: float = 0.6
+const PLACE: float = 1.48
+const HAND_TURN: float = 1.15
+## She changes sides no more often than this (seconds).
+const HAND_AGE: float = 1.2
 const LET_GO: float = 2.3
 const TOO_NEAR: float = 0.85
 ## So far behind (or stuck so long) she comes back from where nobody looks.
@@ -60,6 +64,8 @@ var _went_round: bool = false
 var _help_at: Vector3 = Vector3.ZERO
 ## Which side of him she keeps to, the way he goes, and how fast.
 var _hand: float = 1.0
+var _hand_age: float = 0.0
+var _turned: float = HAND_TURN
 var _leader_was: Vector3 = Vector3.ZERO
 var _leader_way: Vector3 = Vector3(0, 0, -1)
 var _leader_pace: float = 0.0
@@ -123,6 +129,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _body.visible:
 		_get_out()
+	_choose_place(delta)
 	_go(delta, _wish(delta))
 	if _resting:
 		_look_round(delta)
@@ -161,8 +168,9 @@ func _watch_leader(delta: float) -> void:
 		return
 	_leader_pace = lerpf(_leader_pace, step.length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	if step.length() > 0.2 * delta:
-		var turned: Vector3 = _leader_way.lerp(step.normalized(), 1.0 - exp(-6.0 * delta))
-		_leader_way = turned.normalized() if turned.length() > 0.1 else step.normalized()
+		# By the angle: blending the two directions would never get round when he turns right back.
+		var turn: float = _leader_way.signed_angle_to(step.normalized(), Vector3.UP)
+		_leader_way = _leader_way.rotated(Vector3.UP, turn * (1.0 - exp(-8.0 * delta))).normalized()
 
 
 ## The velocity she would like now.
@@ -197,7 +205,8 @@ func _wish(delta: float) -> Vector3:
 		_own_way = 0.7
 	if _replan <= 0.0:
 		_replan = 0.2
-		_place = _help_at if helps else _place_beside_him()
+		# He runs on while she walks her way: she aims at where he will be.
+		_place = _help_at if helps else _place_beside_him() + _leader_way * _leader_pace * 0.7
 		_path.plan(get_world_3d().navigation_map, global_position, _place)
 	var left: float = _path.left(global_position)
 	if (left < 0.3 and (helps or _leader_pace < 0.5)) or (helps and _stuck > STUCK):
@@ -221,31 +230,58 @@ func _keep_step() -> Vector3:
 	var solid: int = Blocks.SOLID & ~Blocks.LAYER_BALL
 	if gap.length() > 2.0 or _open(gap.normalized(), gap.length(), solid) < 0.98:
 		return Vector3.INF
-	if _leader_pace > 0.5 and _open(_leader_way, 0.5 * _leader_pace, solid) < 0.98:
-		return Vector3.INF
 	var wish: Vector3 = _leader_way * _leader_pace + gap * 1.8
 	return wish.limit_length(CATCH_UP)
 
 
-## Beside him and half a step back; the side she is on already, when there is room.
+## Beside him and half a step back. Where her side is shut she tucks in behind him, and she changes sides
+## behind his back, so her place never jumps.
 func _place_beside_him() -> Vector3:
+	return follow.global_position + _spot_at(_turned)
+
+
+## `turned`: 0 right behind him, HAND_TURN beside him on his right, -HAND_TURN on his left (radians).
+func _spot_at(turned: float) -> Vector3:
+	return -_leader_way.rotated(Vector3.UP, turned) * PLACE
+
+
+func _choose_place(delta: float) -> void:
+	_hand_age += delta
 	var right: Vector3 = _leader_way.cross(Vector3.UP).normalized()
-	var off: float = _flat(global_position - follow.global_position).dot(right)
-	if absf(off) > 0.5:
-		_hand = signf(off)
-	var him: Array[RID] = [get_rid(), (follow as CollisionObject3D).get_rid()]
-	# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z).
+	var likes: float = _hand
 	if absf(right.z) > 0.6:
-		_hand = -signf(right.z)
-	for side: float in [_hand, -_hand]:
-		var spot: Vector3 = follow.global_position + right * side * BESIDE - _leader_way * BEHIND
-		# Not on the far side of a fence: she would run all the way round it.
-		if not PathWalk.is_open(get_world_3d(), follow.global_position, spot, 0.2, him):
-			continue
-		var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
-		if _flat(near - spot).length() < 0.35:
-			return spot
-	return follow.global_position - _leader_way * BESIDE
+		# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z).
+		likes = -signf(right.z)
+	var shut: bool = not _has_room_at(_hand)
+	if _hand_age > HAND_AGE and (likes != _hand or shut):
+		var other: float = likes if likes != _hand else -_hand
+		if _has_room_at(other):
+			_hand = other
+			_hand_age = 0.0
+			shut = false
+	# From where she really is: she never cuts through him to get to her place.
+	var off: Vector3 = _flat(global_position - follow.global_position)
+	if off.length() < 3.0:
+		var mine: float = (-_leader_way).signed_angle_to(off, Vector3.UP)
+		if absf(mine - _turned) > 0.9:
+			_turned = clampf(mine, -HAND_TURN, HAND_TURN)
+	var goal_turn: float = 0.0 if shut else _hand * HAND_TURN
+	_turned = lerpf(_turned, goal_turn, 1.0 - exp(-3.0 * delta))
+
+
+## Room for her on that side of him, now and for the next steps; not on the far side of a fence, or she
+## would run all the way round it.
+func _has_room_at(side: float) -> bool:
+	if NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map) == 0:
+		return true
+	var him: Array[RID] = [get_rid(), (follow as CollisionObject3D).get_rid()]
+	var from: Vector3 = follow.global_position
+	var spot: Vector3 = from + _spot_at(side * HAND_TURN)
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+	if _flat(near - spot).length() > 0.35 or not PathWalk.is_open(get_world_3d(), from, spot, 0.2, him):
+		return false
+	var on: Vector3 = spot + _leader_way * (0.3 + 0.4 * _leader_pace)
+	return PathWalk.is_open(get_world_3d(), spot, on, 0.36, him)
 
 
 ## Standing, she looks at him, or at the goal while she gives a hint.

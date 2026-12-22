@@ -19,10 +19,13 @@ const BRAKE: float = 10.0
 const TURN_RATE: float = 2.4
 const TURN_RATE_FAST: float = 1.7
 ## Turning right round it slows down to this part of its speed.
-const SLOWEST: float = 0.27
+const SLOW: float = 0.42
+const SLOWEST: float = 0.25
 ## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
 ## circles round one for ever.
 const TURN_RADIUS: float = 0.8
+## The circle it likes best (metres).
+const ARC: float = 1.6
 ## After a head-on bump it goes back this long, turning to where he wants to go.
 const BACK_TIME: float = 0.75
 const BACK_SPEED: float = 2.4
@@ -66,6 +69,7 @@ var _jam_at: Vector3 = Vector3.INF
 var _help: float = 0.0
 ## Helped out so many times without getting away.
 var _helped: int = 0
+var _turning: float = 0.0
 ## Body and collision tilt together with the ground.
 var _tilt: Node3D
 var _shape: CollisionShape3D
@@ -306,8 +310,12 @@ func _watch_motion(delta: float) -> void:
 ## Wheels turn it only while it rolls: the slower, the smaller the turn.
 func _steer(want: Vector3, delta: float) -> void:
 	var target_yaw: float = atan2(-want.x, -want.z)
+	# A wide arc first; tighter and tighter when that doesn't bring it round (so it never circles for ever).
+	var off: bool = (-transform.basis.z).dot(want) < 0.4
+	_turning = _turning + delta if off else 0.0
+	var tight: float = smoothstep(1.2, 2.0, _turning)
 	var limit: float = lerpf(TURN_RATE, TURN_RATE_FAST, clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0))
-	var rate: float = minf(limit, maxf(absf(_speed), 1.4) / TURN_RADIUS)
+	var rate: float = minf(limit, maxf(absf(_speed), 1.4) / lerpf(ARC, TURN_RADIUS, tight))
 	_turn(rotate_toward(rotation.y, target_yaw, rate * delta))
 	var facing: float = (-transform.basis.z).dot(want)
 	if facing > 0.94 and _back_timer < BACK_TIME - 0.25:
@@ -317,7 +325,7 @@ func _steer(want: Vector3, delta: float) -> void:
 		_speed = move_toward(_speed, -BACK_SPEED, 2.0 * ACCEL * delta)
 		return
 	var push: float = ACCEL if _speed >= 0.0 else 2.0 * ACCEL
-	_speed = move_toward(_speed, MAX_SPEED * clampf(facing, SLOWEST, 1.0), push * delta)
+	_speed = move_toward(_speed, MAX_SPEED * clampf(facing, lerpf(SLOW, SLOWEST, tight), 1.0), push * delta)
 
 
 ## Sent somewhere and wedged in between things: after a second it gets help.

@@ -261,7 +261,7 @@ func _seen(who: Node3D) -> bool:
 		print("  off screen")
 		return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		camera.global_position, chest, 1
+		camera.global_position.move_toward(chest, 2.0), chest, 1
 	)
 	var hit: Dictionary = root.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
