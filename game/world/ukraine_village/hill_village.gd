@@ -230,6 +230,20 @@ func _on_bridge(p: Vector2, within: float) -> bool:
 	return false
 
 
+## For tools/check_sight.gd: every way as [name, its points, whether the car drives there].
+func ways_to_check() -> Array[Array]:
+	var out: Array[Array] = []
+	for i: int in land.ways.size():
+		out.append(["loop" if i == 0 else "way%d" % i, land.ways[i].points, land.ways[i].half[0] > 1.0])
+	return out
+
+
+## Whether he can stand at this spot.
+func may_stand(at: Vector3) -> bool:
+	var p: Vector2 = Vector2(at.x, at.z)
+	return land.inside(p) and land.field.from_water(p) > 0.3 and not plants.in_field(p, 0.4)
+
+
 ## Cuts a piece out of the walkable ground.
 func no_way(outline: PackedVector2Array, low: float, high: float) -> void:
 	var gap: NavigationObstacle3D = NavigationObstacle3D.new()
@@ -271,7 +285,7 @@ func _build_houses() -> void:
 	door_house.rotation_degrees.y = 180.0
 	door_house.scale = Vector3(1.4, 1.3, 1.58)
 	add_child(door_house)
-	_footing(door_house.position, 0.0, Vector2(7.3, 7.3))
+	SeeThrough.watch(door_house, [_footing(door_house.position, 0.0, Vector2(7.3, 7.3))])
 	_make_door()
 	_build_windmill()
 
@@ -289,11 +303,11 @@ func _build_hata(key: StringName) -> void:
 	hata.position = spot
 	hata.rotation_degrees.y = 180.0 + yaw
 	add_child(hata)
-	_footing(spot, yaw, Vector2(walls.x + 0.3, walls.z + 0.3))
+	SeeThrough.watch(hata, [_footing(spot, yaw, Vector2(walls.x + 0.3, walls.z + 0.3))])
 
 
 ## A stone footing down into the terrace: a house on a slope never floats.
-func _footing(at: Vector3, yaw: float, size: Vector2) -> void:
+func _footing(at: Vector3, yaw: float, size: Vector2) -> MeshInstance3D:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(size.x, 1.3, size.y)
 	box.material = RealMaterials.get_material("stone")
@@ -302,6 +316,7 @@ func _footing(at: Vector3, yaw: float, size: Vector2) -> void:
 	inst.position = at + Vector3(0, -0.53, 0)
 	inst.rotation_degrees.y = yaw
 	add_child(inst)
+	return inst
 
 
 ## The landmark: seen from most of the village, its sails turning slowly.
@@ -313,11 +328,13 @@ func _build_windmill() -> void:
 	mill.position = at
 	mill.rotation_degrees.y = MILL_YAW
 	add_child(mill)
+	SeeThrough.watch(mill)
 	var sails: MeshInstance3D = MeshInstance3D.new()
 	sails.mesh = RealMaterials.mesh("windmill_sails")
 	sails.position = MILL_HUB
 	sails.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mill.add_child(sails)
+	SeeThrough.watch(sails)
 	sails.create_tween().set_loops().tween_property(sails, "rotation:z", -TAU, 26.0).as_relative()
 
 

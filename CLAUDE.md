@@ -69,6 +69,8 @@ Canonical values live in `docs/architecture-map.md` (frontmatter). `godot` is no
 gdlint game tests tools && gdformat -l 110 --check game tests tools
 # content check (also run by build_mac.sh): data files packed, every card sentence has a scene
 python3 tools/check_content.py
+# sight check: nothing ever hides him or his car from the play camera (no window; --town=ukraine|england)
+/Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
 # builds (macOS: always via the script; it keeps only the latest app at build/macos/, old builds go to the Trash)
 tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe

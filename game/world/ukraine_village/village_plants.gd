@@ -62,7 +62,6 @@ const HAYSTACKS: Array[Vector2] = [
 	Vector2(31, 18), Vector2(27.6, 15.6), Vector2(-9.5, 31.0), Vector2(-39.5, 19.5)
 ]
 const BOULDERS: Array[Array] = [
-	[Vector2(-27.5, -30), 1.1, "boulders"],
 	[Vector2(-20.5, -29.5), 0.8, "boulders"],
 	[Vector2(-41.5, -27), 1.1, "boulders_b"],
 	[Vector2(22.6, -22.6), 0.8, "boulders"],
@@ -120,6 +119,10 @@ const LIGHTER: Dictionary[String, String] = {
 	"tree_tall": "tree_tall_mid",
 	"tree_old": "tree_old_mid",
 }
+## Big things he can walk behind fade while they hide him.
+const TALL: Array[String] = [
+	"haystack", "village_barn", "shed", "cellar", "well", "zhuravel", "stork_nest", "gate", "woodpile"
+]
 const CHUNK: float = 6.0
 ## Rich grass up to here (metres from the camera), broad-bladed grass beyond.
 const GRASS_NEAR: float = 15.0
@@ -352,6 +355,8 @@ func _prop(model: String, at: Vector2, yaw: float = 0.0, size: float = 1.0) -> M
 	inst.transform = Scenery.at(land.on(at.x, at.y), yaw, size)
 	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(inst)
+	if TALL.has(model):
+		SeeThrough.watch(inst)
 	return inst
 
 
@@ -741,4 +746,6 @@ func _chunk(
 	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	inst.visibility_range_begin = from
 	inst.visibility_range_end = to
+	if model == "bush":
+		inst.set_instance_shader_parameter(&"occlude", 1.0)
 	add_child(inst)
