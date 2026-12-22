@@ -27,6 +27,8 @@ var _trail: Array[Vector3] = []
 ## So many clicks he makes only a few steps ahead.
 var _short: int = 0
 var _dodged_at: Vector3 = Vector3.INF
+## What he clicked by mistake in this step: he does not click it again.
+var _known: Array[Object] = []
 var _heard: Variant
 var _fails: int = 0
 var _pictures: bool = false
@@ -97,6 +99,7 @@ func _step(chapter: Resource, index: int) -> void:
 	var step: Resource = (chapter.get("steps") as Array)[index]
 	_clicks = 0
 	_astray = 0
+	_known.clear()
 	var quiet: int = Time.get_ticks_msec()
 	var still: float = 0.0
 	var longest: float = 0.0
@@ -215,7 +218,8 @@ func _act(step: Resource) -> void:
 	var aim: Vector3 = goal.global_position + Vector3(0, up, 0)
 	var spot: Vector2 = _on_screen(aim)
 	var near: bool = goal.global_position.distance_to(_who().global_position) < 14.0
-	if near and _dodge == 0 and SCREEN.has_point(spot) and not ALBUM.has_point(spot) and _in_sight(aim):
+	var free: bool = SCREEN.has_point(spot) and not ALBUM.has_point(spot) and not _is_known(spot)
+	if near and _dodge == 0 and free and _in_sight(aim):
 		await _click(spot)
 		await _wait(0.1)
 		if _heard == goal or (_heard == null and not goal is Area3D and step.get("kind") != 0):
@@ -226,6 +230,7 @@ func _act(step: Resource) -> void:
 			return
 		_astray += 1
 		_dodge = 1
+		_remember()
 		if _busy():
 			return
 	# Not in sight, or something else is in front of it: go along the way there.
@@ -239,11 +244,21 @@ func _act(step: Resource) -> void:
 	# A taxi or a dog stood there: next time a bit nearer.
 	var other: bool = is_instance_valid(_heard) or _busy()
 	if other:
+		_remember()
 		_dodge += 1
 		_dodged_at = _who().global_position
 	elif _who().global_position.distance_to(_dodged_at) > 1.5:
 		_dodge = maxi(_dodge - 1, 0)
 	_astray += int(other)
+
+
+func _remember() -> void:
+	if is_instance_valid(_heard) and not _heard.has_meta(&"car") and not _known.has(_heard):
+		_known.append(_heard)
+
+
+func _is_known(spot: Vector2) -> bool:
+	return _known.has((_town.get("pointer") as Node).call("_pick", spot))
 
 
 ## The furthest point of the way to the goal that is on the screen.
@@ -280,8 +295,9 @@ func _ahead(goal: Vector3) -> Vector2:
 			# What he has just clicked by mistake he now clicks beside.
 			for aside: float in [0.0, 200.0, -200.0, 340.0, -340.0]:
 				var beside: Vector2 = spot + Vector2(aside, 0)
-				if aside == 0.0 or (_dodge > 0 and SCREEN.has_point(beside)):
-					if _dodge == 0 or (_town.get("pointer") as Node).call("_pick", beside) == null:
+				if aside == 0.0 or ((_dodge > 0 or _is_known(spot)) and SCREEN.has_point(beside)):
+					var thing: Object = (_town.get("pointer") as Node).call("_pick", beside)
+					if thing == null or (_dodge == 0 and not _known.has(thing)):
 						(seen if _in_sight(p) else behind).append(beside)
 						break
 	if _short > 0:
