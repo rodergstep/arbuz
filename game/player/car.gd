@@ -21,6 +21,12 @@ const TURN_RATE_FAST: float = 1.7
 ## Turning right round it slows down to this part of its speed.
 const SLOW: float = 0.42
 const SLOWEST: float = 0.25
+## Keys with the camera behind the car: how far to the side it aims with "up" held too, and without; how fast
+## that turns it, forwards and rolling back (radians, radians a second).
+const KEYS_AHEAD: float = 0.45
+const KEYS_TIGHT: float = 1.0
+const KEYS_RATE: float = 1.35
+const KEYS_BACK_RATE: float = 0.8
 ## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
 ## circles round one for ever.
 const TURN_RADIUS: float = 0.8
@@ -215,11 +221,15 @@ func honk() -> void:
 func _physics_process(delta: float) -> void:
 	_bump_timer = maxf(0.0, _bump_timer - delta)
 	var want: Vector3 = Vector3.ZERO
+	var rolls_back: bool = false
+	var most: float = INF
 	if driving:
 		var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if input.length() > 0.1:
 			_has_target = false
-			want = Vector3(input.x, 0.0, input.y).normalized()
+			rolls_back = PlayCamera.turning and input.y > 0.5
+			most = KEYS_RATE if PlayCamera.turning else INF
+			want = _keys_way(input)
 		elif _has_target:
 			if _path.left(global_position) < ARRIVE_RADIUS:
 				_has_target = false
@@ -233,8 +243,10 @@ func _physics_process(delta: float) -> void:
 	_watch_jam(delta)
 	if _help > 0.0 and _has_target and want != Vector3.ZERO:
 		_help_out(want, delta)
+	elif rolls_back:
+		_roll_back(delta)
 	elif want != Vector3.ZERO:
-		_steer(want, delta)
+		_steer(want, delta, most)
 	else:
 		_speed = move_toward(_speed, 0.0, BRAKE * delta)
 	var forward: Vector3 = -transform.basis.z
@@ -285,8 +297,34 @@ func _watch_motion(delta: float) -> void:
 		_turn_time = move_toward(_turn_time, 0.0, delta)
 
 
+## It drives forward by itself or by his keys: then the camera may turn behind it.
+func rolls_on() -> bool:
+	return _speed > 1.0 and _back_timer <= 0.0 and _help <= 0.0
+
+
+func moves() -> bool:
+	return absf(_speed) > 0.3
+
+
+## Where the arrows lead. The still camera: the way they point. The camera behind: forward and in curves.
+func _keys_way(input: Vector2) -> Vector3:
+	if not PlayCamera.turning:
+		return Vector3(input.x, 0.0, input.y).normalized()
+	var side: float = input.x * (KEYS_AHEAD if input.y < -0.3 else KEYS_TIGHT)
+	return (-transform.basis.z).rotated(Vector3.UP, -side)
+
+
+## The down arrow brakes and then rolls it back; the side arrows swing its tail that way.
+func _roll_back(delta: float) -> void:
+	_back_timer = 0.0
+	_speed = move_toward(_speed, -BACK_SPEED, (BRAKE if _speed > 0.0 else ACCEL) * delta)
+	var side: float = Input.get_axis(&"move_left", &"move_right")
+	if _speed < -0.3 and absf(side) > 0.1:
+		_turn(rotation.y + side * KEYS_BACK_RATE * delta)
+
+
 ## Wheels turn it only while it rolls: the slower, the smaller the turn.
-func _steer(want: Vector3, delta: float) -> void:
+func _steer(want: Vector3, delta: float, most: float = INF) -> void:
 	var target_yaw: float = atan2(-want.x, -want.z)
 	# A wide arc first; tighter and tighter when that doesn't bring it round (so it never circles for ever).
 	var off: bool = (-transform.basis.z).dot(want) < 0.4
@@ -294,6 +332,7 @@ func _steer(want: Vector3, delta: float) -> void:
 	var tight: float = smoothstep(1.2, 2.0, _turning)
 	var limit: float = lerpf(TURN_RATE, TURN_RATE_FAST, clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0))
 	var rate: float = minf(limit, maxf(absf(_speed), 1.4) / lerpf(ARC, TURN_RADIUS, tight))
+	rate = minf(rate, most)
 	_turn(rotate_toward(rotation.y, target_yaw, rate * delta))
 	var facing: float = (-transform.basis.z).dot(want)
 	if facing > 0.94 and _back_timer < BACK_TIME - 0.25:

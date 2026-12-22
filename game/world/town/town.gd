@@ -76,6 +76,7 @@ var cutscene: bool = false
 
 var _walk_cam: PhantomCamera3D
 var _drive_cam: PhantomCamera3D
+var _turning_cam: TurningCamera
 var _nav: NavigationRegion3D
 var _pending_enter: bool = false
 var _last_input_ms: int = 0
@@ -163,6 +164,10 @@ func _ready() -> void:
 	add_child(sounds)
 	sounds.setup(self)
 	_build_pointer()
+	if PlayCamera.turning:
+		_turning_cam = TurningCamera.new()
+		add_child(_turning_cam)
+		_turning_cam.setup(self)
 	screens = TownScreens.new()
 	add_child(screens)
 	screens.setup(learning)
@@ -235,6 +240,7 @@ func plan_ways() -> void:
 
 
 func _build_camera() -> void:
+	PlayCamera.yaw = 0.0
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = PlayCamera.fov()
 	add_child(camera)
@@ -403,6 +409,8 @@ func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
 	add_child(marker)
 	marker.global_position = Land.place(Vector3(pos.x, 0.0, pos.z))
 	marker.reached.connect(_on_marker_reached)
+	if _turning_cam != null:
+		_turning_cam.show_goal(marker.global_position)
 
 
 func clear_marker() -> void:
