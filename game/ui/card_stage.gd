@@ -317,8 +317,8 @@ func _add_actor(parts: PackedStringArray) -> void:
 	var thing: String = parts[0]
 	if thing == "cloud" and PaintedMaterials.realistic:
 		return  # The photographed sky has its own.
-	if thing == "newspaper" and not PeopleModel.fresh:
-		return  # The old man holds his own.
+	if thing in ["newspaper", "king"] and not PeopleModel.fresh:
+		return  # The old man holds his own paper; an old king was never made.
 	var action: String = parts[1]
 	var start: Vector3 = Vector3(float(parts[2]), 0, float(parts[3]))
 	var extra: PackedStringArray = parts.slice(4)
@@ -339,7 +339,7 @@ func _add_actor(parts: PackedStringArray) -> void:
 		node.scale = Vector3.ONE * 1.5
 	if action in ["stand", "grow", "spin"] and not extra.is_empty():
 		start.y = float(extra[0])
-	if action == "wear" and _put_on(node):
+	if action == "wear" and _put_on(node, float(extra[1]) if extra.size() > 1 else 0.42):
 		return
 	node.position = start
 	add_child(node)
@@ -403,13 +403,13 @@ func _add_actor(parts: PackedStringArray) -> void:
 
 
 ## Sets a hat on the head of the person who came before it; false when nobody there can wear it.
-func _put_on(hat: Node3D) -> bool:
+func _put_on(hat: Node3D, height: float) -> bool:
 	if _actors.is_empty() or not (_actors[-1]["node"] as Node3D).has_meta("person"):
 		return false
 	var head: Node3D = (_actors[-1]["node"] as Node3D).find_child("Head", true, false) as Node3D
 	if head == null:
 		return false
-	hat.position = Vector3(0, 0.42, 0)
+	hat.position = Vector3(0, height, 0)
 	hat.scale = Vector3.ONE * 0.55
 	head.add_child(hat)
 	return true

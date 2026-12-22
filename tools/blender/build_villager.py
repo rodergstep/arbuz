@@ -24,6 +24,8 @@ PEOPLE = {
     "clock_maker": {"wide": 1.32, "belly": 1.12, "eye": 0.75, "nose": 1.3, "jaw": 0.8, "brow": 2.0, "iris": ("7A9CC4", "35567E"), "hair": ("A8A6A2", "D6D4D0", "F6F5F2"), "old": 1.0},
     "man": {"wide": 1.36, "eye": 0.76, "nose": 1.0, "jaw": 1.0, "brow": 1.4, "iris": ("8A7048", "4E3A1C"), "hair": ("22140C", "43291A", "6E4A30")},
     "woman": {"wide": 1.24, "eye": 0.82, "nose": 0.3, "jaw": 0.1, "brow": 0.9, "iris": ("7FA8A0", "2E6058"), "hair": ("5A2410", "94441C", "CC7A3C"), "lash": 1.35},
+    # Only on the card "The king has a crown"; the crown is the game's own (Props), put on his head there.
+    "king": {"wide": 1.44, "belly": 1.2, "eye": 0.80, "nose": 0.8, "jaw": 0.4, "brow": 1.5, "iris": ("6FA0C0", "2C587A"), "hair": ("4A2A12", "7E4C22", "B87C42"), "old": 0.3},
 }
 NAME = "man"
 ME = PEOPLE["man"]
@@ -318,6 +320,21 @@ def dress_woman(b):
     w.lathe(D, [(1.03, 292, 0), (1.06, 288, 0), (1.05, 254, 0), (1.02, 250, 0)], "ribbon", tilt=-20, caps=(False, False))
 
 
+def dress_king(b):
+    """A long red robe with a gold belt, white fur at the sleeves; fur cape and hem are painted on
+    (a second shirt over the first let red spots through)."""
+    w.hair_size(182, 214, 200, 214)
+    w.under_cap(b, D)
+    w.short_hair()
+    w.beard(D, b, 72)
+    w.trunk(D, b, 1000, belly=ME["belly"])
+    w.skirt(D, b, 966, 1440, 226, "cloth_legs", 16, 0.045, belly=ME["belly"])
+    w.belt(D, b, 976, ME["belly"], "metal", 20)
+    w.cuffs(D, b, "fur", 24)
+    w.collar(D, b, "fur", 24, 18, 668, 82)
+    w.shoes(D)
+
+
 def build():
     b = body()
     label, z, x = -0.05 - b.src[:, 1], b.src[:, 2], np.abs(b.src[:, 0])
@@ -351,12 +368,13 @@ CLOTHES = {
     "toy_maker": {"cloth_top": ("wool", "6B45A6"), "cloth_top_rib": ("wool", "7E58BA"), "cloth_legs": ("wool", "2C3252"), "scarf": ("rings", "2E9A8C"), "button": ("shine", "F5B81E"), "beanie": ("rings", "D83A30"), "beanie_rib": ("knit", "F2B62A"), "pompom": ("knit", "F2B62A")},
     "clock_maker": {"cloth_top": ("shirt", "EFE9DA"), "cloth_top_rib": ("wool", "F1ECDF"), "vest": ("tweed", "7A4A26"), "cloth_legs": ("wool", "35333E"), "hat": ("tweed", "4A586E"), "button": ("shine", "C79A3E")},
     "man": {"cloth_top": ("tweed", "3F6B46"), "cloth_top_rib": ("tweed", "35593B"), "cloth_legs": ("wool", "474654"), "shirt_front": ("wool", "F2EEE4"), "tie": ("stripes", "A8322E"), "hat": ("tweed", "866644"), "button": ("shine", "4A2E1A")},
+    "king": {"cloth_top": ("cape", "B01E2A"), "cloth_legs": ("robe", "B01E2A"), "leather": ("shine", "4A2A5A")},
     "woman": {"cloth_top": ("wool", "2C56A8"), "cloth_top_rib": ("wool", "24488E"), "cloth_legs": ("wool", "2A2A34"), "scarf": ("rings", "E8E2D4"), "hat": ("wool", "F0B41E"), "ribbon": ("silk", "24488E"), "boot": ("shine", "3A1F14"), "button": ("shine", "F0B41E")},
 }
 COMMON = {
     "leather": ("shine", "33201A"), "leather_bag": ("shine", "8A5226"), "sole": ("shine", "241812"), "metal": ("gold", "D9A93C"), "paper": ("wool", "F4F0E6"),
     "wicker": ("wicker", "B07A3E"), "apple": ("apple", "C4242A"), "coral": ("shine", "C8202A"), "leaf": ("silk", "3F7A32"), "petal_poppy": ("silk", "DE2A22"),
-    "petal_blue": ("silk", "2F5FD0"), "petal_daisy": ("silk", "FAF7F0"), "petal_gold": ("silk", "F2B01E"), "linen_band": ("cross", "F3EDE0"),
+    "petal_blue": ("silk", "2F5FD0"), "petal_daisy": ("silk", "FAF7F0"), "petal_gold": ("silk", "F2B01E"), "linen_band": ("cross", "F3EDE0"), "fur": ("ermine", "F6F2EA"),
 }
 
 
@@ -420,6 +438,21 @@ def cloth(tx, q, kind, colour):
         rib = np.sin(p[:, 0] * 1.4) * np.sin(p[:, 2] * 1.4 + p[:, 1])
         c = c * (1 + 0.08 * rib)[:, None]
         high = 1.2 * rib + 0.5 * fine
+    elif kind in ("ermine", "robe", "cape"):
+        # White fur with the little black tail tips of a king's robe; on the robe only its hem, on the top a round cape.
+        hair = paint.noise(p / np.array([1.4, 1.4, 4.0]), 9)
+        if kind == "cape":
+            along = np.hypot(x, (y - 640) * 1.05)
+            turn = np.arctan2(x, y - 600) * 170
+        row = np.floor(along / 34)
+        u, v = (turn + 21 * (row % 2)) % 42 - 21, along % 34 - 17
+        tip = smooth(1.4, -1.4, np.abs(u) - 4.2 * np.clip((v + 11) / 18, 0, 1)) * (v > -11) * (v < 8)
+        fur = paint.mix(paint.rgb("F6F2EA") * (1 + 0.10 * hair)[:, None], paint.rgb("231C1E"), tip)
+        k = {"ermine": np.ones(len(q)), "robe": smooth(1372, 1376, y), "cape": smooth(196, 192, along)}[kind]
+        edge = np.abs(along - 200) - 5 if kind == "cape" else np.abs(y - 1362) - 6
+        c = paint.mix(c, paint.rgb("D9A93C") * (1 + 0.1 * weave)[:, None], smooth(1.5, -1.5, edge) * (kind != "ermine"))
+        c = paint.mix(c, fur, k)
+        high, rough = high * (1 - k) + 1.6 * hair * k, 0.92
     elif kind == "shirt":
         c = paint.mix(c, paint.rgb("8FA6C8"), 0.55 * smooth(1, -1, np.abs(turn % 22 - 11) - 1.6))
     elif kind == "weave":
@@ -571,7 +604,7 @@ def colours(tx, parts):
             cloth(tx, q, *(CLOTHES[NAME].get(part) or COMMON[part]))
 
 
-BUDGET = {"skin": 7000, "hair": 4500, "beard": 1800, "iris": 700, "pupil": 360, "eye_white": 900, "cloth_top": 3600, "linen": 3600, "cloth_legs": 2200, "skirt": 2200, "leaf": 900, "vest": 2000, "apron": 1600, "cloth_top_rib": 2600, "metal": 1700, "linen_band": 900, "petal_poppy": 1300, "petal_blue": 1500, "petal_daisy": 1500, "petal_gold": 500, "pompom": 1500, "sole": 500, "leather": 900, "boot": 1100}
+BUDGET = {"skin": 7000, "hair": 4500, "beard": 1800, "iris": 700, "pupil": 360, "eye_white": 900, "cloth_top": 3600, "linen": 3600, "cloth_legs": 2200, "skirt": 2200, "leaf": 900, "vest": 2000, "apron": 1600, "cloth_top_rib": 2600, "metal": 1700, "linen_band": 900, "petal_poppy": 1300, "petal_blue": 1500, "petal_daisy": 1500, "petal_gold": 500, "pompom": 1500, "sole": 500, "leather": 900, "boot": 1100, "fur": 4200}
 
 if __name__ == "__main__":
     from character_shots import shoot

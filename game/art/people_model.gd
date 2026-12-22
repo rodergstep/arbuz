@@ -23,6 +23,7 @@ const VILLAGERS: Dictionary[String, String] = {
 	"clock_maker": "clockmaker",
 	"man": "",
 	"woman": "",
+	"king": "",  # Only on his card.
 }
 ## Speed the villagers' calmer walk is made for (size 1).
 const STROLL_SPEED: float = 0.78

@@ -124,7 +124,7 @@ Open the umbrella!,grass,umbrella grow 0 0; cloud float 0 -2 3.6,0.9
 A big blue umbrella.,grass,umbrella spin 0 0,0.9
 The teapot is hot.,kitchen,teapot steam 0 0,0.6
 Tea for you!,kitchen,teapot stand -0.5 0; cup stand 0.6 0.2,0.7
-The king has a crown.,town,crown float 0 0 1.0,0.6
+The king has a crown.,town,king stand 0 0; crown wear 0 0 1.0 0.33,0.7
 A golden crown.,town,crown spin 0 0.2,0.5
 The tractor is on the farm.,farm,barn stand -2.5 -4; tractor stand 1.5 0.5,1.6
 The tractor goes slowly.,farm,tractor move -6 0.5 6 0.5 0.8,1.5
