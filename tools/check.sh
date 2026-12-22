@@ -19,6 +19,9 @@ fail() { # name, log
 
 python3 tools/check_content.py >"$LOGS/content.log" 2>&1 || fail content "$LOGS/content.log"
 
+# A fresh checkout: the first import complains about files that it is only just importing.
+[ -d .godot/imported ] || "$GODOT" --headless --path . --import --quit >/dev/null 2>&1
+
 "$GODOT" --headless --path . --import --quit >"$LOGS/scripts.log" 2>&1 &&
 	"$GODOT" --headless --audio-driver Dummy --path . --script res://tools/check_scripts.gd >>"$LOGS/scripts.log" 2>&1
 CODE=$?
