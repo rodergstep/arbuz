@@ -15,43 +15,11 @@ var _back: Button
 func _ready() -> void:
 	layer = 31
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if UiTokens.crafted:
-		_build_crafted()
-		visible = false
-		return
-	var bg: ColorRect = ColorRect.new()
-	bg.color = UiTokens.BG_PAPER
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 40)
-	add_child(margin)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	margin.add_child(column)
-	column.add_child(_label("Прогрес: слова", UiTokens.SIZE_SUBTITLE))
-	_summary = _label("", UiTokens.SIZE_BODY)
-	column.add_child(_summary)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	_list = GridContainer.new()
-	_list.columns = 5
-	_list.add_theme_constant_override("h_separation", 40)
-	_list.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(_list)
-	var back: Button = Button.new()
-	back.text = "Назад"
-	back.custom_minimum_size = Vector2(240, 80)
-	back.add_theme_font_size_override("font_size", UiTokens.SIZE_BODY)
-	back.pressed.connect(close)
-	column.add_child(back)
+	_build()
 	visible = false
 
 
-func _build_crafted() -> void:
+func _build() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.custom_minimum_size = ParentScreen.PANEL_SIZE - Vector2(130, 110)
 	column.add_theme_constant_override("separation", 12)
@@ -81,8 +49,7 @@ func _build_crafted() -> void:
 func open() -> void:
 	_fill()
 	visible = true
-	if _back != null:
-		_back.grab_focus()
+	_back.grab_focus()
 
 
 func close() -> void:
@@ -127,15 +94,11 @@ func _fill() -> void:
 func _label(text: String, size: int, colour: Color = UiTokens.INK) -> Label:
 	var l: Label = Label.new()
 	l.text = text
-	if UiTokens.crafted:
-		if size == UiTokens.SIZE_SUBTITLE:
-			l.theme_type_variation = &"ParentTitle"
-		else:
-			l.theme_type_variation = &"ParentHeading" if colour == UiTokens.ACCENT_SKY else &"ParentText"
-		if colour != UiTokens.INK and colour != UiTokens.ACCENT_SKY:
-			l.add_theme_color_override("font_color", colour.darkened(0.25))
-			l.text = "• " + text
-		return l
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", colour)
+	if size == UiTokens.SIZE_SUBTITLE:
+		l.theme_type_variation = &"ParentTitle"
+	else:
+		l.theme_type_variation = &"ParentHeading" if colour == UiTokens.ACCENT_SKY else &"ParentText"
+	if colour != UiTokens.INK and colour != UiTokens.ACCENT_SKY:
+		l.add_theme_color_override("font_color", colour.darkened(0.25))
+		l.text = "• " + text
 	return l

@@ -38,8 +38,6 @@ var _wrong_tried: bool = false
 func _initialize() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	var looks: GDScript = load("res://game/art/looks.gd")
-	looks.call("read", OS.get_cmdline_user_args())
 	var save: Node = root.get_node("SaveSystem")
 	save.set(
 		"save_dir",
@@ -55,7 +53,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--from="):
 			for i: int in CHAPTERS.find(arg.substr(7)):
 				save.call("mark_encountered", _done_key(CHAPTERS[i]))
-	_town = (load(looks.call("england") as String) as PackedScene).instantiate()
+	_town = (load("res://game/world/england/harbour_town.tscn") as PackedScene).instantiate()
 	if DisplayServer.get_name() == "headless":
 		# Its window is a tiny square; stretched, the game still sees a 1280x720 screen.
 		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
@@ -71,7 +69,7 @@ func _play() -> void:
 	await _wait(0.5)
 	# The town has loaded the settings by now. The rest timer would end play: game time runs fast here.
 	(root.get_node("SaveSystem").get("settings") as Dictionary)["microphone"] = false
-	(_town.get("session") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	(_town.get("screens").get("session") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	_quest = _town.get("quest")
 	var pointer: Node = _town.get("pointer")
 	pointer.connect("pickable_clicked", func(area: Area3D) -> void: _heard = area)
@@ -163,12 +161,7 @@ func _to_and_fro(step: Resource, now: Vector3) -> void:
 
 ## Cards, talks and the ferry run on their own.
 func _busy() -> bool:
-	return (
-		(_town.get("learning") as Node).call("is_open")
-		or _town.call("_talking")
-		or _town.get("_cutscene")
-		or paused
-	)
+	return (_town.get("learning") as Node).call("is_open") or _town.call("is_busy") or paused
 
 
 func _who() -> Node3D:
@@ -181,7 +174,7 @@ func _goal(step: Resource) -> Node3D:
 	if step.get("kind") == 0:
 		return _town.get("car")
 	if step.get("kind") == 7:
-		var items: Array = _town.get("_collect_items")
+		var items: Array = _town.get("finding").get("items")
 		var best: Node3D = null
 		for item: Node3D in items:
 			var gap: float = item.global_position.distance_to(_who().global_position)
@@ -189,12 +182,12 @@ func _goal(step: Resource) -> Node3D:
 				best = item
 		return best
 	if step.get("kind") == 4:
-		return _town.get("_find_target")
+		return _town.get("finding").get("target")
 	return _town.get("marker")
 
 
 func _act(step: Resource) -> void:
-	var door: Node = _town.get("door")
+	var door: Node = _town.get("questions").get("door")
 	if door.call("is_active"):
 		# Once a wrong card first: it must stay friendly.
 		var cards: Array = door.get("cards")

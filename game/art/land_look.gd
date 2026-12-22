@@ -11,7 +11,7 @@ static func ground(field: LandField) -> ShaderMaterial:
 			mat.set_shader_parameter(
 				StringName("%s_%s" % [pair[0], map]), RealMaterials.texture(pair[1], map + ".jpg")
 			)
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	mat.set_shader_parameter(&"map", field.masks())
 	mat.set_shader_parameter(&"reach", field.reach)
 	mat.set_shader_parameter(&"cells", float(field.side))
@@ -33,7 +33,7 @@ static func town(land: HarbourLand) -> ShaderMaterial:
 			mat.set_shader_parameter(
 				StringName("%s_%s" % [pair[0], map]), RealMaterials.texture(pair[1], map + ".jpg")
 			)
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	mat.set_shader_parameter(&"map", land.field.masks())
 	mat.set_shader_parameter(&"street_map", land.street_map())
 	mat.set_shader_parameter(&"reach", land.field.reach)
@@ -48,7 +48,7 @@ static func sea(surface: MeshInstance3D, land: HarbourLand) -> ShaderMaterial:
 	var field: LandField = land.field
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = preload("res://game/art/wide_sea.gdshader")
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	mat.set_shader_parameter(&"coast", field.masks())
 	mat.set_shader_parameter(&"wide_coast", land.sea_map())
 	var part: Rect2 = HarbourLand.SEA_MAP
@@ -67,7 +67,7 @@ static func fields(home: float, downs: bool = false) -> ShaderMaterial:
 	mat.shader = preload("res://game/art/far_land.gdshader")
 	mat.set_shader_parameter(&"home", home)
 	mat.set_shader_parameter(&"downs", 1.0 if downs else 0.0)
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	for map: String in ["albedo", "normal", "orm"]:
 		mat.set_shader_parameter(StringName("meadow_" + map), RealMaterials.texture("meadow", map + ".jpg"))
 	return mat
@@ -76,8 +76,8 @@ static func fields(home: float, downs: bool = false) -> ShaderMaterial:
 ## Water on this mesh: a stream along its UV, or still.
 static func wet(surface: MeshInstance3D, stream: bool) -> void:
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = RealRiver.WATER
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.shader = preload("res://game/art/river.gdshader")
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	mat.set_shader_parameter(&"ribbon", stream)
 	mat.set_shader_parameter(&"flow", 0.55 if stream else 0.10)
 	mat.set_shader_parameter(&"quiet", true)

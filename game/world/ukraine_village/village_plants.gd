@@ -413,8 +413,8 @@ func turf(p: Vector2) -> float:
 	var bank: float = field.from_water(p)
 	if bank < 0.1 or road < -1.9:
 		return 0.0
-	var patchy: float = RealVillage._noise(p * 0.45)
-	var fine: float = RealVillage._noise(p * 2.6)
+	var patchy: float = GroundLook.noise(p * 0.45)
+	var fine: float = GroundLook.noise(p * 2.6)
 	var slope: float = 1.0 - field.normal(p).y
 	if slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.16 > 0.35:
 		return 0.0
@@ -525,7 +525,7 @@ func _flower(p: Vector2, air: Vector2) -> String:
 	if p.y < -14.0 and p.x > 14.0 and _drift(p, 4.2) > 0.66:
 		return "cornflowers"
 	# Poppies crowd in a few places and leave whole slopes green.
-	var crowd: float = RealVillage._noise(p * 0.085 + Vector2(31, 7)) + (_drift(p, 0.0) - 0.5) * 0.35
+	var crowd: float = GroundLook.noise(p * 0.085 + Vector2(31, 7)) + (_drift(p, 0.0) - 0.5) * 0.35
 	if air.x > 0.12 and crowd > 0.74:
 		return "poppies"
 	if air.x < 0.35 and _drift(p, 2.1) > 0.70:
@@ -698,9 +698,7 @@ func _far_woods() -> void:
 
 ## Metres to the nearest border between the far fields: the pattern of far_land.gdshader.
 func _from_hedge(p: Vector2) -> float:
-	var push: Vector2 = Vector2(
-		RealVillage._noise(p * 0.02), RealVillage._noise(p * 0.02 + Vector2.ONE * 40.0)
-	)
+	var push: Vector2 = Vector2(GroundLook.noise(p * 0.02), GroundLook.noise(p * 0.02 + Vector2.ONE * 40.0))
 	var w: Vector2 = p + (push - Vector2.ONE * 0.5) * 30.0
 	var grid: Vector2 = Vector2(0.94 * w.x - 0.34 * w.y, 0.34 * w.x + 0.94 * w.y) / Vector2(44.0, 26.0)
 	grid.x += floorf(grid.y) * 0.37

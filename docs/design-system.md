@@ -171,11 +171,11 @@ Not built. Each needs a row in the approvals log first.
 `game/ui/theme/main_theme.tres` is the project theme (`gui/theme/custom`): Nunito everywhere, and the type
 variations `CardPanel`, `CardShadow`, `CardWord`, `CardWordUk`, `CardSentence`, `BigButton`. Converted so far:
 the learning card, its microphone and the album button. The album, door cards, pause, parent and progress screens
-have a crafted look (`UiTokens.crafted`, the default since 2026-12-22; the flat one is a backup, `--old-look`):
+have a crafted look (since 2026-12-22):
 an open linen book with framed live pictures, sewn patches for what isn't found, countries in embroidery hoops and
 gold stars; linen cards with a stitched "?"; a turned wooden play button; a wooden frame with paper and stitched
-cloth buttons (`ParentButton`, `ParentPanel`, `ParentTitle`, `ParentHeading`, `ParentText`, `BookButton`). Remove
-the flat branches once the parent no longer needs the backup. Pictures and checks: `tools/capture_ui.gd` (`--check`, `--old-look`).
+cloth buttons (`ParentButton`, `ParentPanel`, `ParentTitle`, `ParentHeading`, `ParentText`, `BookButton`). Pictures
+and checks: `tools/capture_ui.gd` (`--check`).
 
 **Material language** (from the learning card): oiled wood mouldings with brass pins, warm paper, red and black
 cross-stitch, blue linen, gold. Light always comes from the upper left. The pieces are rendered in Blender, not

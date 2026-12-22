@@ -4,8 +4,5 @@ extends Node
 
 
 func _ready() -> void:
-	Looks.read(OS.get_cmdline_user_args())
-	var scene: String = (
-		Looks.england() if SaveSystem.has_encountered(GreyboxVillage.PROLOGUE_DONE) else Looks.village()
-	)
-	get_tree().change_scene_to_file.call_deferred(scene)
+	var town: String = Town.ENGLAND if SaveSystem.has_encountered(Town.PROLOGUE_DONE) else Town.VILLAGE
+	get_tree().change_scene_to_file.call_deferred(town)

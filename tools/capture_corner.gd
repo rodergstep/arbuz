@@ -7,8 +7,7 @@ extends SceneTree
 ## --festival dresses the square in England (shots party, cake, animals).
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
 ## --town=england goes to the other town (shots bakery, cafe, street, behind, harbour,
-## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog);
-## --old-look shows the look before December 2026 (Looks), for before/after pictures.
+## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog).
 ## --drive drives his car down the village road past the corner and times every frame.
 ## The shot "close" looks at them from near; a shot like "8.2:14" stands at that x:z of the map.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
@@ -53,11 +52,13 @@ const SHOTS: Dictionary[String, Array] = {
 	"pig": [Vector3(-6.5, 0, 36.5), 0.0],
 	"sheep": [Vector3(29.5, 0, 34.5), 0.0],
 }
+const VILLAGE: String = "res://game/world/ukraine_village/hill_village.tscn"
+const ENGLAND: String = "res://game/world/england/harbour_town.tscn"
 const SETTLE: int = 110
 const MEASURE: int = 60
 
 var _tag: String = "corner"
-var _scene: String = ""
+var _scene: String = VILLAGE
 var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "start"])
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
@@ -85,7 +86,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--time="):
 			_time_of_day = arg.substr(7)
 		elif arg == "--town=england":
-			_scene = "england"
+			_scene = ENGLAND
 		elif arg == "--drive":
 			_drives = true
 		elif arg.begins_with("--without="):
@@ -105,13 +106,6 @@ func _initialize() -> void:
 		elif arg.begins_with("--wait="):
 			_waits = arg.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
-	# Loaded here, not by name: that would compile it before the autoloads exist.
-	var looks: GDScript = load("res://game/art/looks.gd")
-	looks.call("read", OS.get_cmdline_user_args())
-	if _scene == "":
-		_scene = looks.call("village")
-	elif _scene == "england":
-		_scene = looks.call("england")
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)
@@ -358,7 +352,7 @@ func _drive() -> void:
 	var car: Node3D = _town.get("car")
 	car.global_position = Vector3(-24, 0.1, 16)
 	car.rotation.y = 0.0
-	_town.call("_enter_car")
+	_town.call("enter_car")
 	for i: int in 40:
 		await _frame()
 	var times: Array[float] = []
@@ -419,7 +413,7 @@ func _show_card(at: Vector3) -> void:
 		if thing == null and node.get("word_id") == StringName(_card) and node.has_method("picture_view"):
 			thing = node
 	if thing != null:
-		_town.call("_on_pickable_clicked", thing)
+		_town.call("on_pickable_clicked", thing)
 	else:
 		learning.call("request", StringName(_card), at, at + Vector3(1.6, 2.0, 3.6))
 	var began: int = Time.get_ticks_msec()

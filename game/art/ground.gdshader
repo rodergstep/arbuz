@@ -23,7 +23,7 @@ uniform vec3 dust_tint : source_color = vec3(0.80, 0.84, 0.86);
 
 varying vec3 v_world;
 
-// Random numbers from a table that RealVillage reads too: worked out here, they would come out different
+// Random numbers from a table that GroundLook reads too: worked out here, they would come out different
 // from the script's, and the blades would not stand where the ground is green.
 uniform sampler2D dice : filter_nearest, repeat_enable;
 
@@ -59,7 +59,7 @@ float rut(float middle) {
 	return exp(-k * k);
 }
 
-// Metres outside the water's edge (negative in the river); the same sum as RealRiver.edge().
+// Metres outside the water's edge (negative in the river); the same sum as _water_edge().
 float river_edge(vec2 p) {
 	float wander = 0.16 * sin(p.y * 0.55) + 0.09 * sin(p.y * 1.3 + 2.0);
 	return abs(p.x - river.x + wander) - river.y;

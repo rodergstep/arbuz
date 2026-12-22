@@ -4,11 +4,11 @@ extends Node
 ## across sessions) and handles finding one: the word, its learning card, and a cheer when the
 ## last one is found.
 
-var town: GreyboxVillage
+var town: Town
 var _treasures: Array[Array] = []
 
 
-func setup(the_town: GreyboxVillage, treasures: Array[Array]) -> void:
+func setup(the_town: Town, treasures: Array[Array]) -> void:
 	town = the_town
 	_treasures = treasures
 	for t: Array in treasures:

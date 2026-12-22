@@ -20,7 +20,6 @@ const FRIENDS: Array[Array] = [
 const TREASURES: Array[StringName] = [&"teddy", &"kite", &"star", &"umbrella", &"teapot", &"crown"]
 ## No child target closer to the screen edge (design system).
 const EDGE: float = 64.0
-const TILE: Vector2i = Vector2i(170, 170)
 const BOOK_SIZE: Vector2 = Vector2(1000, 615)
 ## A picture in the book: its frame, and the opening in it.
 const FRAMED: float = 132.0
@@ -55,46 +54,7 @@ func _ready() -> void:
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_page.visible = false
 	add_child(_page)
-	if UiTokens.crafted:
-		_build_book()
-		return
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(UiTokens.INK, 0.4)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_page.add_child(dim)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_page.add_child(center)
-	var panel: PanelContainer = PanelContainer.new()
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = UiTokens.BG_PAPER
-	style.set_corner_radius_all(40)
-	style.set_content_margin_all(30)
-	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	panel.add_child(column)
-	_friends = _new_grid(6, 14)
-	_treasures = _friends
-	column.add_child(_friends)
-	# His map: the countries he has been to (Ukraine, then England after the ferry); tapping one
-	# says its name. Later arcs add Spain and France as "?".
-	_map = HBoxContainer.new()
-	_map.add_theme_constant_override("separation", 24)
-	# The cross stands beside the map, not under the stickers: those grow down past the screen's edge.
-	var middle: HBoxContainer = HBoxContainer.new()
-	column.add_child(middle)
-	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_child(_map)
-	var close_button: Button = _big_button(AlbumIcon.Kind.CLOSE, Vector2(110, 110))
-	close_button.pressed.connect(close)
-	middle.add_child(close_button)
-	# A gold star sticker for every word he has said himself; tapping one says the word.
-	_stickers = HFlowContainer.new()
-	_stickers.custom_minimum_size = Vector2(1060, 0)
-	_stickers.add_theme_constant_override("h_separation", 8)
-	column.add_child(_stickers)
+	_build_book()
 
 
 ## The open book: his friends and countries on the left page, treasures and star stickers on the right.
@@ -160,8 +120,7 @@ func open() -> void:
 	_book_button.visible = false
 	_fill()
 	_page.visible = true
-	if _behind != null:
-		_behind.freeze()
+	_behind.freeze()
 	# Arrows and the pad start on the first picture; the ring shows from the first key press.
 	(_friends.get_child(0) as Control).grab_focus(true)
 	Sfx.play(&"chime")
@@ -175,8 +134,7 @@ func close() -> void:
 		return
 	is_open = false
 	_page.visible = false
-	if _behind != null:
-		_behind.thaw()
+	_behind.thaw()
 	_book_button.visible = true
 	for child: Node in (
 		_friends.get_children() + _treasures.get_children() + _stickers.get_children() + _map.get_children()
@@ -192,8 +150,8 @@ func _fill() -> void:
 		_add_tile(friend[0], friend[1], SaveSystem.has_encountered(friend[2]), true)
 	for treasure: StringName in TREASURES:
 		_add_tile(String(treasure), treasure, SaveSystem.has_encountered("treasure:%s" % treasure), false)
-	_add_place(AlbumIcon.Kind.UKRAINE, &"ukraine", true)
-	_add_place(AlbumIcon.Kind.ENGLAND, &"england", SaveSystem.has_encountered("chapter:prologue"))
+	_add_place(&"ukraine", true)
+	_add_place(&"england", SaveSystem.has_encountered("chapter:prologue"))
 	var said: Array[StringName] = []
 	for key: String in SaveSystem.words:
 		if (
@@ -218,13 +176,9 @@ func _sticker_size(count: int) -> int:
 	return STICKER_SIZES[-1]
 
 
-func _add_place(kind: AlbumIcon.Kind, word_id: StringName, visited: bool) -> void:
-	var place: Button
-	if UiTokens.crafted:
-		place = BigButton.make(load("res://assets/ui/place_%s.png" % word_id))
-		place.theme_type_variation = &"BookButton"
-	else:
-		place = _big_button(kind, Vector2(110, 110))
+func _add_place(word_id: StringName, visited: bool) -> void:
+	var place: BigButton = BigButton.make(load("res://assets/ui/place_%s.png" % word_id))
+	place.theme_type_variation = &"BookButton"
 	if not visited:
 		place.modulate = Color(1, 1, 1, 0.25)
 	var word: WordEntry = WordDB.get_word(word_id)
@@ -239,14 +193,8 @@ func _add_place(kind: AlbumIcon.Kind, word_id: StringName, visited: bool) -> voi
 
 func _add_sticker(word_id: StringName, side: int) -> void:
 	var word: WordEntry = WordDB.get_word(word_id)
-	var sticker: Button
-	if UiTokens.crafted:
-		sticker = BigButton.make(load("res://assets/ui/sticker_star.png"), side)
-		sticker.theme_type_variation = &"BookButton"
-	else:
-		sticker = _big_button(AlbumIcon.Kind.STAR, Vector2(64, 64))
-		for state: String in ["normal", "hover", "pressed"]:
-			sticker.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var sticker: BigButton = BigButton.make(load("res://assets/ui/sticker_star.png"), side)
+	sticker.theme_type_variation = &"BookButton"
 	sticker.tooltip_text = word.en
 	sticker.pressed.connect(
 		func() -> void:
@@ -256,41 +204,12 @@ func _add_sticker(word_id: StringName, side: int) -> void:
 	_stickers.add_child(sticker)
 
 
-## One picture: the thing turning slowly in its own little world (or "?" until it is found).
+## A small wooden frame with the thing turning in it, or a sewn patch until it is found.
 func _add_tile(model: String, word_id: StringName, unlocked: bool, person: bool) -> void:
-	var grid: GridContainer = _friends if person else _treasures
-	if UiTokens.crafted:
-		_add_framed(grid, model, word_id, unlocked, person)
-		return
-	var tile: Button = Button.new()
-	tile.custom_minimum_size = Vector2(TILE)
-	tile.focus_mode = Control.FOCUS_ALL
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(UiTokens.BG_SKY, 1.0) if unlocked else Color(0.85, 0.84, 0.82)
-	style.set_corner_radius_all(24)
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		tile.add_theme_stylebox_override(state, style)
-	grid.add_child(tile)
-	if not unlocked:
-		tile.text = "?"
-		tile.add_theme_font_size_override("font_size", 90)
-		tile.add_theme_color_override("font_color", Color(0.6, 0.58, 0.55))
-		tile.pressed.connect(func() -> void: Sfx.play(&"soft"))
-		return
-	var frame: SubViewportContainer = _live_picture(model, TILE, person)
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tile.add_child(frame)
-	tile.pressed.connect(_say_tile.bind(word_id))
-
-
-## In the book: a small wooden frame with the thing turning in it, or a sewn patch until it is found.
-func _add_framed(
-	grid: GridContainer, model: String, word_id: StringName, unlocked: bool, person: bool
-) -> void:
 	var image: String = "tile_frame" if unlocked else "tile_unknown"
 	var tile: BigButton = BigButton.make(load("res://assets/ui/%s.png" % image), FRAMED)
 	tile.theme_type_variation = &"BookButton"
-	grid.add_child(tile)
+	(_friends if person else _treasures).add_child(tile)
 	if not unlocked:
 		return
 	var sky: Gradient = Gradient.new()
@@ -336,15 +255,13 @@ func _live_picture(model: String, view_size: Vector2i, person: bool) -> SubViewp
 	vp.add_child(light)
 	var spinner: Node3D = Node3D.new()
 	vp.add_child(spinner)
-	var fresh_person: bool = person and PeopleModel.fresh
-	var art: Node3D = PeopleModel.make(model) if fresh_person else Props.make(StringName(model))
-	art.rotation.y = PI if fresh_person or Props.is_model(StringName(model)) else 0.0
+	var art: Node3D = PeopleModel.make(model) if person else Props.make(StringName(model))
+	art.rotation.y = PI if person or Props.is_model(StringName(model)) else 0.0
 	spinner.add_child(art)
-	if UiTokens.crafted:
-		vp.add_child(_daylight())
-		light.light_energy = 1.4
+	vp.add_child(_daylight())
+	light.light_energy = 1.4
 	var turn: Tween = spinner.create_tween().set_loops()
-	if UiTokens.crafted and person:
+	if person:
 		# Friends look at him, turning a little from side to side.
 		turn.set_trans(Tween.TRANS_SINE)
 		turn.tween_property(spinner, "rotation:y", 0.5, 2.5)
@@ -380,19 +297,3 @@ func _daylight() -> WorldEnvironment:
 	var world_env: WorldEnvironment = WorldEnvironment.new()
 	world_env.environment = env
 	return world_env
-
-
-func _big_button(kind: AlbumIcon.Kind, min_size: Vector2) -> Button:
-	var button: Button = Button.new()
-	button.custom_minimum_size = min_size
-	var icon: AlbumIcon = AlbumIcon.new()
-	icon.kind = kind
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-	button.add_child(icon)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = UiTokens.ACCENT_SUN
-	style.set_corner_radius_all(int(min_size.x / 2.0))
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(state, style)
-	return button

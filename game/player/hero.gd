@@ -1,6 +1,6 @@
 class_name Hero
 extends Walker
-## The hero: a little boy (assets/models/boy.glb). Click to walk with pathfinding, hold to follow the
+## The hero: a little boy (PeopleModel). Click to walk with pathfinding, hold to follow the
 ## cursor, arrow keys or the stick to walk directly; a stick pushed a little makes him stroll. Reports
 ## arrival; never judges anything. How he moves is in Walker.
 
@@ -17,8 +17,7 @@ const TRIES: int = 4
 var keyboard_enabled: bool = true
 
 var _has_target: bool = false
-var _limbs: Dictionary[String, Node3D] = {}
-var _walk_phase: float = 0.0
+var _head: Node3D
 var _hat: Node3D
 var _nearest: float = INF
 var _stuck: float = 0.0
@@ -34,8 +33,7 @@ func _ready() -> void:
 	_body.add_child(_model)
 	# He starts facing the camera (south), so his face is seen.
 	_body.rotation.y = PI
-	for joint: String in ["LegL", "LegR", "ArmL", "ArmR", "Head"]:
-		_limbs[joint] = _model.find_child(joint, true, false) as Node3D
+	_head = _model.find_child("Head", true, false) as Node3D
 	if SaveSystem.settings.has("hat"):
 		set_hat(StringName(String(SaveSystem.settings["hat"])))
 
@@ -72,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	elif _has_target:
 		wish = _along_path(delta)
 	_go(delta, wish)
-	_animate(delta, pace() > 0.2)
+	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
 
 
 func _along_path(delta: float) -> Vector3:
@@ -102,33 +100,14 @@ func _along_path(delta: float) -> Vector3:
 	return _round(_path.way(global_position), left) * clampf(_stopping(left), 0.8, RUN)
 
 
-## Arms and legs swing while he walks; a small bob; standing still, a gentle sway.
-func _animate(delta: float, moving: bool) -> void:
-	if PeopleModel.player_of(_model) != null:
-		PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
-		return
-	_walk_phase += delta * (10.0 if moving else 2.0)
-	var swing: float = sin(_walk_phase) * (0.7 if moving else 0.0)
-	if _limbs["LegL"] != null:
-		_limbs["LegL"].rotation.x = swing
-		_limbs["LegR"].rotation.x = -swing
-	if _limbs["ArmL"] != null:
-		_limbs["ArmL"].rotation.x = -swing * 0.8
-		_limbs["ArmR"].rotation.x = swing * 0.8
-	if _limbs["Head"] != null:
-		_limbs["Head"].rotation.z = sin(_walk_phase * 0.5) * (0.05 if moving else 0.03)
-	_model.position.y = absf(sin(_walk_phase)) * (0.06 if moving else 0.0)
-
-
 ## Puts a hat on his head (from Props: cap, sun_hat, crown); &"" takes it off.
 func set_hat(id: StringName) -> void:
 	if _hat != null:
 		_hat.queue_free()
 		_hat = null
-	var head: Node3D = _limbs.get("Head")
-	if id == &"" or head == null:
+	if id == &"":
 		return
 	_hat = Props.make(id)
 	_hat.position = Vector3(0, 0.42, 0)
 	_hat.scale = Vector3.ONE * 0.55
-	head.add_child(_hat)
+	_head.add_child(_hat)

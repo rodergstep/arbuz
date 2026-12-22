@@ -1,0 +1,453 @@
+class_name Town
+extends Node3D
+## What both towns share: the hero, his car, Tygrytsa, the camera, input, and the quest's stage (QuestRunner
+## calls it). A town sets its layout in _configure() and builds its land, houses and life in the _build_*
+## methods (HillVillage, HarbourTown). What happens there has a part of its own, a child node each:
+## DoorQuestions, FindAndCount, Talks, TreasureHunt and TownScreens.
+
+const VILLAGE: String = "res://game/world/ukraine_village/hill_village.tscn"
+const ENGLAND: String = "res://game/world/england/harbour_town.tscn"
+const PROLOGUE_DONE: String = "chapter:prologue"
+
+const ENTER_DISTANCE: float = 3.5
+const IDLE_LOG_SECONDS: float = 5.0
+## The big button opens the card of a thing this close (metres).
+const USE_REACH: float = 1.6
+## From where a card looks at the car.
+const CAR_VIEW: Vector3 = Vector3(4, 3, 5)
+## The click area of a thing, and of a house.
+const THING_PICK: Vector3 = Vector3(2.0, 2.5, 2.0)
+const HOUSE_PICK: Vector3 = Vector3(5.6, 4.5, 5.2)
+
+# --- The layout: a town sets these in _configure() ----------------------------------------
+
+## The sky's colours (RealLook.sky).
+var look: Dictionary = {}
+var hero_start: Vector3
+var car_start: Vector3
+var car_yaw: float = 0.0
+## Where the story happens: a quest step names a place, the town says where it is.
+var places: Dictionary[StringName, Vector3] = {}
+## The house with the password door: where its door stands, which model it is, and the words it may ask
+## (all are things in this town, so each can be taught on the spot).
+var door_pos: Vector3
+var door_leaf: String = "plank_door"
+var door_words: Array[StringName] = []
+## Things he can click: [word id, position].
+var click_things: Array[Array] = []
+## Hidden treasures to find freely: [word id, position], tucked behind houses and fields.
+var treasures: Array[Array] = []
+## Places that teach a word when he walks or drives past: [word, position, radius, camera offset].
+var learning_spots: Array[Array] = []
+## Tygrytsa says this when the town opens.
+var arrive_line: String = "line:intro"
+
+# --- Who is here --------------------------------------------------------------------------
+
+var hero: Hero
+var car: Car
+var companion: Companion
+## The people of the story, by name (Talks lets them speak).
+var friends: Dictionary[String, StoryNpc] = {}
+var marker: GoalMarker
+
+# --- The parts ----------------------------------------------------------------------------
+
+var pointer: PointerInput
+var learning: LearningDirector
+var questions: DoorQuestions
+var finding: FindAndCount
+var talks: Talks
+var treasure_hunt: TreasureHunt
+var screens: TownScreens
+var quest: QuestRunner
+## True while a scene plays by itself (the ferry): clicks and keys wait.
+var cutscene: bool = false
+
+var _walk_cam: PhantomCamera3D
+var _drive_cam: PhantomCamera3D
+var _nav: NavigationRegion3D
+var _pending_enter: bool = false
+var _last_input_ms: int = 0
+var _taught_car: bool = false
+var _word_places: Dictionary[StringName, Array] = {}
+
+# --- What a town fills in -------------------------------------------------------------------
+
+
+func _configure() -> void:
+	pass
+
+
+func _shape_land() -> LandField:
+	return null
+
+
+## The ground, the water, the houses and the plants.
+func _build_place() -> void:
+	pass
+
+
+## Vehicles, animals and passers-by.
+func _populate(_life: TownLife) -> void:
+	pass
+
+
+## The people of the story, and what they need.
+func _build_story_cast() -> void:
+	pass
+
+
+## The chapter this town starts with.
+func _first_chapter() -> ChapterData:
+	return null
+
+
+## Ends the prologue (the village's ferry).
+func play_ferry() -> void:
+	quest.notify_ferry_done()
+
+
+# --- Putting it together --------------------------------------------------------------------
+
+
+func _ready() -> void:
+	_configure()
+	Land.field = _shape_land()
+	_build_environment()
+	_nav = NavigationRegion3D.new()
+	add_child(_nav)
+	_build_place()
+	add_child(PerfMonitor.new())
+	questions = DoorQuestions.new()
+	add_child(questions)
+	questions.setup(self)
+	_build_actors()
+	_build_clickables()
+	var life: TownLife = TownLife.new()
+	add_child(life)
+	life.setup(self)
+	_populate(life)
+	_build_story_cast()
+	plan_ways()
+	_build_camera()
+	_build_learning()
+	finding = FindAndCount.new()
+	add_child(finding)
+	finding.setup(self)
+	talks = Talks.new()
+	add_child(talks)
+	talks.setup(self)
+	treasure_hunt = TreasureHunt.new()
+	add_child(treasure_hunt)
+	treasure_hunt.setup(self, treasures)
+	var car_words: CarWords = CarWords.new()
+	add_child(car_words)
+	car_words.setup(car, learning)
+	_build_pointer()
+	screens = TownScreens.new()
+	add_child(screens)
+	screens.setup(learning)
+	_last_input_ms = Time.get_ticks_msec()
+	EventLog.log_event(&"session_start", {"scene": String(name)})
+	Speech.line(arrive_line, null, true)
+	quest = QuestRunner.new()
+	add_child(quest)
+	quest.step_started.connect(_on_step_started)
+	quest.start(_first_chapter(), self)
+
+
+func _build_environment() -> void:
+	RealLook.build(self, look)
+	RealLook.smooth_cheaply(get_window())
+
+
+func _build_actors() -> void:
+	hero = Hero.new()
+	add_child(hero)
+	hero.global_position = hero_start
+	car = Car.new()
+	add_child(car)
+	car.global_position = car_start
+	car.rotation.y = car_yaw
+	companion = Companion.new()
+	add_child(companion)
+	companion.global_position = Land.place(Vector3(hero_start.x, 0, hero_start.z) + Companion.FOLLOW_OFFSET)
+	companion.follow = hero
+
+
+func _build_clickables() -> void:
+	for row: Array in click_things:
+		var id: StringName = row[0]
+		var word: WordEntry = WordDB.get_word(id)
+		var c: Clickable = Clickable.new()
+		c.name = String(id).capitalize()
+		c.setup(id, word.uk, word.en, _art_for(id), HOUSE_PICK if id == &"house" else THING_PICK)
+		add_child(c)
+		c.global_position = row[1]
+		if id == &"ball":
+			RollingBall.attach(c)
+		else:
+			Solids.attach(c, "lone_sunflower" if id == &"sunflower" else String(id))
+
+
+func _art_for(id: StringName) -> Node3D:
+	if id == &"tree" or id == &"sunflower":
+		var root: Node3D = Node3D.new()
+		root.add_child(Blocks.prop(id, Vector3.ZERO, 40.0 if id == &"tree" else 0.0))
+		return root
+	# The town draws the house itself; the clickable is only its area.
+	return Node3D.new() if id == &"house" else Props.make(id)
+
+
+## Somebody of the story, standing here and looking this way (degrees; 180: towards the camera).
+func add_friend(who: String, pos: Vector3, yaw_deg: float = 180.0) -> StoryNpc:
+	var npc: StoryNpc = StoryNpc.new()
+	npc.setup(who)
+	add_child(npc)
+	npc.global_position = pos
+	npc.rotation_degrees.y = yaw_deg
+	friends[who] = npc
+	return npc
+
+
+## Works out where one can walk and drive; again after something solid has moved.
+func plan_ways() -> void:
+	car.paths = TownPaths.bake(self, _nav, hero_start, car_start, car.paths)
+
+
+func _build_camera() -> void:
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = PlayCamera.fov()
+	add_child(camera)
+	camera.add_child(PhantomCameraHost.new())
+	_walk_cam = PlayCamera.make_follow(self, hero, PlayCamera.walk_offset(), 10)
+	_drive_cam = PlayCamera.make_follow(self, car, PlayCamera.drive_offset(), 0)
+	PlayCamera.attach_clear(self, hero, car, _walk_cam, _drive_cam)
+	camera.global_position = hero.global_position + PlayCamera.walk_offset()
+	camera.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()), 0, 0)
+
+
+func _build_learning() -> void:
+	learning = LearningDirector.new()
+	add_child(learning)
+	learning.is_busy = func() -> bool: return questions.door.is_active() or screens.pause.visible or is_busy()
+	for row: Array in learning_spots:
+		var spot: LearningSpot = LearningSpot.new()
+		spot.setup(row[0], row[2], row[3])
+		add_child(spot)
+		spot.global_position = row[1]
+		spot.passed.connect(_on_learning_spot)
+		remember_place(spot.word_id, spot.global_position, spot.view_offset)
+
+
+func _build_pointer() -> void:
+	pointer = PointerInput.new()
+	add_child(pointer)
+	pointer.ground_clicked.connect(_on_ground_clicked)
+	pointer.ground_held.connect(_on_ground_clicked)
+	pointer.pickable_clicked.connect(on_pickable_clicked)
+	pointer.card_hovered.connect(questions.door.hover)
+	pointer.any_input.connect(_on_any_input)
+
+
+# --- Input ----------------------------------------------------------------------------------
+
+
+## True while a story sequence owns the input: a talk or the ferry.
+func is_busy() -> bool:
+	return cutscene or talks.running
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Pause has its own handler.
+	if is_busy():
+		return
+	var door: PasswordDoor = questions.door
+	if door.is_active():
+		if event.is_action_pressed(&"move_left"):
+			door.focus_step(-1)
+		elif event.is_action_pressed(&"move_right"):
+			door.focus_step(1)
+		elif event.is_action_pressed(&"use"):
+			door.pick_focused()
+		return
+	if event.is_action_pressed(&"use"):
+		if car.driving:
+			exit_car()
+		elif _beside_car():
+			enter_car()
+		else:
+			var thing: Clickable = Clickable.nearest(get_tree(), hero.global_position, USE_REACH)
+			if thing != null:
+				on_pickable_clicked(thing)
+	elif event.is_action_pressed(&"horn") and car.driving:
+		car.honk()
+
+
+func _on_ground_clicked(point: Vector3) -> void:
+	if is_busy():
+		return
+	_pending_enter = false
+	if car.driving:
+		car.drive_to(point)
+	else:
+		hero.go_to(point)
+
+
+func on_pickable_clicked(area: Area3D) -> void:
+	if is_busy():
+		return
+	if area is PasswordCard:
+		questions.door.pick(area)
+	elif area is CollectItem:
+		finding.on_collect_click(area)
+	elif area is Treasure:
+		treasure_hunt.on_click(area)
+	elif area is Clickable and finding.target != null:
+		finding.on_find_click(area)
+	elif area is Clickable:
+		var thing: Clickable = area
+		thing.activate(false)
+		if not learning.request(thing.word_id, thing.picture_focus(), thing.picture_view()):
+			thing.say_name()
+	elif area.has_meta(&"car"):
+		if car.driving:
+			car.honk()
+		elif _beside_car():
+			enter_car()
+		else:
+			_pending_enter = true
+			hero.go_to(car.global_position + Vector3(-1.8, 0, 0))
+
+
+func _on_any_input() -> void:
+	var now: int = Time.get_ticks_msec()
+	var gap: float = (now - _last_input_ms) / 1000.0
+	if gap >= IDLE_LOG_SECONDS:
+		EventLog.log_event(&"idle", {"seconds": snappedf(gap, 0.1)})
+	_last_input_ms = now
+
+
+# --- Car ----------------------------------------------------------------------------------
+
+
+func _beside_car() -> bool:
+	return hero.global_position.distance_to(car.global_position) <= ENTER_DISTANCE
+
+
+func enter_car() -> void:
+	_pending_enter = false
+	hero.stop()
+	hero.visible = false
+	hero.process_mode = Node.PROCESS_MODE_DISABLED
+	car.driving = true
+	companion.follow = car
+	_drive_cam.priority = 20
+	Sfx.play(&"pop")
+	EventLog.log_event(&"car_enter")
+	if not _taught_car:
+		_taught_car = learning.offer(&"car", car.global_position, car.global_position + CAR_VIEW)
+	quest.notify_car_entered()  # the next instruction waits for the card
+
+
+func exit_car() -> void:
+	car.driving = false
+	car.stop()
+	# On the driver's side, or wherever there is room to stand.
+	var side: Vector3 = car.global_transform.basis.x.normalized() * -1.8
+	var spot: Vector3 = TownPaths.place_beside(self, car.global_position, car.global_position + side)
+	hero.global_position = spot
+	hero.visible = true
+	hero.process_mode = Node.PROCESS_MODE_INHERIT
+	companion.follow = hero
+	_drive_cam.priority = 0
+	Sfx.play(&"pop")
+	EventLog.log_event(&"car_exit")
+
+
+func _physics_process(_delta: float) -> void:
+	if _pending_enter and not car.driving and _beside_car():
+		enter_car()
+
+
+# --- The quest's stage (called by QuestRunner) ----------------------------------------------
+
+
+func place(place_name: StringName) -> Vector3:
+	return places[place_name]
+
+
+func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
+	clear_marker()
+	marker = GoalMarker.new()
+	marker.picture = picture
+	add_child(marker)
+	marker.global_position = Land.place(Vector3(pos.x, 0.0, pos.z))
+	marker.reached.connect(_on_marker_reached)
+
+
+func clear_marker() -> void:
+	if marker != null:
+		marker.queue_free()
+		marker = null
+
+
+func set_hint(goal: Node3D, line_key: String) -> void:
+	companion.set_goal(goal, line_key)
+
+
+## Says an instruction, after any open learning card has finished; `word` fills its {word}.
+func say_when_free(key: String, word: WordEntry = null) -> void:
+	if learning.is_open():
+		await learning.moment_closed
+	Speech.line(key, word)
+
+
+func car_position() -> Vector3:
+	return car.global_position
+
+
+func start_find() -> void:
+	finding.start_find()
+
+
+func start_collect(step: QuestStep) -> void:
+	finding.start_collect(step)
+
+
+func start_talk(talk_id: StringName) -> void:
+	talks.start(talk_id)
+
+
+func _on_marker_reached(body: Node3D) -> void:
+	if finding.target == null:
+		quest.notify_marker_reached(&"car" if body == car else &"hero")
+
+
+func _on_step_started(_index: int, _step: QuestStep) -> void:
+	questions.ask_if_waiting()
+
+
+# --- Learning moments -----------------------------------------------------------------------
+
+
+func _on_learning_spot(spot: LearningSpot) -> void:
+	learning.offer(spot.word_id, spot.global_position, spot.global_position + spot.view_offset)
+
+
+## Where a word's picture can be taken: its place and the camera's offset; the first one stays.
+func remember_place(word_id: StringName, focus: Vector3, view_offset: Vector3) -> void:
+	if not _word_places.has(word_id):
+		_word_places[word_id] = [focus, focus + view_offset]
+
+
+## [where the word's thing is, where the camera stands] for a card or a door question.
+func picture_of(word_id: StringName) -> Array:
+	if word_id == &"car":
+		return [car.global_position, car.global_position + CAR_VIEW]
+	for thing: Clickable in get_tree().get_nodes_in_group(Clickable.GROUP):
+		if thing.word_id == word_id and is_ancestor_of(thing):
+			return [thing.picture_focus(), thing.picture_view()]
+	var door: Vector3 = questions.door.global_position
+	return _word_places.get(word_id, [door, door + Vector3(4, 3, 6)])

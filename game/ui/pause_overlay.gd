@@ -21,25 +21,11 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	visible = false
-	if UiTokens.crafted:
-		_build_crafted()
-		return
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.1, 0.12, 0.2, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(dim)
-	var play: Polygon2D = Polygon2D.new()
-	play.color = Color(1.0, 0.96, 0.88)
-	play.polygon = PackedVector2Array([Vector2(-60, -80), Vector2(90, 0), Vector2(-60, 80)])
-	_root.add_child(play)
-	var to_middle: Callable = func() -> void: play.position = _root.size / 2.0
-	_root.resized.connect(to_middle)
-	to_middle.call()
+	_build()
 
 
 ## A turned wooden button with a golden arrow over the softly blurred world; it breathes slowly.
-func _build_crafted() -> void:
+func _build() -> void:
 	_behind = WorldStill.new()
 	_root.add_child(_behind)
 	var center: CenterContainer = CenterContainer.new()
@@ -59,10 +45,6 @@ func _build_crafted() -> void:
 	breath.tween_property(play, "scale", Vector2.ONE, 1.1)
 
 
-func toggle() -> void:
-	set_paused(not visible)
-
-
 func set_paused(paused: bool) -> void:
 	if paused == visible:
 		return
@@ -70,11 +52,9 @@ func set_paused(paused: bool) -> void:
 		_tree_was_paused = get_tree().paused
 		get_tree().paused = true
 		Speech.stop()
-		if _behind != null:
-			_behind.freeze()
+		_behind.freeze()
 	else:
-		if _behind != null:
-			_behind.thaw()
+		_behind.thaw()
 		get_tree().paused = _tree_was_paused
 	visible = paused
 	active = paused

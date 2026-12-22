@@ -158,10 +158,8 @@ func _go(next: int) -> void:
 			if not step.places.is_empty():
 				var place: StringName = step.places[visit % step.places.size()]
 				host.call("place_marker", host.call("place", place))
-			elif step.spots.is_empty():
-				host.call("clear_marker")
 			else:
-				host.call("place_marker", step.spots[visit % step.spots.size()])
+				host.call("clear_marker")
 		QuestStep.Kind.OPEN_DOOR:
 			host.call("clear_marker")
 		QuestStep.Kind.FIND_OBJECT:

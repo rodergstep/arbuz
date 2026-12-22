@@ -1,9 +1,12 @@
 class_name AnimalMoves
 extends Node
-## Moves an animal of the realistic look: its legs step as fast as it really travels (nobody has to
+## Moves an animal: its legs step as fast as it really travels (nobody has to
 ## tell it), and at rest it breathes, looks about, swings its tail and sometimes grazes. The bones come
 ## from tools/blender/animal_bones.py; all of them rest upright, so every turn here is in the model's
 ## own directions (x to its right, y up, -z ahead).
+
+## How deep a swimming duck sits, so that its feet are under the water.
+const SWIMS: float = 0.15
 
 
 ## How one kind of animal moves.

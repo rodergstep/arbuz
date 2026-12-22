@@ -8,7 +8,9 @@
    content/words/scenes.csv.
 3. Every line key in the code and the chapters is a row of content/voice/lines.csv, and every
    word a chapter names is in the word list. A wrong key is silent in the game.
-4. Every text the game can say has its generated voice file. Without one the game falls back to
+4. The talks of content/talks/talks.csv say known lines, their words and people exist, and every talk
+   a chapter asks for is there. Every place a chapter names exists in its town.
+5. Every text the game can say has its generated voice file. Without one the game falls back to
    the computer's own voice, and nothing reports it.
 """
 import csv
@@ -53,6 +55,36 @@ for path in [*(ROOT / "game").rglob("*.gd"), *(ROOT / "content/chapters").glob("
         for word in sorted(set(re.findall(r'^word = &"(\w+)"', text, re.M)) - words):
             problems.append(f'{path.relative_to(ROOT)}: no word "{word}" in content/words/words.csv')
 
+# The talks: every row can be played, and every talk of a chapter is there.
+NEEDS = {"greet": ("who", "line"), "say": ("line",), "ask": ("word", "line"), "card": ("who", "word"),
+         "thank": ("who", "line"), "party": ("line",)}
+people = {f.stem for f in (ROOT / "assets/models/people").glob("*.glb")}
+talks = set()
+for number, row in enumerate(csv.DictReader((ROOT / "content/talks/talks.csv").open(encoding="utf-8")), 2):
+    talks.add(row["talk"])
+    at = f"content/talks/talks.csv:{number}"
+    if row["do"] not in NEEDS:
+        problems.append(f'{at}: nothing is called "{row["do"]}" (do: {", ".join(NEEDS)})')
+    for cell in NEEDS.get(row["do"], ()):
+        if not row[cell]:
+            problems.append(f'{at}: "{row["do"]}" needs a {cell}')
+    for cell, known in (("line", lines), ("word", words), ("who", people)):
+        if row[cell] and row[cell] not in known:
+            problems.append(f'{at}: no {cell} "{row[cell]}"')
+
+# A place is named in the town's script: &"by_baker": ...
+TOWNS = {"village": "ukraine_village/hill_village.gd", "england": "england/harbour_town.gd"}
+places = {t: set(re.findall(r'^\t\t&"(\w+)": ', (ROOT / "game/world" / f).read_text(encoding="utf-8"), re.M))
+          for t, f in TOWNS.items()}
+for path in (ROOT / "content/chapters").glob("*.tres"):
+    text = path.read_text(encoding="utf-8")
+    town = "village" if path.stem in ("prologue", "village_practice") else "england"
+    for talk in sorted(set(re.findall(r'^talk_id = &"(\w+)"', text, re.M)) - talks):
+        problems.append(f'{path.relative_to(ROOT)}: no talk "{talk}" in content/talks/talks.csv')
+    for names in re.findall(r"^(?:home_)?places = Array\[StringName\]\(\[(.*)\]\)", text, re.M):
+        for place in sorted(set(re.findall(r'&"(\w+)"', names)) - places[town]):
+            problems.append(f"{path.relative_to(ROOT)}: no place \"{place}\" in {TOWNS[town]}")
+
 # The generator knows every text and its file name; ask it instead of repeating its rules here.
 spec = importlib.util.spec_from_file_location("generate_voices", ROOT / "audio_gen/generate_voices.py")
 voices = importlib.util.module_from_spec(spec)
@@ -69,4 +101,4 @@ if problems:
     for p in problems:
         print("  -", p)
     sys.exit(1)
-print(f"Content check OK: {len(scenes)} scenes, {len(lines)} lines, {spoken} voices, all data files packed.")
+print(f"Content check OK: {len(scenes)} scenes, {len(lines)} lines, {len(talks)} talks, {spoken} voices, all data files packed.")

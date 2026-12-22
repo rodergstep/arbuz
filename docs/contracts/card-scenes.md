@@ -21,7 +21,7 @@ sun, cloud, moon, dog, cat, lion, hen, bird, balloon_<colour>, a number word.
 end); `say Text…` (hops, speech bubble); `wave`; `grow`; `count n` (n copies pop in one by one);
 `fly` (rises); `spin`; `float height`; `eat` (gets smaller bite by bite); `glow` (a lamp's light);
 `open` (a door's `Leaf` swings); `tick` (a clock's `Hand` moves); `wear height [on_head]` (a hat on the head of the person before it in the
-list, `on_head` above its middle, 0.42 by itself; `height` is only for the old look). `stand`, `grow` and `spin` take an optional height, `arrive` and
+list, `on_head` above its middle, 0.42 by itself; `height` when nobody stands there to wear it). `stand`, `grow` and `spin` take an optional height, `arrive` and
 `move` a fourth number: how high the thing is carried. A car that arrives where a `ferry stand`s drives
 up onto its deck.
 

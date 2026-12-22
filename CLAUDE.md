@@ -7,7 +7,7 @@ An offline educational game for a three-year-old, built in **Godot 4.7** with **
 These come before any feature request. If a request conflicts with one, say so and ask.
 
 - **Education first.** The game exists to teach; play is the vehicle. Every situation (passing a bridge, clicking a duck, getting into the car, opening a door) is a chance for a learning moment: a picture of the real thing, the word spoken in Ukrainian and English, and short English sentences using it. Moments are short, voiced, skippable with one tap, and paced (not more than about one every 20 s on their own). 
-- **English immersion, Ukrainian only the first time.** The game speaks English, including Tygrytsa's instructions ("Here is our car!", "This is a bridge.", "Look! This card is glowing!"). The intro and the **first time** he meets any line or thing (the first river card, the first door question) are said in Ukrainian, then English; from the second time on, English only. Every spoken line is a row in `content/voice/lines.csv` said with `Speech.line(key, word)` (never an inline string), and has a generated voice file; first meetings are kept in the save, so they survive restarts. Short, simple phrases, repeated a lot. Dev runs must use a separate save dir (`tools/capture.gd` does) so they never use up his first meetings.
+- **English immersion, Ukrainian only the first time.** The game speaks English, including Tygrytsa's instructions ("Here is our car!", "This is a bridge.", "Look! This card is glowing!"). The intro and the **first time** he meets any line or thing (the first river card, the first door question) are said in Ukrainian, then English; from the second time on, English only. Every spoken line is a row in `content/voice/lines.csv` said with `Speech.line(key, word)` (never an inline string), and has a generated voice file; first meetings are kept in the save, so they survive restarts. Short, simple phrases, repeated a lot. Dev runs must use a separate save dir (every tool in `tools/` does) so they never use up his first meetings.
 - **Natural voices, calm pace.** Never slow or stretch the voice (it sounds unnatural); pace comes from pauses between sentences and lines.
 - **Teach before test.** Never ask him for a word (a password door, a quiz) that the game has not taught him earlier. If nothing suitable has been taught yet, teach it right there, then ask.
 - **No reading required.** Every instruction is voiced (English; Ukrainian the first time). Text is decoration for the parent, never the only cue.
@@ -73,7 +73,7 @@ gdlint game tests tools && gdformat -l 110 --check game tests tools
 python3 tools/check_content.py
 # sight check: nothing ever hides him or his car from the play camera (no window; --town=ukraine|england)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
-# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball|together; towns ukraine|england|hills|harbour)
+# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball|together; towns ukraine|england)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/check_movement.gd -- --town=ukraine --case=tour
 # chapter check: plays the English chapters with real clicks on a fresh dev save (no window; --from= --stop=)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/play_chapters.gd
@@ -82,8 +82,8 @@ tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe
 # voices: after changing words.csv or content/voice/lines.csv (setup: audio_gen/README.md)
 audio_gen/.venv-chatterbox/bin/python audio_gen/generate_voices.py
-# models: rebuild assets/models/*.glb from the Blender script
-/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/build_models.py
+# models: rebuild the village's from their Blender script (which script makes what: assets/models/CREDITS.md)
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/build_village.py
 # regenerate the input map in project.godot
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tools/setup_input_map.gd
 # validate the workflow files after editing .claude/

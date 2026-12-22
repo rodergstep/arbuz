@@ -2,13 +2,13 @@ extends SceneTree
 ## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
 ## events through the input system and prints what each one did. It needs a window (headless has a
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
-## --town=england checks the other town; --old-look checks the backup look (Looks).
+## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
 
 const TOWNS: Dictionary[String, String] = {
-	"ukraine": "res://game/world/greybox/greybox_village.tscn",
-	"england": "res://game/world/england/england_town.tscn",
+	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
+	"england": "res://game/world/england/harbour_town.tscn",
 }
 const SCREEN: Vector2 = Vector2(1280, 720)
 
@@ -29,8 +29,6 @@ func _initialize() -> void:
 			_case = arg.substr(7)
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
-	# Loaded here, not by name: that would compile it before the autoloads exist.
-	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var save: Node = root.get_node("SaveSystem")
@@ -180,7 +178,7 @@ func _cards() -> void:
 	for thing: Node in _village.find_children("*", "Area3D", true, false):
 		if not thing.has_method("picture_view") or not (thing as Node3D).is_visible_in_tree():
 			continue
-		_village.call("_on_pickable_clicked", thing)
+		_village.call("on_pickable_clicked", thing)
 		await _wait(0.4)
 		var camera: Camera3D = card.get("_camera")
 		var middle: Vector3 = (thing.call("picture_focus") as Vector3) + Vector3(0, 0.8, 0)

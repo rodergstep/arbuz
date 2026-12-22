@@ -14,8 +14,6 @@ const LOOK_HIGHEST: float = 1.5
 const FERRY_DECK: float = 0.6
 const FERRY_EDGE: float = 2.6
 const BALL_RADIUS: float = 0.45
-const PAINTED_SKY: Shader = preload("res://game/art/painted_sky.gdshader")
-const GRASS: Color = Color(0.55, 0.78, 0.4)
 const WATER: Color = Color(0.24, 0.5, 0.78)
 ## Things that walk with a bob and wave their arms (characters and animals).
 const WALKERS: Array[String] = [
@@ -41,7 +39,7 @@ const CLOSER: Dictionary[String, float] = {"hen": 1.7}
 ## Things that show themselves better a little from the side.
 const TURNED: Dictionary[String, float] = {"bird": 0.7, "bus": 0.85, "hen": 0.75}
 
-## An animal alone on its card, in the new look: how close the camera comes, how high it speaks.
+## An animal alone on its card: how close the camera comes, how high it speaks.
 const ALONE: Dictionary[String, Vector2] = {
 	"cow": Vector2(0.86, 1.85),
 	"sheep": Vector2(0.66, 1.38),
@@ -67,8 +65,6 @@ var _ferry: float = INF
 ## Where swimming things float.
 var _water_y: float = 0.0
 var _alone: bool = false
-## Moving water highlights: [node, speed, from, to] along the water's flow.
-var _ripples: Array[Array] = []
 
 
 ## True when this sentence has a scene.
@@ -99,24 +95,17 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 		remove_child(child)
 		child.queue_free()
 	_actors.clear()
-	_ripples.clear()
 	_time = 0.0
 	var row: PackedStringArray = _scenes.get(sentence.strip_edges(), PackedStringArray())
 	if row.is_empty():
 		return
 	var ground: String = row[1].strip_edges()
 	_build_ground(ground)
-	_water_y = RealRiver.CARD_LEVEL if ground == "river" and PaintedMaterials.realistic else 0.0
+	_water_y = CardSet.RIVER_LEVEL if ground == "river" else 0.0
 	_has_bridge = row[2].contains("bridge ")
 	_ferry = INF
 	var first: PackedStringArray = row[2].strip_edges().split(" ", false)
-	_alone = (
-		PeopleModel.fresh
-		and PaintedMaterials.realistic
-		and not row[2].contains(";")
-		and ALONE.has(first[0])
-		and first[1] in ["stand", "say", "grow"]
-	)
+	_alone = (not row[2].contains(";") and ALONE.has(first[0]) and first[1] in ["stand", "say", "grow"])
 	for spec: String in row[2].split(";", false):
 		var parts: PackedStringArray = spec.strip_edges().split(" ", false)
 		if parts.size() >= 4:
@@ -130,29 +119,18 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 			camera.look_at_from_position(Vector3(0, 0.6, 7.0) * zoom, Vector3(0, 3.6, 0) * zoom)
 		"night":
 			# A little higher: the moon and the stars belong in the picture.
-			_place(camera, zoom, 1.35)
+			_fit(camera, zoom, 1.35)
 		"lawn":
 			# Down in the grass, as a child would look at it.
 			camera.look_at_from_position(Vector3(0, 0.7, 3.0) * zoom, Vector3(0, 0.25, 0) * zoom)
 		_:
-			_place(camera, zoom, LOOK_AT.y)
-
-
-func _place(camera: Camera3D, zoom: float, look: float) -> void:
-	if PaintedMaterials.realistic and PeopleModel.fresh:
-		_fit(camera, zoom, look)
-	else:
-		camera.look_at_from_position(CAMERA_OFFSET * zoom, Vector3(0, look, 0) * zoom)
+			_fit(camera, zoom, LOOK_AT.y)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	for actor: Dictionary in _actors:
 		_animate(actor)
-	for ripple: Array in _ripples:
-		var node: Node3D = ripple[0]
-		var k: float = fmod(_time * float(ripple[1]) + node.get_meta("offset", 0.0), 1.0)
-		node.position = (ripple[2] as Vector3).lerp(ripple[3], k)
 
 
 # --- grounds -------------------------------------------------------------------------
@@ -160,136 +138,27 @@ func _process(delta: float) -> void:
 
 func _build_ground(kind: String) -> void:
 	if kind == "farm":
-		for x: float in [-4.2, -2.1, 0.0, 2.1, 4.2] if PaintedMaterials.realistic else [0.0]:
+		for x: float in [-4.2, -2.1, 0.0, 2.1, 4.2]:
 			var fence: Node3D = Props.make(&"fence")
 			fence.position = Vector3(x, 0, -3.0)
 			add_child(fence)
-	if PaintedMaterials.realistic:
-		CardSet.build(self, kind)
-		if kind == "rain":
-			_add_rain()
-		return
-	# The same light as the town (golden morning, painted sky), so the scene looks like the game.
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky: Sky = Sky.new()
-	var sky_mat: ShaderMaterial = ShaderMaterial.new()
-	sky_mat.shader = PAINTED_SKY
-	sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.56, 0.62, 0.82)
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.92
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.86, 0.66)
-	sun.light_energy = 0.95
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.shadow_enabled = true
-	var floor_color: Color = GRASS
-	match kind:
-		"night":
-			env.background_mode = Environment.BG_COLOR
-			env.background_color = Color(0.12, 0.16, 0.32)
-			env.ambient_light_color = Color(0.45, 0.5, 0.75)
-			sun.light_energy = 0.25
-			floor_color = Color(0.22, 0.38, 0.28)
-			for i: int in 14:
-				var star: MeshInstance3D = Blocks.flat_mesh(
-					SphereMesh.new(),
-					Color(1, 0.95, 0.7),
-					Vector3(randf_range(-7, 7), randf_range(3.5, 6.5), -4.0)
-				)
-				star.scale = Vector3.ONE * 0.08
-				add_child(star)
-		"kitchen":
-			env.background_mode = Environment.BG_COLOR
-			env.background_color = Color(0.98, 0.9, 0.78)
-			floor_color = Color(0.66, 0.46, 0.3)
-			add_child(Blocks.box_mesh(Vector3(14, 6, 0.2), Color(0.95, 0.78, 0.58), Vector3(0, 3, -3.5)))
-		"town":
-			floor_color = Color(0.62, 0.6, 0.58)
-		"sea":
-			floor_color = Color(0.86, 0.74, 0.5)
-		"rain":
-			env.background_mode = Environment.BG_COLOR
-			env.background_color = Color(0.62, 0.68, 0.76)
-			sun.light_energy = 0.5
-			_add_rain()
-		"sky":
-			# A deep, clear blue sky (the painted sky's top colour, bright and saturated).
-			env.background_mode = Environment.BG_COLOR
-			env.background_color = Color(0.24, 0.55, 0.98)
-	var world_env: WorldEnvironment = WorldEnvironment.new()
-	world_env.environment = env
-	add_child(world_env)
-	add_child(sun)
-	var disc: CylinderMesh = CylinderMesh.new()
-	disc.top_radius = 9.0
-	disc.bottom_radius = 9.0
-	disc.height = 0.2
-	add_child(Blocks.mesh(disc, floor_color, Vector3(0, -0.1, 0)))
-	match kind:
-		"river":
-			add_child(Blocks.box_mesh(Vector3(3.0, 0.1, 18), WATER, Vector3(0, -0.02, 0)))
-			# The water flows: light ripples drift down the river.
-			for i: int in 14:
-				var x: float = randf_range(-1.2, 1.2)
-				_add_ripple(Vector3(x, 0.05, -9), Vector3(x, 0.05, 9), 0.07, i / 14.0, 0.5)
-		"road":
-			add_child(Blocks.box_mesh(Vector3(18, 0.04, 1.9), Color(0.5, 0.5, 0.52), Vector3(0, 0.0, 0)))
-			for i: int in 9:
-				add_child(
-					Blocks.box_mesh(
-						Vector3(0.7, 0.05, 0.12), Color(0.98, 0.95, 0.85), Vector3(-8 + i * 2.0, 0.01, 0)
-					)
-				)
-		"sea":
-			add_child(Blocks.box_mesh(Vector3(18, 0.1, 9), WATER, Vector3(0, -0.02, -2.0)))
-			# Little waves roll in towards the beach.
-			for i: int in 18:
-				var x: float = randf_range(-8, 8)
-				_add_ripple(Vector3(x, 0.05, -6.3), Vector3(x, 0.05, 2.2), 0.09, i / 18.0, 1.2)
-		"lawn":
-			# A close carpet of grass blades.
-			for i: int in 160:
-				var blade: MeshInstance3D = Blocks.box_mesh(
-					Vector3(0.03, randf_range(0.25, 0.5), 0.03),
-					Color(0.30, 0.62, 0.24).darkened(randf_range(0.0, 0.3)),
-					Vector3(randf_range(-3, 3), 0.15, randf_range(-2.5, 1.8))
-				)
-				blade.rotation = Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
-				add_child(blade)
-				_actors.append({"node": blade, "action": "sway", "start": blade.position, "walker": false})
-		"grass", "farm", "night":
-			for i: int in 10:
-				var tuft: MeshInstance3D = Blocks.box_mesh(
-					Vector3(0.06, 0.25, 0.06),
-					floor_color.darkened(0.15),
-					Vector3(randf_range(-6, 6), 0.1, randf_range(-3, 3))
-				)
-				tuft.rotation.z = randf_range(-0.3, 0.3)
-				add_child(tuft)
+	CardSet.build(self, kind)
+	if kind == "rain":
+		_add_rain()
 
 
 ## Falling rain over the whole scene.
 func _add_rain() -> void:
 	var rain: CPUParticles3D = CPUParticles3D.new()
 	var streak: QuadMesh = QuadMesh.new()
-	streak.size = Vector2(0.012, 0.34) if PaintedMaterials.realistic else Vector2(0.03, 0.4)
+	streak.size = Vector2(0.012, 0.34)
 	var rain_mat: StandardMaterial3D = StandardMaterial3D.new()
 	rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rain_mat.albedo_color = Color(0.85, 0.9, 1.0)
 	rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	streak.material = rain_mat
 	rain.mesh = streak
-	rain.amount = 700 if PaintedMaterials.realistic else 300
+	rain.amount = 700
 	rain.lifetime = 0.8
 	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	rain.emission_box_extents = Vector3(6, 0.3, 4)
@@ -301,24 +170,13 @@ func _add_rain() -> void:
 	add_child(rain)
 
 
-## A pale ripple line that slides from `from` to `to` over and over.
-func _add_ripple(from: Vector3, to: Vector3, speed: float, offset: float, width: float) -> void:
-	var line: MeshInstance3D = Blocks.flat_mesh(BoxMesh.new(), Color(0.85, 0.94, 1.0))
-	(line.mesh as BoxMesh).size = Vector3(width, 0.02, 0.08)
-	line.set_meta("offset", offset)
-	add_child(line)
-	_ripples.append([line, speed, from, to])
-
-
 # --- actors --------------------------------------------------------------------------
 
 
 func _add_actor(parts: PackedStringArray) -> void:
 	var thing: String = parts[0]
-	if thing == "cloud" and PaintedMaterials.realistic:
+	if thing == "cloud":
 		return  # The photographed sky has its own.
-	if thing in ["newspaper", "king"] and not PeopleModel.fresh:
-		return  # The old man holds his own paper; an old king was never made.
 	var action: String = parts[1]
 	var start: Vector3 = Vector3(float(parts[2]), 0, float(parts[3]))
 	var extra: PackedStringArray = parts.slice(4)
@@ -330,9 +188,9 @@ func _add_actor(parts: PackedStringArray) -> void:
 			add_child(copy)
 			_actors.append({"node": copy, "action": "count", "index": i, "n": n})
 		return
-	var in_air: bool = thing == "bird" and PaintedMaterials.realistic and action in ["float", "drift"]
+	var in_air: bool = thing == "bird" and action in ["float", "drift"]
 	var node: Node3D = _make("bird_flying" if in_air else thing)
-	if PaintedMaterials.realistic and action in ["stand", "say", "float", "drift"]:
+	if action in ["stand", "say", "float", "drift"]:
 		# What drifts goes to the right.
 		node.rotation.y = PI / 2.0 if in_air and action == "drift" else float(TURNED.get(thing, 0.0))
 	if in_air:
@@ -346,8 +204,8 @@ func _add_actor(parts: PackedStringArray) -> void:
 	if thing == "ferry" and action == "stand":
 		_ferry = start.z + FERRY_EDGE
 	var actor: Dictionary = {"node": node, "action": action, "start": start, "walker": WALKERS.has(thing)}
-	if thing == "duck" and PaintedMaterials.realistic:
-		actor["sinks"] = RealRiver.DUCK_DOWN
+	if thing == "duck":
+		actor["sinks"] = AnimalMoves.SWIMS
 	var animal: AnimalMoves = AnimalMoves.of(node)
 	if animal != null:
 		animal.grazes = false
@@ -374,18 +232,15 @@ func _add_actor(parts: PackedStringArray) -> void:
 	if action == "drift" and thing == "cloud":
 		node.scale = Vector3.ONE * 2.2
 	if action == "steam":
-		for i: int in 5 if PeopleModel.fresh else 3:
-			var puff: MeshInstance3D = Blocks.flat_mesh(
-				QuadMesh.new() if PeopleModel.fresh else SphereMesh.new(), Color(1, 1, 1)
-			)
+		for i: int in 5:
+			var puff: MeshInstance3D = Blocks.flat_mesh(QuadMesh.new(), Color(1, 1, 1))
 			var puff_mat: StandardMaterial3D = puff.mesh.material
 			puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			if PeopleModel.fresh:
-				puff_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-				puff_mat.billboard_keep_scale = true
-				puff_mat.albedo_texture = _wisp(i)
+			puff_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			puff_mat.billboard_keep_scale = true
+			puff_mat.albedo_texture = _wisp(i)
 			puff.scale = Vector3.ONE * 0.18
-			puff.set_meta("offset", i / (5.0 if PeopleModel.fresh else 3.0))
+			puff.set_meta("offset", i / 5.0)
 			node.add_child(puff)
 		actor["puffs"] = true
 	if action == "glow":
@@ -475,7 +330,7 @@ static func _wisp(which: int) -> ImageTexture:
 ## turned round inside a holder.
 func _make(thing: String) -> Node3D:
 	var who: String = Props.ALIASES.get(thing, thing)
-	if PeopleModel.fresh and (thing in ["tygrytsa", "boy"] or PeopleModel.VILLAGERS.has(who)):
+	if thing in ["tygrytsa", "boy"] or PeopleModel.VILLAGERS.has(who):
 		var turned: Node3D = Node3D.new()
 		var person: Node3D = PeopleModel.make(who)
 		person.rotation.y = PI
@@ -489,8 +344,7 @@ func _make(thing: String) -> Node3D:
 	art.rotation.y = 0.0 if thing == "sunflower" else PI
 	if _alone:
 		art.rotation.y += ALONE_TURN
-	if PaintedMaterials.realistic:
-		art.scale *= float(CLOSER.get(thing, 1.0))
+	art.scale *= float(CLOSER.get(thing, 1.0))
 	holder.add_child(art)
 	return holder
 
@@ -546,15 +400,10 @@ func _animate(actor: Dictionary) -> void:
 				if child is MeshInstance3D and child.has_meta("offset"):
 					var puff: MeshInstance3D = child
 					var k: float = fmod(t * 0.5 + float(puff.get_meta("offset")), 1.0)
-					if PeopleModel.fresh:
-						# Wide thin wisps that spread out as they rise.
-						puff.position = Vector3(sin(k * 4.0 + k * k * 3.0) * 0.12, 0.5 + k * 0.7, 0)
-						puff.scale = Vector3(0.45 + k * 0.5, 0.5 + k * 0.6, 1.0)
-						(puff.mesh.material as StandardMaterial3D).albedo_color.a = 0.5 * sin(k * PI)
-						continue
-					puff.position = Vector3(sin(k * 6.0) * 0.1, 0.6 + k * 1.2, 0)
-					puff.scale = Vector3.ONE * (0.12 + k * 0.2)
-					(puff.mesh.material as StandardMaterial3D).albedo_color.a = 0.7 * (1.0 - k)
+					# Wide thin wisps that spread out as they rise.
+					puff.position = Vector3(sin(k * 4.0 + k * k * 3.0) * 0.12, 0.5 + k * 0.7, 0)
+					puff.scale = Vector3(0.45 + k * 0.5, 0.5 + k * 0.6, 1.0)
+					(puff.mesh.material as StandardMaterial3D).albedo_color.a = 0.5 * sin(k * PI)
 		"spin":
 			node.rotation.y = t * 1.5
 		"float", "wear":

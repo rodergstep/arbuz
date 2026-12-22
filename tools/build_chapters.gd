@@ -6,7 +6,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var chapter: ChapterData = ChapterData.new()
-	chapter.id = &"greybox_loop"
+	chapter.id = &"village_practice"
 	chapter.loop = true
 	chapter.loop_line = "line:again"
 	chapter.loop_delay = 6.0
@@ -24,16 +24,20 @@ func _initialize() -> void:
 		_step(QuestStep.Kind.OPEN_DOOR, [], "", ""),
 		_step(QuestStep.Kind.FIND_OBJECT, [], "", ""),
 	]
-	var err: Error = ResourceSaver.save(chapter, "res://content/chapters/greybox_loop.tres")
-	print("greybox_loop.tres: ", error_string(err))
+	var err: Error = ResourceSaver.save(chapter, "res://content/chapters/village_practice.tres")
+	print("village_practice.tres: ", error_string(err))
 	# The prologue: learn to walk, meet the postman (hello, a letter, bye), drive to the ferry,
-	# sail to England. Played once; then the practice loop.
+	# sail to England. Played once; then the English chapters.
+	var meet_postman: QuestStep = _at(
+		[&"meet_postman"], QuestStep.Kind.TALK_TO, "line:to_postman", "hint:to_postman"
+	)
+	meet_postman.talk_id = &"postman_letter"
 	var prologue: ChapterData = ChapterData.new()
 	prologue.id = &"prologue"
 	prologue.done_key = "chapter:prologue"
 	prologue.steps = [
 		_at([&"first_walk"], QuestStep.Kind.WALK_TO, "line:walk_tutorial", "hint:walk"),
-		_at([&"meet_postman"], QuestStep.Kind.TALK_TO, "line:to_postman", "hint:to_postman"),
+		meet_postman,
 		_step(QuestStep.Kind.GET_IN_CAR, [], "", "hint:to_car", "line:here_car"),
 		_at([&"landing"], QuestStep.Kind.DRIVE_TO, "line:to_ferry", "hint:to_ferry"),
 		_step(QuestStep.Kind.FERRY, [], "", ""),
@@ -197,7 +201,7 @@ func _collect(word: StringName, places: Array[StringName]) -> QuestStep:
 	return s
 
 
-## Every place is a name; the town says where it is (GreyboxVillage.places).
+## Every place is a name; the town says where it is (Town.places).
 func _step(
 	kind: QuestStep.Kind, places: Array[StringName], start_line: String, hint: String, arrive: String = ""
 ) -> QuestStep:

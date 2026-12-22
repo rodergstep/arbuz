@@ -50,13 +50,6 @@ var _idle: float = 0.0
 var _best_distance: float = INF
 var _level: int = 0
 var _way: Decal
-var _arm_l: Node3D
-var _arm_r: Node3D
-var _leg_l: Node3D
-var _leg_r: Node3D
-var _tail: Node3D
-var _head: Node3D
-var _walk_phase: float = 0.0
 var _point_time: float = 0.0
 var _resting: bool = true
 var _place: Vector3 = Vector3.ZERO
@@ -88,12 +81,6 @@ func _ready() -> void:
 	_model = PeopleModel.make("tygrytsa")
 	_body.add_child(_model)
 	GoalMarker.keep_off(_model)
-	_arm_l = _model.find_child("ArmL", true, false) as Node3D
-	_arm_r = _model.find_child("ArmR", true, false) as Node3D
-	_leg_l = _model.find_child("LegL", true, false) as Node3D
-	_leg_r = _model.find_child("LegR", true, false) as Node3D
-	_tail = _model.find_child("Tail", true, false) as Node3D
-	_head = _model.find_child("Head", true, false) as Node3D
 	_way = GoalMarker.ground_light(WAY, Vector2(1.3, 2.0))
 	_way.top_level = true
 	add_child(_way)
@@ -141,7 +128,8 @@ func _physics_process(delta: float) -> void:
 	_go(delta, _wish(delta))
 	if _resting:
 		_look_round(delta)
-	_animate(delta, pace() > 0.2)
+	_point_time = maxf(0.0, _point_time - delta)
+	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
 
 
 ## Her place in the car is inside it, where she can't be bumped into.
@@ -366,33 +354,9 @@ func _track_progress(delta: float, leader: Vector3) -> void:
 		_give_hint(2)
 
 
-## Simple procedural animation on the model's joints: walk (legs, arms, bob), a happy tail,
-## and pointing with the right arm while she gives a hint.
-func _animate(delta: float, moving: bool) -> void:
-	_point_time = maxf(0.0, _point_time - delta)
-	if PeopleModel.player_of(_model) != null:
-		PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
-		return
-	_walk_phase += delta * (9.0 if moving else 2.0)
-	var swing: float = sin(_walk_phase) * (0.6 if moving else 0.0)
-	if _leg_l != null:
-		_leg_l.rotation.x = swing
-		_leg_r.rotation.x = -swing
-	if _arm_l != null:
-		_arm_l.rotation.x = -swing * 0.8
-		var point: float = -2.2 if _point_time > 0.0 else swing * 0.8
-		_arm_r.rotation.x = lerpf(_arm_r.rotation.x, point, minf(1.0, 10.0 * delta))
-	if _tail != null:
-		_tail.rotation.z = sin(Time.get_ticks_msec() / 260.0) * 0.35
-	if _head != null:
-		_head.rotation.z = sin(_walk_phase * 0.5) * (0.06 if moving else 0.03)
-	_model.position.y = absf(sin(_walk_phase)) * (0.06 if moving else 0.0)
-
-
 func _give_hint(level: int) -> void:
 	_point_time = 3.0
-	if PeopleModel.player_of(_model) != null:
-		PeopleModel.player_of(_model).play(&"point")
+	PeopleModel.player_of(_model).play(&"point")
 	_level = level
 	if level >= 2 and goal != null:
 		var near: Vector3 = goal.global_position

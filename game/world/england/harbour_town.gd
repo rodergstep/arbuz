@@ -1,9 +1,12 @@
 class_name HarbourTown
-extends EnglandTown
-## The English town on its hill over the harbour (new look): HarbourLand shapes the ground, this puts the
-## shops, the friends, the quests and the life of the town on it. Chapters, talks and words are
-## EnglandTown's; only the places are new.
+extends Town
+## The English town on its hill over the harbour: HarbourLand shapes the ground, this puts the shops,
+## the friends, the places of the quests and the life of the town on it.
 
+const FIRST_CHAPTER: String = "res://content/chapters/chapter1_bakery.tres"
+const FESTIVAL_CHAPTER: StringName = &"chapter5_festival"
+const FESTIVAL_DONE: String = "chapter:festival"
+const SKY: Dictionary = {"sky_top": Color(0.34, 0.58, 0.90), "sky_horizon": Color(0.97, 0.88, 0.76)}
 const WALL_HIGH: float = 3.0
 const SUN_HIGH: float = 52.0
 ## Model of each plot; the shops and the clock are named after their plots.
@@ -25,6 +28,9 @@ const PARKED_BUS: Vector2 = Vector2(-26.6, -31.1)
 
 var land: HarbourLand
 var things: HarbourThings
+## The party on the square, once the finale has begun.
+var festival: Festival
+var _square: Vector3
 var _sea: ShaderMaterial
 var _sky: ShaderMaterial
 
@@ -34,14 +40,39 @@ func _shape_land() -> LandField:
 
 
 func _configure() -> void:
-	super._configure()
 	land = HarbourLand.new()
-	# The festival's plans are drawn round the flat town's clock tower.
+	look = SKY
+	arrive_line = "england:arrive"
 	var tower: Vector2 = HarbourLand.PLOTS[&"clock"][0]
-	_square = Vector3(tower.x, land.floors[&"clock"], tower.y) - CLOCK_POS
+	_square = Vector3(tower.x, land.floors[&"clock"], tower.y) + Festival.BEHIND_TOWER
 	hero_start = land.on(-4.6, -29.4)
 	car_start = land.on(-10.4, -28.6)
+	car_yaw = PI / 2.0
 	door_pos = _by(&"bakery", Vector2(-1.4, 2.6))
+	door_leaf = "shop_door"
+	door_words = [
+		&"tree",
+		&"house",
+		&"car",
+		&"road",
+		&"clock",
+		&"bus",
+		&"shop",
+		&"lamp",
+		&"sea",
+		&"boat",
+		&"apple",
+		&"egg",
+		&"milk",
+		&"flour"
+	]
+	click_things = [
+		[&"tree", land.on(20.8, 10.6)],
+		[&"ball", land.on(-33.4, -21.6)],
+		[&"dog", land.on(-12.8, 13.4)],
+		[&"house", _by(&"garden", Vector2.ZERO)],
+		[&"flower", land.on(8.8, 12.6)],
+	]
 	_place_story()
 	treasures = [
 		[&"umbrella", land.on(-39.6, -18.6)],
@@ -73,7 +104,7 @@ func _place_story() -> void:
 		&"by_farmer": land.on(32.8, 24.8),
 		&"clock_maker": _by(&"clock", Vector2(3.0, 3.2)),
 		&"by_clock_maker": _by(&"clock", Vector2(3.0, 5.6)),
-		&"party": _square + FESTIVAL_HERO,
+		&"party": _square + Festival.HERO,
 		&"drive_east": _street(25, -12),
 		&"drive_south": _street(4, 22),
 		&"drive_west": _street(-28, 17),
@@ -115,9 +146,40 @@ func _by(key: StringName, offset: Vector2) -> Vector3:
 	return land.on(p.x, p.y)
 
 
+func _ready() -> void:
+	super._ready()
+	screens.fade_in()
+	# After the finale the town stays in festival dress, with every friend on the square.
+	if festival == null and SaveSystem.has_encountered(FESTIVAL_DONE):
+		_start_festival(false)
+
+
+## The first one he hasn't finished; the practice at the end is never finished.
+func _first_chapter() -> ChapterData:
+	var chapter: ChapterData = load(FIRST_CHAPTER)
+	while not chapter.done_key.is_empty() and SaveSystem.has_encountered(chapter.done_key):
+		chapter = load(chapter.next_chapter)
+	return chapter
+
+
+func _on_step_started(index: int, step: QuestStep) -> void:
+	super._on_step_started(index, step)
+	if festival == null and quest.chapter.id == FESTIVAL_CHAPTER:
+		_start_festival(true)
+
+
+func _start_festival(walk: bool) -> void:
+	festival = Festival.new()
+	festival.position = _square
+	add_child(festival)
+	festival.start(self, walk)
+
+
+# --- Building the town --------------------------------------------------------------------
+
+
 func _build_environment() -> void:
 	super._build_environment()
-	RealLook.smooth_cheaply(get_window())
 	# A higher sun than the village's: the houses stand close, and their shadows would lie on him.
 	for node: Node in find_children("*", "DirectionalLight3D", false, false):
 		(node as DirectionalLight3D).rotation_degrees.x = -SUN_HIGH
@@ -134,16 +196,23 @@ func _process(_delta: float) -> void:
 	_sea.set_shader_parameter(&"night", 0.0 if night == null else float(night))
 
 
-func _build_ground() -> void:
+func _build_place() -> void:
 	things = HarbourThings.new()
 	things.land = land
 	for spot: Vector3 in places.values() + [hero_start, car_start]:
 		things.keep_clear.append(Vector2(spot.x, spot.z))
-	for row: Array in treasures + learning_spots:
+	for row: Array in treasures + learning_spots + click_things:
 		things.keep_clear.append(Vector2(row[1].x, row[1].z))
-	for thing: Dictionary in _clickable_things():
-		things.keep_clear.append(Vector2(thing["pos"].x, thing["pos"].z))
 	things.plan()
+	_build_ground()
+	_build_sea()
+	_build_houses()
+	add_child(things)
+	things.solids(self)
+	things.grow()
+
+
+func _build_ground() -> void:
 	_nav.add_child(land.field.body())
 	add_child(land.field.mesh(LandLook.town(land)))
 	var far: MeshInstance3D = land.far_mesh()
@@ -152,18 +221,11 @@ func _build_ground() -> void:
 	LandBuild.rim(_nav, land, WALL_HIGH)
 
 
-func _build_road() -> void:
-	pass
-
-
-func _build_river() -> void:
+func _build_sea() -> void:
 	var sea: MeshInstance3D = HarbourLand.sea_mesh()
 	_sea = LandLook.sea(sea, land)
 	add_child(sea)
-	ferry = Node3D.new()
-	ferry.add_child(Blocks.prop("ferry", Vector3.ZERO))
-	add_child(ferry)
-	ferry.global_position = Vector3(BERTH.x, HarbourLand.WATER + 0.55, BERTH.y)
+	add_child(Blocks.prop("ferry", Vector3(BERTH.x, HarbourLand.WATER + 0.55, BERTH.y)))
 
 
 func _build_houses() -> void:
@@ -183,20 +245,21 @@ func _build_houses() -> void:
 	)
 	shelter.collision_layer = Blocks.LAYER_SMALL
 	_add_building("bus_stop", stop, 180.0)
-	_make_door()
-
-
-func _build_scenery() -> void:
-	add_child(things)
-	things.solids(self)
 	var bus: Vector3 = land.on(PARKED_BUS.x, PARKED_BUS.y)
 	Solids.fill(_nav, "double_decker", [Scenery.at(bus, 90.0)])
 	_add_building("double_decker", bus, 90.0)
 
 
-func _build_grass() -> void:
-	things.grow()
-	add_child(PerfMonitor.new())
+## A house the camera may stand in fades and leaves only its shadow (SeeThrough).
+func _add_building(model: String, at: Vector3, yaw: float) -> void:
+	var building: MeshInstance3D = Blocks.prop(model, at, yaw)
+	add_child(building)
+	SeeThrough.watch(building)
+
+
+func _build_story_cast() -> void:
+	for who: String in ["baker", "toy_maker", "farmer", "clock_maker"]:
+		add_friend(who, place(who))
 
 
 func _populate(life: TownLife) -> void:
@@ -215,16 +278,6 @@ func _populate(life: TownLife) -> void:
 	var weather: Weather = Weather.new()
 	add_child(weather)
 	weather.setup(self)
-
-
-func _clickable_things() -> Array[Dictionary]:
-	return [
-		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(20.8, 10.6)},
-		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-33.4, -21.6)},
-		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(-12.8, 13.4)},
-		{"id": &"house", "uk": "будинок", "en": "house", "pos": _by(&"garden", Vector2.ZERO)},
-		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(8.8, 12.6)},
-	]
 
 
 ## For tools/check_sight.gd: every way as [name, its points, whether the car drives there].
