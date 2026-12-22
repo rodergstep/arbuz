@@ -130,6 +130,30 @@ def boulders(b):
         stone(b, Vector(at), size, seed, "stone")
 
 
+def boulders_b(b):
+    """One big erratic block and its splinters."""
+    stone(b, Vector((0, 0, 0.0)), 0.78, 12, "stone")
+    stone(b, Vector((0.95, -0.35, -0.10)), 0.34, 15, "stone")
+    stone(b, Vector((-0.55, 0.75, -0.08)), 0.26, 17, "stone")
+    stone(b, Vector((0.55, -0.80, -0.05)), 0.13, 19, "stone")
+
+
+def outcrop_b(b):
+    """A low rib of rock that runs along the slope, mostly under the turf."""
+    tilt = Matrix.Rotation(0.42, 3, "X") @ Matrix.Rotation(-0.06, 3, "Y")
+    for x, y, z, w, d, h in ((-1.5, 0.05, -0.05, 1.5, 0.9, 0.50), (-0.2, 0.0, 0.05, 1.7, 1.0, 0.60), (1.25, 0.12, -0.02, 1.4, 0.8, 0.46), (2.3, 0.2, -0.14, 0.8, 0.6, 0.36)):
+        _slab(b, tilt @ Vector((x, y, z)), (w, d, h), tilt @ Matrix.Rotation(random.uniform(-0.2, 0.2), 3, "Z"))
+    stone(b, Vector((-0.6, -0.95, -0.02)), 0.24, 21, "stone")
+
+
+def outcrop_c(b):
+    """A broken block that has slipped from its bed, leaning on another."""
+    for x, y, z, w, d, h, tx, ty in ((0, 0.2, 0.15, 1.6, 1.3, 0.95, 0.12, 0.05), (0.95, -0.25, 0.02, 1.1, 0.9, 0.70, -0.25, 0.50), (-1.05, -0.1, -0.08, 0.9, 0.9, 0.45, 0.1, -0.35)):
+        _slab(b, Vector((x, y, z)), (w, d, h), Matrix.Rotation(tx, 3, "X") @ Matrix.Rotation(ty, 3, "Y"))
+    for k, (x, y, r) in enumerate(((0.2, -1.0, 0.22), (-0.6, -0.95, 0.15), (1.5, -0.8, 0.13))):
+        stone(b, Vector((x, y, -0.02)), r, 24 + k, "stone")
+
+
 def outcrop(b):
     """Bedrock breaking through the brow of a hill: tilted, cracked layers."""
     tilt = Matrix.Rotation(0.20, 3, "X") @ Matrix.Rotation(0.10, 3, "Y")
@@ -362,7 +386,10 @@ SHAPES = {
     "boulders": boulders,
     "wheat_far": wheat_far,
     "outcrop": outcrop,
-    "barn": barn,
+    "outcrop_b": outcrop_b,
+    "outcrop_c": outcrop_c,
+    "boulders_b": boulders_b,
+    "village_barn": barn,
     "shed": shed,
     "cellar": cellar,
     "woodpile": woodpile,

@@ -1169,7 +1169,7 @@ def barn():
     r.build(root)
 
 
-def ferry():
+def ferry(open_bow=False):
     """The little river ferry: a planked deck for one car at 0.6 m, white rails, a wheelhouse at the back
     (-Y), a blue funnel, tyres along the red hull."""
     random.seed(4)
@@ -1217,7 +1217,8 @@ def ferry():
         for k in range(4):
             b.tube(ring[k * 6:k * 6 + 7], [0.05] * 7, "gloss_red" if k % 2 else "gloss_white", 9)
     chain = [(-hx + 0.09 + (2 * hx - 0.18) * k / 12, hy - 0.40, 1.28 - 0.25 * math.sin(math.pi * k / 12)) for k in range(13)]
-    b.tube(chain, [0.014] * 13, "iron_black", 6)
+    if not open_bow:
+        b.tube(chain, [0.014] * 13, "iron_black", 6)
     b.build(root)
     c = Builder("House")
     cy = -2.18
@@ -1241,6 +1242,21 @@ def ferry():
     vc.lathe(c, (-0.45, cy + 0.30, 2.28), (0, 1, 0), [(0.05, -0.10), (0.085, 0.0), (0.085, 0.03), (0.0, 0.035)], "brass", 16)
     c.build(root)
     letters(root, "FERRY", (0, cy + 0.485, 0.98), 0.27, "gloss_white", 0.004)
+
+
+def ferry_ramp():
+    """The plank ramp at the river ferry's open bow: hinged at the origin, 2 m long along +Y."""
+    random.seed(9)
+    root = bpy.data.objects.new("FerryRamp", None)
+    bpy.context.collection.objects.link(root)
+    b = Builder("Ramp")
+    for k in range(13):
+        b.box((0, 0.08 + k * 0.158, -0.03), (2.36, 0.148, 0.05), "wood", None, grey(random.uniform(0.78, 1.06)), 0.006, 1)
+    for s in (-1, 1):
+        b.box((s * 1.13, 1.02, 0.045), (0.08, 2.04, 0.10), "gloss_white", bevel=0.012)
+        b.box((s * 0.75, 1.02, -0.085), (0.10, 2.0, 0.07), "iron_black", bevel=0.01)
+    b.tube([(-1.2, 0, -0.03), (1.2, 0, -0.03)], [0.035, 0.035], "iron_black", 10)
+    b.build(root)
 
 
 def taxi():
@@ -1513,6 +1529,8 @@ MODELS = {
     "bus_stop": bus_stop,
     "barn": barn,
     "ferry": ferry,
+    "river_ferry": lambda: ferry(True),
+    "ferry_ramp": ferry_ramp,
     "taxi": taxi,
     "bench": bench,
     "iron_fence": iron_fence,

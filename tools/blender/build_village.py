@@ -544,13 +544,15 @@ def leaf_card(b, at, out, size, clump, crown, tile, shade):
         b.face([ids[o] for o in order], [uvs[o] for o in order], "leaves")
 
 
-def tree(name, seed, height, cards, card_size, far=False):
+def tree(name, seed, height, cards, card_size, far=False, habit="round"):
+    """habit: round (an orchard crown), tall (a linden: narrow, limbs all the way up) or old (a broken oak:
+    a thick trunk snapped by a storm, a lopsided crown and dead limbs)."""
     random.seed(seed)
     root = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(root)
     wood = Builder("Wood")
     tips = []
-    path, radii = grow(wood, (0, 0, -0.12), (0.04, 0.02, 1), height * 0.46, 0.21, 0, tips, 0.0)
+    path, radii = grow(wood, (0, 0, -0.12), (0.04, 0.02, 1), height * {"round": 0.46, "tall": 0.74, "old": 0.40}[habit], {"round": 0.21, "tall": 0.24, "old": 0.42}[habit], 0, tips, 0.0)
     # Root flare.
     if far == "mid":  # The same limbs as its near copy.
         for k in range(12):
@@ -562,7 +564,24 @@ def tree(name, seed, height, cards, card_size, far=False):
             reach = random.uniform(0.34, 0.52)
             wood.tube([Vector((0, 0, 0.5)) + out * 0.08, Vector((0, 0, 0.18)) + out * 0.19, out * reach + Vector((0, 0, -0.07))],
                       [0.09, 0.105, 0.035], "bark", 7, (0.0, 0.5, 0.85), None, 0.5, 0.2)
-    limbs = 6
+    if habit == "tall":
+        for k in range(13):
+            i = min(6, 2 + k // 3)
+            a = math.tau * k * 0.382 + random.uniform(-0.3, 0.3)
+            up = k / 12
+            out = Vector((math.cos(a), math.sin(a), 0.75 + 1.1 * up))
+            grow(wood, path[i], out, height * (0.25 - 0.10 * abs(up - 0.35)) * random.uniform(0.85, 1.1), radii[i] * 0.55, 1, tips, 0.12)
+    elif habit == "old":
+        for k, (a, climb, long) in enumerate(((0.2, 0.55, 0.44), (0.9, 0.9, 0.40), (-0.6, 0.75, 0.42), (1.9, 1.3, 0.30), (3.5, 0.45, 0.27))):
+            grow(wood, path[3 + k % 4], Vector((math.cos(a), math.sin(a), climb)), height * long, radii[4] * 0.62, 1, tips, 0.12)
+        # The snapped top and two dead limbs.
+        top = path[-1]
+        for lean, long in ((0.10, 0.75), (-0.22, 0.45)):
+            wood.tube([top - Vector((0, 0, 0.15)), top + Vector((-0.15 + lean, 0.05, long))], [radii[-1] * 0.9, 0.03], "bark", 8, (0.0, 0.5, 0.8), None, 0.5, 0.3)
+        for a, i, long in ((2.6, 3, 1.5), (4.4, 4, 1.1)):
+            out = Vector((math.cos(a), math.sin(a), 0.35))
+            wood.tube([path[i], path[i] + out * long * 0.6, path[i] + out * long + Vector((0, 0, 0.35))], [0.10, 0.06, 0.02], "bark", 7, (0.0, 0.5, 0.8), None, 0.5, 0.25)
+    limbs = 6 if habit == "round" else 0
     for k in range(limbs):
         i = 3 + k % 4 if k < limbs - 1 else 6
         i = min(i, 6)
@@ -1269,6 +1288,10 @@ MODELS = {
     "tree_b": lambda: tree("TreeB", 23, 6.6, 1650, 0.52),
     "tree_mid": lambda: tree("TreeMid", 5, 6.0, 400, 1.02, "mid"),
     "tree_mid_b": lambda: tree("TreeMidB", 23, 6.6, 400, 1.02, "mid"),
+    "tree_tall": lambda: tree("TreeTall", 41, 8.6, 1750, 0.56, False, "tall"),
+    "tree_tall_mid": lambda: tree("TreeTallMid", 41, 8.6, 430, 1.08, "mid", "tall"),
+    "tree_old": lambda: tree("TreeOld", 52, 6.6, 1250, 0.52, False, "old"),
+    "tree_old_mid": lambda: tree("TreeOldMid", 52, 6.6, 320, 1.02, "mid", "old"),
     "tree_speck": lambda: tree("TreeSpeck", 5, 6.0, 46, 2.7, "speck"),
     "willow": willow,
     "tree_far": lambda: tree("TreeFar", 5, 6.0, 130, 1.9, True),
