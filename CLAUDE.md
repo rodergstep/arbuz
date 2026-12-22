@@ -61,6 +61,8 @@ Rules for agents working in this repo:
 Canonical values live in `docs/architecture-map.md` (frontmatter). `godot` is not on PATH on the M4, so commands use the full binary path; gdtoolkit lives in `~/Library/Python/3.13/bin`.
 
 ```bash
+# everything at once, about 40 s: content, scripts, movement in both towns (--quick skips movement)
+tools/check.sh
 # smoke check: import / script check (the per-task gate)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import --quit
 # optional: GUT tests (config in .gutconfig.json)
