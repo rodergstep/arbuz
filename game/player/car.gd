@@ -69,6 +69,9 @@ var _jam_at: Vector3 = Vector3.INF
 var _help: float = 0.0
 ## Helped out so many times without getting away.
 var _helped: int = 0
+## Where he wants to drive on but gets nowhere, and for how long.
+var _held_at: Vector3 = Vector3.ZERO
+var _held_for: float = 0.0
 var _turning: float = 0.0
 ## Body and collision tilt together with the ground.
 var _tilt: Node3D
@@ -226,6 +229,19 @@ func drive_to(point: Vector3) -> void:
 	_has_target = true
 
 
+## For how long he has wanted to go on and got nowhere (seconds).
+func held_for() -> float:
+	return _held_for
+
+
+## What stood in the way lets him through: straight on.
+func way_is_free() -> void:
+	_tries = 0
+	_back_timer = 0.0
+	if _has_target:
+		_path.plan(paths, global_position, _path.end())
+
+
 func stop() -> void:
 	_has_target = false
 
@@ -252,6 +268,10 @@ func _physics_process(delta: float) -> void:
 				_has_target = false
 			else:
 				want = _path.way(global_position)
+	_held_for += delta
+	if want == Vector3.ZERO or global_position.distance_to(_held_at) > 2.5:
+		_held_at = global_position
+		_held_for = 0.0
 	_back_timer = maxf(0.0, _back_timer - delta)
 	_watch_jam(delta)
 	if _help > 0.0 and _has_target and want != Vector3.ZERO:
@@ -411,17 +431,18 @@ func _meet_walls(forward: Vector3) -> void:
 				_help = HELP_TIME
 				_helped += 1
 		elif _speed > 2.0 and _bump_timer <= 0.0:
-			_bounce()
+			_bounce(hit.get_collider() is AnimatableBody3D)
 		else:
 			_speed = 0.0
 			if _back_timer <= 0.0:
-				_drive_round()
+				_drive_round(hit.get_collider() is AnimatableBody3D)
 			_back_timer = maxf(_back_timer, BACK_TIME)
 		return
 
 
-## A click sent him here and somebody stands in the way: another way round, or he stops.
-func _drive_round() -> void:
+## A click sent him here and somebody stands in the way: another way round, or he stops. The bus (`backs_off`)
+## makes room by itself, so he waits longer for it.
+func _drive_round(backs_off: bool) -> void:
 	if not _has_target:
 		return
 	# Only bumps on one spot count.
@@ -429,7 +450,7 @@ func _drive_round() -> void:
 		_tries = 0
 		_tried_at = global_position
 	_tries += 1
-	if _tries > TRIES:
+	if _tries > (TRIES * 2 if backs_off else TRIES):
 		_has_target = false
 		return
 	if not _path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()]):
@@ -462,11 +483,11 @@ func _ground(off: Vector3) -> float:
 	return Land.height(Vector2(global_position.x + off.x, global_position.z + off.z))
 
 
-func _bounce() -> void:
+func _bounce(backs_off: bool) -> void:
 	_bump_timer = BUMP_COOLDOWN
 	_speed = -_speed * 0.35
 	_back_timer = BACK_TIME
-	_drive_round()
+	_drive_round(backs_off)
 	Sfx.play(&"boing")
 	EventLog.log_event(&"bump")
 	bumped.emit()

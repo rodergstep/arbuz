@@ -10,6 +10,9 @@ const KICK_PAUSE: float = 0.35
 ## A kick sends it off a bit faster than he runs, and never faster than this.
 const LIVELY: float = 1.35
 const FASTEST: float = 7.0
+## Slower than this it comes to rest, unless the ground is steeper than GENTLE (the up part of its normal).
+const SLOW: float = 0.45
+const GENTLE: float = 0.9
 
 var _thing: Clickable
 var _spin: Node3D
@@ -76,6 +79,10 @@ func kick(way: Vector3, speed: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_pause = maxf(0.0, _pause - delta)
+	if _pause <= 0.0 and linear_velocity.length() < SLOW and _lies_gently():
+		# Grass and sand hold a slow ball: it doesn't creep down every slope by itself.
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
 	var off: Vector3 = global_position - _home
 	if off.y < -4.0 or (off.length() > FAR and sleeping_or_slow() and not _is_seen()):
 		linear_velocity = Vector3.ZERO
@@ -83,6 +90,11 @@ func _physics_process(delta: float) -> void:
 		global_position = _home + Vector3(0, _radius, 0)
 	_thing.global_position = global_position - Vector3(0, _radius, 0)
 	_spin.basis = global_basis.orthonormalized()
+
+
+func _lies_gently() -> bool:
+	var here: Vector2 = Vector2(global_position.x, global_position.z)
+	return Land.normal(here).y > GENTLE and global_position.y - Land.height(here) < _radius + 0.15
 
 
 func sleeping_or_slow() -> bool:

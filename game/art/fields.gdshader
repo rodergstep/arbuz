@@ -2,6 +2,8 @@
 // hedge lines between them. Only ever seen from afar, so it has colour and furrows but no scans.
 shader_type spatial;
 
+uniform float home = 0.0; // half the side of a meadow square these fields grow out of (0: none)
+
 varying vec3 v_world;
 
 float hash(vec2 p) {
@@ -39,7 +41,12 @@ void fragment() {
 	col *= mix(1.0, 0.86 + 0.24 * furrow, near * 0.8);
 	col *= 0.78 + 0.44 * noise(v_world.xz * 0.35) * noise(v_world.xz * 0.06 + 5.0) * 2.0;
 	float hedge = smoothstep(1.6, 0.5, min(inside.x, inside.y) + noise(v_world.xz * 0.5) * 0.9);
-	ALBEDO = mix(col, vec3(0.06, 0.10, 0.03), hedge * 0.85);
+	col = mix(col, vec3(0.06, 0.10, 0.03), hedge * 0.85);
+	// Around the village its own meadow runs on for a while, with a ragged edge.
+	float out_of = max(abs(v_world.x), abs(v_world.z)) - home;
+	float still = home > 0.0 ? 1.0 - smoothstep(6.0, 16.0, out_of + (noise(v_world.xz * 0.06) - 0.5) * 34.0) : 0.0;
+	vec3 turf = vec3(0.115, 0.165, 0.030) * (0.75 + 0.5 * noise(v_world.xz * 0.35));
+	ALBEDO = mix(col, turf, max(still, home > 0.0 ? smoothstep(4.0, 0.0, out_of) : 0.0));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
 }

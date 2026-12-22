@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_khrxm"]
 script = ExtResource("2_ahhwv")
 kind = 5
-spots = Array[Vector3]([Vector3(3, 0, 9.5)])
+places = Array[StringName]([&"by_clock_maker"])
 start_line = "ch4:to_clock_maker"
 hint_line = "hint:to_clock_maker"
 talk_id = &"clock_intro"
@@ -14,7 +14,7 @@ talk_id = &"clock_intro"
 [sub_resource type="Resource" id="Resource_gtsoe"]
 script = ExtResource("2_ahhwv")
 kind = 7
-spots = Array[Vector3]([Vector3(-10, 0, 14)])
+places = Array[StringName]([&"number_one"])
 hint_line = "ch4:find_number"
 word = &"one"
 find_line = "ch4:find_number"
@@ -23,7 +23,7 @@ found_line = "ch4:found_number"
 [sub_resource type="Resource" id="Resource_atc7v"]
 script = ExtResource("2_ahhwv")
 kind = 7
-spots = Array[Vector3]([Vector3(14, 0, 4)])
+places = Array[StringName]([&"number_two"])
 hint_line = "ch4:find_number"
 word = &"two"
 find_line = "ch4:find_number"
@@ -32,7 +32,7 @@ found_line = "ch4:found_number"
 [sub_resource type="Resource" id="Resource_xjlws"]
 script = ExtResource("2_ahhwv")
 kind = 7
-spots = Array[Vector3]([Vector3(-18, 0, -6)])
+places = Array[StringName]([&"number_three"])
 hint_line = "ch4:find_number"
 word = &"three"
 find_line = "ch4:find_number"
@@ -41,7 +41,7 @@ found_line = "ch4:found_number"
 [sub_resource type="Resource" id="Resource_h4c0m"]
 script = ExtResource("2_ahhwv")
 kind = 7
-spots = Array[Vector3]([Vector3(18, 0, -10)])
+places = Array[StringName]([&"number_four"])
 hint_line = "ch4:find_number"
 word = &"four"
 find_line = "ch4:find_number"
@@ -50,7 +50,7 @@ found_line = "ch4:found_number"
 [sub_resource type="Resource" id="Resource_857ea"]
 script = ExtResource("2_ahhwv")
 kind = 7
-spots = Array[Vector3]([Vector3(-4, 0, 22)])
+places = Array[StringName]([&"number_five"])
 hint_line = "ch4:find_number"
 word = &"five"
 find_line = "ch4:find_number"
@@ -59,7 +59,7 @@ found_line = "ch4:found_number"
 [sub_resource type="Resource" id="Resource_box58"]
 script = ExtResource("2_ahhwv")
 kind = 5
-spots = Array[Vector3]([Vector3(3, 0, 9.5)])
+places = Array[StringName]([&"by_clock_maker"])
 start_line = "ch4:back_to_clock_maker"
 hint_line = "hint:to_clock_maker"
 talk_id = &"clock_thanks"

@@ -126,3 +126,7 @@ view_focus={
 "type": "vec3",
 "value": Vector3(0, 100, 0)
 }
+
+[physics]
+
+3d/physics_engine="Jolt Physics"

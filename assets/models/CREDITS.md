@@ -36,12 +36,18 @@ Scans and sky from Poly Haven, all CC0 1.0 (https://polyhaven.com/license), fetc
 
 The hata, trees, poplar, wattle fence, grass, flowers, the car, hats, paint pots, ball and horns in
 `assets/models/village/` are our own work (`tools/blender/build_village.py`; the English shops, bus, post box, phone box, lamp,
-café table, planter, kerb and quay: `tools/blender/build_england.py`; the cow, sheep, pig and
+café table, planter, kerb, quay, river ferry and its ramp: `tools/blender/build_england.py`; the cow, sheep, pig and
 loaf: `tools/blender/farm_animals.py`; the festival balloons, cake, table, flag and pole: `tools/blender/party.py`; the bridges,
 boat, gate, well sweep, stork nest, plank door, reeds, bank stones, wheat, pumpkin and yellow flower:
-`tools/blender/river_things.py`; the teddy, kite, star, umbrella and teapot: `tools/blender/treasures.py`; the cat, lion and bird: `tools/blender/card_animals.py`; the food,
+`tools/blender/river_things.py`; the windmill, rail fence, boulders, far wheat, rock outcrops, village barn, shed, cellar, woodpile, cabbages and lily pads: `tools/blender/land_things.py`; the teddy, kite, star, umbrella and teapot: `tools/blender/treasures.py`; the cat, lion and bird: `tools/blender/card_animals.py`; the food,
 sun, door, letter, clock, toy train, cup, arrows, newspaper, shoes and the butterfly's body: `tools/blender/card_things.py`), and so is the cloth texture
 (`tools/prepare_textures.py`); the bucket and basket there are the scans listed above.
+
+## The English harbour (2026-12-22)
+
+| Files | Source | Licence |
+|---|---|---|
+| `assets/models/village/`: `crag_*`, `armour_*`, `lighthouse`, `garden_wall`, `border`, `thrift`, `gorse`, `house_cream`, `house_stone`, `town_a` to `town_f`, `hut_*`, `stone_step`, `veg_bed` | our own work: `tools/blender/harbour_models.py`, `town_houses.py`, `build_england.py`; surfaces are the CC0 sets above | own work |
 
 ## The boy and Tygrytsa, new models (2026-12-21)
 

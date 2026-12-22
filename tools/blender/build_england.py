@@ -17,7 +17,9 @@ import build_village as bv  # noqa: E402
 from build_village import fbm  # noqa: E402
 import card_animals  # noqa: E402
 import farm_animals  # noqa: E402
+import harbour_models  # noqa: E402
 import party  # noqa: E402
+import town_houses  # noqa: E402
 import village_car as vc  # noqa: E402
 
 ONE = (1.0, 1.0, 1.0)
@@ -41,7 +43,7 @@ class Builder(bv.Builder):
         return super().vert(*args, **more)
 
     def build(self, parent=None, recalc=False):
-        leaves = {k for k, name in enumerate(self.slots) if name in ("leaves", "broadleaf", "stem") or name.startswith("petal")}
+        leaves = {k for k, name in enumerate(self.slots) if name in ("leaves", "broadleaf", "stem", "lilac") or name.startswith("petal") or name == "cabbage"}
         for i, ids in enumerate(self.faces):
             if self.mats[i] in leaves or any(self.normals[v] is None for v in ids):
                 continue
@@ -845,23 +847,27 @@ def downpipe(b, x, y, top):
     b.tube([(x, y + 0.30, top - 0.12), (x, y + 0.09, top - 0.38), (x, y + 0.08, 0.35), (x, y + 0.16, 0.15)], [0.042] * 4, "iron_black", 10)
 
 
-def english_house():
-    """A red-brick house, 5 x 4.4 m: two storeys of sash windows, a blue door under a hood, slates."""
+def english_house(main="brick", paint="gloss_blue", kind="plain"):
+    """A house, 5 x 4.4 m: two storeys of sash windows, a door under a hood, slates. Its neighbours have
+    other walls and a bay window (kind "bay") or a gable over the door ("gable")."""
     random.seed(5)
     root = bpy.data.objects.new("House", None)
     bpy.context.collection.objects.link(root)
     w, d, eaves, ridge = 2.5, 2.2, 4.2, 6.0
     b = Builder("Walls")
+    b.main = main
     turns = [Matrix.Rotation(math.pi / 2 * k, 3, "Z") for k in range(4)]
     panes = [(x, 0.90, 0.95, 1.25) for x in (-1.6, 1.6)] + [(x, 2.72, 0.90, 1.15) for x in (-1.6, 0.0, 1.6)]
+    if kind == "bay":
+        panes = panes[1:]
     back = [(x, z, 0.90, 1.15) for x in (-1.4, 1.4) for z in (0.95, 2.72)]
     hole = lambda p: (p[0] - p[2] / 2, p[0] + p[2] / 2, p[1], p[1] + p[3])
-    wall(b, turns[0], d, -w, w, 0, eaves + 0.1, [hole(p) for p in panes] + [(-0.5, 0.5, 0.12, 2.45)], "brick")
-    wall(b, turns[2], d, -w, w, 0, eaves + 0.1, [hole(p) for p in back], "brick")
+    wall(b, turns[0], d, -w, w, 0, eaves + 0.1, [hole(p) for p in panes] + [(-0.5, 0.5, 0.12, 2.45)], main)
+    wall(b, turns[2], d, -w, w, 0, eaves + 0.1, [hole(p) for p in back], main)
     gable = lambda x: eaves + 0.1 + (ridge - eaves - 0.1) * (1 - abs(x) / d)
     side = (0.0, 2.72, 0.85, 1.15)
     for t in (turns[1], turns[3]):
-        wall(b, t, w, -d, d, 0, eaves + 0.1, [hole(side)], "brick", top=gable)
+        wall(b, t, w, -d, d, 0, eaves + 0.1, [hole(side)], main, top=gable)
         sash(b, t, w, side[0], side[1], side[2], side[3])
     for p in panes:
         sash(b, turns[0], d, p[0], p[1], p[2], p[3])
@@ -873,12 +879,17 @@ def english_house():
             length = half * 2 + 0.08 if s == 0 else half - 0.52
             b.box(t @ Vector((s * (0.52 + length / 2), off + 0.02, 0.12)), (length, 0.07, 0.30), "sandstone", t, bevel=0.02, col=grey(0.88))
         b.box(t @ Vector((0, off + 0.012, 2.50 if t is not turns[0] else 2.56)), (half * 2 + 0.05, 0.05, 0.10), "sandstone", t, bevel=0.012, col=grey(0.92))
-    front_door(b, 0.0, d, "gloss_blue")
-    b.build(root)
+    front_door(b, 0.0, d, paint)
     r = Builder("Roof")
+    if kind == "bay":
+        bay(b, -1.45, d, main)
+    if kind == "gable":
+        harbour_models.cross_gable(r, b, 1.25, d, eaves, 1.55, sash)
+    b.build(root)
     roof(r, w, d, eaves, ridge)
     chimney(r, w - 0.55, -0.35, ridge - 0.6, 1.5)
-    chimney(r, -w + 0.55, -0.35, ridge - 0.6, 1.3)
+    if kind != "gable":
+        chimney(r, -w + 0.55, -0.35, ridge - 0.6, 1.3)
     downpipe(r, w - 0.14, d, eaves)
     r.build(root)
 
@@ -927,6 +938,9 @@ def terrace():
         # The third quarter turn faces +X, the first -X.
         t = Matrix.Rotation(math.pi / 2 * k, 3, "Z")
         wall(b, t, 6.0, -d, d, 0, eaves + 0.1, [], "brick_dark" if k == 3 else "brick", top=gable)
+        wall(b, t, 6.02, -d, d, -1.4, 0.2, [], "sandstone")
+    for t in (front, back):
+        wall(b, t, d + 0.03, -6, 6, -1.4, 0.2, [], "sandstone")
     b.build(root)
     r = Builder("Roof")
     roof(r, 6.0, d, eaves, ridge)
@@ -1169,7 +1183,7 @@ def barn():
     r.build(root)
 
 
-def ferry():
+def ferry(open_bow=False):
     """The little river ferry: a planked deck for one car at 0.6 m, white rails, a wheelhouse at the back
     (-Y), a blue funnel, tyres along the red hull."""
     random.seed(4)
@@ -1217,7 +1231,8 @@ def ferry():
         for k in range(4):
             b.tube(ring[k * 6:k * 6 + 7], [0.05] * 7, "gloss_red" if k % 2 else "gloss_white", 9)
     chain = [(-hx + 0.09 + (2 * hx - 0.18) * k / 12, hy - 0.40, 1.28 - 0.25 * math.sin(math.pi * k / 12)) for k in range(13)]
-    b.tube(chain, [0.014] * 13, "iron_black", 6)
+    if not open_bow:
+        b.tube(chain, [0.014] * 13, "iron_black", 6)
     b.build(root)
     c = Builder("House")
     cy = -2.18
@@ -1241,6 +1256,21 @@ def ferry():
     vc.lathe(c, (-0.45, cy + 0.30, 2.28), (0, 1, 0), [(0.05, -0.10), (0.085, 0.0), (0.085, 0.03), (0.0, 0.035)], "brass", 16)
     c.build(root)
     letters(root, "FERRY", (0, cy + 0.485, 0.98), 0.27, "gloss_white", 0.004)
+
+
+def ferry_ramp():
+    """The plank ramp at the river ferry's open bow: hinged at the origin, 2 m long along +Y."""
+    random.seed(9)
+    root = bpy.data.objects.new("FerryRamp", None)
+    bpy.context.collection.objects.link(root)
+    b = Builder("Ramp")
+    for k in range(13):
+        b.box((0, 0.08 + k * 0.158, -0.03), (2.36, 0.148, 0.05), "wood", None, grey(random.uniform(0.78, 1.06)), 0.006, 1)
+    for s in (-1, 1):
+        b.box((s * 1.13, 1.02, 0.045), (0.08, 2.04, 0.10), "gloss_white", bevel=0.012)
+        b.box((s * 0.75, 1.02, -0.085), (0.10, 2.0, 0.07), "iron_black", bevel=0.01)
+    b.tube([(-1.2, 0, -0.03), (1.2, 0, -0.03)], [0.035, 0.035], "iron_black", 10)
+    b.build(root)
 
 
 def taxi():
@@ -1507,12 +1537,23 @@ def bollard():
 
 MODELS = {
     "english_house": english_house,
+    **{name: lambda name=name: town_houses.town_house(sys.modules[__name__], name) for name in town_houses.HOUSES},
+    "hut_red": lambda: town_houses.shed(sys.modules[__name__], "HutRed", "boards_red"),
+    "hut_blue": lambda: town_houses.shed(sys.modules[__name__], "HutBlue", "board_blue"),
+    "hut_yellow": lambda: town_houses.shed(sys.modules[__name__], "HutYellow", "board_yellow"),
+    "stone_step": lambda: town_houses.steps(sys.modules[__name__]),
+    "veg_bed": lambda: town_houses.veg_bed(sys.modules[__name__], bv),
+    "house_cream": lambda: english_house("stucco", "gloss_green", "bay"),
+    "house_stone": lambda: english_house("ashlar", "gloss_red", "gable"),
+    **{name: lambda name=name: harbour_models.make(Builder, name) for name in harbour_models.SHAPES},
     "terrace": terrace,
     "toy_shop": lambda: shop("ToyShop", "gloss_red", "awning_blue", "TOYS", toy_goods),
     "clock_tower": clock_tower,
     "bus_stop": bus_stop,
     "barn": barn,
     "ferry": ferry,
+    "river_ferry": lambda: ferry(True),
+    "ferry_ramp": ferry_ramp,
     "taxi": taxi,
     "bench": bench,
     "iron_fence": iron_fence,

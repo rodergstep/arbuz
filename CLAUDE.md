@@ -71,8 +71,12 @@ tools/check.sh
 gdlint game tests tools && gdformat -l 110 --check game tests tools
 # content check (also run by build_mac.sh): data files packed, every card sentence has a scene
 python3 tools/check_content.py
-# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball)
+# sight check: nothing ever hides him or his car from the play camera (no window; --town=ukraine|england)
+/Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
+# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball|together; towns ukraine|england|hills|harbour)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/check_movement.gd -- --town=ukraine --case=tour
+# chapter check: plays the English chapters with real clicks on a fresh dev save (no window; --from= --stop=)
+/Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/play_chapters.gd
 # builds (macOS: always via the script; it keeps only the latest app at build/macos/, old builds go to the Trash)
 tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe

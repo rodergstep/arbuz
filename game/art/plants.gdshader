@@ -14,6 +14,7 @@ uniform float rough = 0.62;
 global uniform vec3 view_focus;
 
 varying float v_broad;
+varying vec2 v_air; // Where the town says so (MultiMesh custom data): how dry, how lush.
 
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -29,6 +30,7 @@ float noise(vec2 p) {
 }
 
 void vertex() {
+	v_air = INSTANCE_CUSTOM.xy;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_broad = noise(world.xz * 0.11 + 7.0);
 	// Gusts travel over the meadow; each blade also trembles a little on its own.
@@ -46,8 +48,9 @@ void vertex() {
 
 void fragment() {
 	vec3 col = mix(root_color, tip_color, smoothstep(0.0, 1.0, COLOR.r));
-	col = mix(col, dry_color, step(1.0 - dryness, COLOR.g) * 0.75);
+	col = mix(col, dry_color, step(1.0 - dryness - v_air.x * 0.30, COLOR.g) * 0.75);
 	col *= mix(vec3(0.76, 0.84, 0.74), vec3(1.18, 1.08, 0.88), v_broad) * (0.82 + 0.36 * fract(COLOR.g * 7.0)) * COLOR.b;
+	col *= mix(vec3(1.0), vec3(1.30, 1.10, 0.78), v_air.x) * mix(vec3(1.0), vec3(0.76, 0.92, 0.70), v_air.y * 0.8);
 	ALBEDO = col;
 	// Both sides of a blade are lit like the meadow it stands in.
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;

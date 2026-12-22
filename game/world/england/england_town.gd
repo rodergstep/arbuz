@@ -10,13 +10,10 @@ const CHAPTER1_PATH: String = "res://content/chapters/chapter1_bakery.tres"
 const CHAPTER1_DONE: String = "chapter:bakery"
 const CHAPTER2_PATH: String = "res://content/chapters/chapter2_balloons.tres"
 const CHAPTER2_DONE: String = "chapter:balloons"
-const TOY_MAKER_POS: Vector3 = Vector3(-30, 0, 11)
 const CHAPTER3_PATH: String = "res://content/chapters/chapter3_animals.tres"
 const CHAPTER3_DONE: String = "chapter:animals"
-const FARMER_POS: Vector3 = Vector3(24, 0, 25)
 const CHAPTER4_PATH: String = "res://content/chapters/chapter4_clock.tres"
 const CHAPTER4_DONE: String = "chapter:clock"
-const CLOCK_MAKER_POS: Vector3 = Vector3(3, 0, 7)
 const CHAPTER5_PATH: String = "res://content/chapters/chapter5_festival.tres"
 const CHAPTER5_DONE: String = "chapter:festival"
 const FESTIVAL_ID: StringName = &"chapter5_festival"
@@ -29,7 +26,6 @@ const FESTIVAL_SPOTS: Dictionary[String, Vector3] = {
 	"farmer": Vector3(4, 0, 7.6),
 }
 const FESTIVAL_HERO: Vector3 = Vector3(0, 0, 12)
-const BAKER_POS: Vector3 = Vector3(-5.5, 0, -8.5)
 const SEA_Z: float = -31.0
 const BAKERY_POS: Vector3 = Vector3(-8, 0, -12)
 const CAFE_POS: Vector3 = Vector3(8, 0, -12)
@@ -94,6 +90,47 @@ const TALKS: Dictionary = {
 		"cheer": true
 	},
 }
+## Where the quests, the friends and the found things are, by name (QuestStep.places). A town of another
+## shape gives its own (HarbourTown).
+const PLACES: Dictionary[StringName, Vector3] = {
+	&"baker": Vector3(-5.5, 0, -8.5),
+	&"by_baker": Vector3(-5.5, 0, -6.2),
+	&"toy_maker": Vector3(-30, 0, 11),
+	&"by_toy_maker": Vector3(-30, 0, 13.5),
+	&"farmer": Vector3(24, 0, 25),
+	&"by_farmer": Vector3(24, 0, 22.5),
+	&"clock_maker": Vector3(3, 0, 7),
+	&"by_clock_maker": Vector3(3, 0, 9.5),
+	&"party": Vector3(0, 0, 12),
+	&"at_door": Vector3(-9.4, 0, -2.9),
+	&"drive_east": Vector3(24, 0, -14),
+	&"drive_south": Vector3(24, 0, 16),
+	&"drive_west": Vector3(-24, 0, 16),
+	&"apple_1": Vector3(-30, 0, 18),
+	&"apple_2": Vector3(-34, 0, 10),
+	&"apple_3": Vector3(-22, 0, 25),
+	&"egg_1": Vector3(26, 0, 26),
+	&"egg_2": Vector3(35, 0, 22),
+	&"milk": Vector3(8, 0, -6),
+	&"flour": Vector3(22, 0, -6),
+	&"balloon_red": Vector3(-32, 0, 22),
+	&"balloon_blue": Vector3(14, 0, -28),
+	&"balloon_yellow": Vector3(6, 0, 9),
+	&"balloon_green": Vector3(-14, 0, 22),
+	&"lost_cow": Vector3(-18, 0, -27),
+	&"lost_sheep": Vector3(-34, 0, 28),
+	&"lost_duck": Vector3(20, 0, -28.5),
+	&"lost_pig": Vector3(8, 0, 12),
+	&"home_cow": Vector3(28, 0, 21),
+	&"home_sheep": Vector3(30.5, 0, 21),
+	&"home_duck": Vector3(32.5, 0, 21),
+	&"home_pig": Vector3(34.5, 0, 21),
+	&"number_one": Vector3(-10, 0, 14),
+	&"number_two": Vector3(14, 0, 4),
+	&"number_three": Vector3(-18, 0, -6),
+	&"number_four": Vector3(18, 0, -10),
+	&"number_five": Vector3(-4, 0, 22),
+}
 const HOUSES: Array[Vector3] = [Vector3(-31, 0, -14), Vector3(31, 0, -14), Vector3(16, 0, 10)]
 ## Rows of three joined terrace houses along the south edge.
 const TERRACES: Array[Vector3] = [Vector3(-9, 0, 31), Vector3(6.5, 0, 31)]
@@ -134,6 +171,8 @@ var clock_maker: StoryNpc
 ## The postman at the festival (the prologue's PostmanNpc stays in the village).
 var festival_postman: StoryNpc
 var festival: FestivalDecor
+## The square from where the flat town has it: the festival stands there.
+var _square: Vector3 = Vector3.ZERO
 var _collect_items: Array[CollectItem] = []
 var _collect_word: WordEntry
 var _collect_count: int = 0
@@ -143,6 +182,7 @@ var _hint_line: String = ""
 
 
 func _configure() -> void:
+	places.merge(PLACES, true)
 	look = ENGLAND_LOOK
 	if RealMaterials.english:
 		look = ENGLAND_LOOK.duplicate()
@@ -264,24 +304,35 @@ func start_talk(talk_id: StringName = &"") -> void:
 ## card if he hasn't met the word yet.
 func start_collect(step: QuestStep) -> void:
 	_collect_word = WordDB.get_word(step.word)
-	_collect_total = step.spots.size()
+	var spots: Array[Vector3] = _spots(step.places, step.spots)
+	var homes: Array[Vector3] = _spots(step.home_places, step.homes)
+	_collect_total = spots.size()
 	_collect_count = 0
 	_collect_items.clear()
-	for i: int in step.spots.size():
-		var spot: Vector3 = step.spots[i]
+	for i: int in spots.size():
+		var spot: Vector3 = spots[i]
 		var item: CollectItem = CollectItem.new()
 		item.setup(step.word)
-		if i < step.homes.size():
-			item.home = step.homes[i]
+		if i < homes.size():
+			item.home = homes[i]
 		add_child(item)
 		item.global_position = spot
 		_collect_items.append(item)
-	_remember_place(step.word, step.spots[0], step.spots[0] + Vector3(2.0, 1.8, 2.6))
+	_remember_place(step.word, spots[0], spots[0] + Vector3(2.0, 1.8, 2.6))
 	var default_find: String = "ch1:find_items" if _collect_total > 1 else "ch1:find_one"
 	_found_line = step.found_line if not step.found_line.is_empty() else "count:found"
 	_hint_line = step.hint_line if not step.hint_line.is_empty() else "ch1:find_one"
 	say_when_free_word(step.find_line if not step.find_line.is_empty() else default_find, _collect_word)
 	_point_companion_at_next()
+
+
+func _spots(names: Array[StringName], plain: Array[Vector3]) -> Array[Vector3]:
+	if names.is_empty():
+		return plain
+	var out: Array[Vector3] = []
+	for place_name: StringName in names:
+		out.append(place(place_name))
+	return out
 
 
 func _on_collect_click(item: CollectItem) -> void:
@@ -354,21 +405,22 @@ func _on_step_started(index: int, step: QuestStep) -> void:
 ## already standing there when walk is false).
 func _start_festival(walk: bool) -> void:
 	festival = FestivalDecor.new()
+	festival.position = _square
 	add_child(festival)
-	festival_postman = _add_npc("postman", FESTIVAL_SPOTS["postman"] + Vector3(-8, 0, 4))
+	festival_postman = _add_npc("postman", _square + FESTIVAL_SPOTS["postman"] + Vector3(-8, 0, 4))
 	var npcs: Dictionary[String, StoryNpc] = _npcs()
 	for who: String in FESTIVAL_SPOTS:
 		var npc: StoryNpc = npcs[who]
-		var spot: Vector3 = FESTIVAL_SPOTS[who]
+		var spot: Vector3 = _square + FESTIVAL_SPOTS[who]
 		if not walk:
 			npc.global_position = spot
-			npc.face(FESTIVAL_HERO)
+			npc.face(_square + FESTIVAL_HERO)
 			continue
 		# Each friend walks in from just off the square (or from close by, like the clock maker).
-		var from: Vector3 = spot + (spot - Vector3(0, 0, 4)).normalized() * 7.0
+		var from: Vector3 = spot + (FESTIVAL_SPOTS[who] - Vector3(0, 0, 4)).normalized() * 7.0
 		if npc.global_position.distance_to(spot) > 8.0:
 			npc.global_position = from
-		npc.walk_to(spot, 3.0, FESTIVAL_HERO)
+		npc.walk_to(spot, 3.0, _square + FESTIVAL_HERO)
 	# Everybody and everything has a new place: plan the ways anew when they stand.
 	get_tree().create_timer(3.2 if walk else 0.1).timeout.connect(_bake_navigation)
 
@@ -618,10 +670,10 @@ func _clickable_things() -> Array[Dictionary]:
 
 ## No postman here; the ferry is moored in the harbour; the baker waits by her bakery.
 func _build_story_cast() -> void:
-	baker = _add_npc("baker", BAKER_POS)
-	toy_maker = _add_npc("toy_maker", TOY_MAKER_POS)
-	farmer = _add_npc("farmer", FARMER_POS)
-	clock_maker = _add_npc("clock_maker", CLOCK_MAKER_POS)
+	baker = _add_npc("baker", place(&"baker"))
+	toy_maker = _add_npc("toy_maker", place(&"toy_maker"))
+	farmer = _add_npc("farmer", place(&"farmer"))
+	clock_maker = _add_npc("clock_maker", place(&"clock_maker"))
 	# His turn to speak during a talk: the microphone sign at the bottom of the screen.
 	say_hud = CanvasLayer.new()
 	say_hud.layer = 4

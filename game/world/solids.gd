@@ -15,6 +15,20 @@ const SHAPES: Dictionary[String, Array] = {
 	"cherry_tree": [["post", 0.28, 3.0]],
 	"willow": [["post", 0.32, 3.0]],
 	"poplar": [["post", 0.45, 4.0]],
+	"tree_a": [["post", 0.3, 3.0]],
+	"tree_b": [["post", 0.3, 3.0]],
+	"tree_tall": [["post", 0.32, 3.0]],
+	"tree_old": [["post", 0.45, 3.0]],
+	"boulders": [["box", 1.1, 0.8, 0.9]],
+	"boulders_b": [["box", 1.1, 0.8, 0.9]],
+	"outcrop": [["box", 2.0, 1.1, 1.3]],
+	"outcrop_b": [["box", 2.0, 1.1, 1.3]],
+	"outcrop_c": [["box", 2.0, 1.1, 1.3]],
+	"woodpile": [["box", 2.6, 1.4, 0.7]],
+	"gorse": [["post", 0.6, 1.0]],
+	"garden_wall": [["box", 2.05, 0.95, 0.45]],
+	"veg_bed": [["box", 2.05, 0.5, 1.05]],
+	"bollard": [["post", 0.22, 0.6]],
 	"stork_nest": [["post", 0.16, 5.0]],
 	"haystack": [["post", 1.2, 2.4]],
 	"well": [["box", 1.75, 1.2, 1.6]],
@@ -50,6 +64,7 @@ const SHAPES: Dictionary[String, Array] = {
 	"post_box": [["post", 0.29, 1.5]],
 	"lamp": [["post", 0.17, 3.2]],
 	"wooden_bucket": [["post", 0.18, 0.5]],
+	"wicker_basket": [["post", 0.26, 0.4]],
 	"paint_pot_red": [["post", 0.44, 1.0]],
 	"paint_pot_blue": [["post", 0.44, 1.0]],
 	"paint_pot_yellow": [["post", 0.44, 1.0]],
@@ -163,6 +178,12 @@ static func free_way(
 	return world.direct_space_state.cast_motion(query)[0]
 
 
+## Where feet stand at `spot`: on the ground, or on the bridge deck when the spot is well above the ground.
+static func feet(spot: Vector3) -> Vector3:
+	var ground: Vector3 = Land.place(Vector3(spot.x, 0.0, spot.z))
+	return spot if spot.y > ground.y + 0.5 else ground
+
+
 ## True when somebody of this radius can stand at `spot` (on the ground there).
 static func is_free(world: World3D, spot: Vector3, radius: float, skip: Array[RID] = []) -> bool:
 	var ball: SphereShape3D = SphereShape3D.new()
@@ -170,7 +191,7 @@ static func is_free(world: World3D, spot: Vector3, radius: float, skip: Array[RI
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = ball
 	# Clear of the ground itself, also where it slopes.
-	query.transform.origin = Land.place(Vector3(spot.x, radius + 0.35, spot.z))
+	query.transform.origin = feet(spot) + Vector3(0, radius + 0.35, 0)
 	query.collision_mask = Blocks.SOLID
 	query.exclude = skip
 	return world.direct_space_state.intersect_shape(query, 1).is_empty()

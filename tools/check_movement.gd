@@ -3,13 +3,14 @@ extends SceneTree
 ## speed. No window needed. The boy runs a tour of random clicks through the town; every physics step the
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england \
+##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england|harbour \
 ##   --case=things|tour|drive|ball|together
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/greybox/greybox_village.tscn",
 	"hills": "res://game/world/ukraine_village/hill_village.tscn",
 	"england": "res://game/world/england/england_town.tscn",
+	"harbour": "res://game/world/england/harbour_town.tscn",
 }
 const STILL: int = 1 | 16
 const EVERYBODY: int = 1 | 16 | 4 | 32

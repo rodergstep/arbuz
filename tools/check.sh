@@ -1,6 +1,6 @@
 #!/bin/bash
 # The one check to run before a commit or a pull request. No window, no sound.
-#   tools/check.sh          content, scripts, and movement in both towns
+#   tools/check.sh          content, scripts, and movement in both towns (hills, harbour) and their flat versions
 #   tools/check.sh --quick  content and scripts only
 # Ends with "CHECK OK", or shows what failed and exits 1. Logs: build/check/
 set -uo pipefail
@@ -28,6 +28,8 @@ fi
 # Movement needs scripts that load; four runs at a time, so the computer stays usable.
 if [ $FAILED -eq 0 ] && [ "${1:-}" != "--quick" ]; then
 	RUNS="ukraine:things ukraine:tour ukraine:drive ukraine:ball england:things england:tour england:drive england:ball"
+	RUNS="$RUNS hills:things hills:tour hills:drive hills:ball hills:together"
+	RUNS="$RUNS harbour:things harbour:tour harbour:drive harbour:ball harbour:together"
 	export GODOT LOGS
 	echo "$RUNS" | tr ' ' '\n' | xargs -P 4 -I{} bash -c '
 		town=${1%%:*}; case=${1##*:}

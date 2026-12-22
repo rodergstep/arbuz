@@ -129,6 +129,6 @@ static func place_beside(town: Node3D, near: Vector3, wanted: Vector3, skip: Arr
 			var spot: Vector3 = near + arm.rotated(Vector3.UP, deg_to_rad(turn)) * stretch
 			var there: Vector3 = NavigationServer3D.map_get_closest_point(map, spot)
 			var off: float = Vector2(there.x - spot.x, there.z - spot.z).length()
-			if off < 0.3 and Solids.is_free(town.get_world_3d(), spot, 0.4, skip):
-				return Land.place(Vector3(spot.x, 0.0, spot.z))
+			if off < 0.3 and Solids.is_free(town.get_world_3d(), there, 0.4, skip):
+				return Solids.feet(there)
 	return Land.place(Vector3(wanted.x, 0.0, wanted.z))

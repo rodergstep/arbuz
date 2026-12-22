@@ -166,8 +166,7 @@ static func hedge_ring() -> Node3D:
 
 ## A building that steps aside (fades) whenever it stands between the camera and him.
 static func step_aside(shop: MeshInstance3D) -> void:
-	var clear: ShopClear = ShopClear.new()
-	shop.add_child(clear)
+	SeeThrough.watch(shop)
 
 
 ## What the corner adds that he walks round (before the navigation is baked).
@@ -257,35 +256,3 @@ func _scatter(mesh: Mesh, spots: Array[Transform3D], from: float, to: float, sha
 		inst.visibility_range_end = to
 	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(inst)
-
-
-## Behind the shops the play camera stands inside them. Then the shop fades out and leaves its shadow.
-class ShopClear:
-	extends Node
-	const FADE: float = 0.25
-	var _box: AABB
-	var _shop: MeshInstance3D
-	var _gone: float = 0.0
-
-	func _ready() -> void:
-		_shop = get_parent()
-		_box = _shop.get_aabb().grow(0.3)
-
-	func _process(delta: float) -> void:
-		var camera: Camera3D = get_viewport().get_camera_3d()
-		if camera == null:
-			return
-		var back: Transform3D = _shop.global_transform.affine_inverse()
-		var eye: Vector3 = back * camera.global_position
-		var focus: Vector3 = back * PlayCamera.focus
-		var hides: bool = _box.has_point(eye) or _box.intersects_segment(eye, focus) != null
-		var goal: float = 1.0 if hides else 0.0
-		if is_equal_approx(goal, _gone):
-			return
-		_gone = move_toward(_gone, goal, delta / FADE)
-		_shop.transparency = _gone
-		_shop.cast_shadow = (
-			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			if _gone >= 1.0
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		)

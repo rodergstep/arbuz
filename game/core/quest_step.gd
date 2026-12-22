@@ -9,6 +9,8 @@ enum Kind { GET_IN_CAR, DRIVE_TO, WALK_TO, OPEN_DOOR, FIND_OBJECT, TALK_TO, FERR
 @export var kind: Kind = Kind.WALK_TO
 ## Target spots; each visit of the loop uses the next one (DRIVE_TO, WALK_TO).
 @export var spots: Array[Vector3] = []
+## The same as names, for towns that say where each place is (GreyboxVillage.places); used before `spots`.
+@export var places: Array[StringName] = []
 ## Said when the step starts (after any open learning card).
 @export var start_line: String = ""
 ## Tygrytsa's idle hint for this step.
@@ -26,3 +28,5 @@ enum Kind { GET_IN_CAR, DRIVE_TO, WALK_TO, OPEN_DOOR, FIND_OBJECT, TALK_TO, FERR
 @export var found_line: String = ""
 ## COLLECT: things go home when found (animals to the farm): one spot each, in order.
 @export var homes: Array[Vector3] = []
+## The same as names of the town's places; used before `homes`.
+@export var home_places: Array[StringName] = []

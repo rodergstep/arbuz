@@ -5,6 +5,10 @@ extends Node3D
 ## word. Vehicles always stop for him: when the hero or his car is just ahead, they wait.
 
 const STOP_DISTANCE: float = 7.0
+## Half the width a bus needs, with room for a person beside it.
+const LANE: float = 1.9
+## For him it stops earlier: also when he stands at the kerb and may step out.
+const HIS_LANE: float = 3.2
 ## A vehicle starts its turn this far from a corner, in a bend of this radius (metres).
 const CORNER: float = 4.0
 const BEND: float = 4.0
@@ -15,8 +19,15 @@ const POLITE: float = 2.0
 ## His car stands in front of a vehicle this long (seconds): it drives back the way it came, up to TRAIL
 ## marks a metre apart, so a narrow bridge is never shut.
 const PATIENCE: float = 1.5
-const TRAIL: int = 14
+const TRAIL: int = 24
+## How long it then stands and lets him by.
+const HOLD: float = 6.0
+## His car got nowhere beside it for this long (seconds), this near (metres): it lets him through.
+const STAND_OFF: float = 2.5
+const GHOST_NEAR: float = 7.5
 const BACK_SPEED: float = 2.2
+## Half the way between the axles.
+const AXLE: float = 2.0
 ## Warm window lights of the village hatas at night.
 const VILLAGE_LIGHTS: Array[Vector3] = [
 	Vector3(4, 2, 11), Vector3(-30, 2, -5), Vector3(30, 2, 9), Vector3(-4, 2, 33), Vector3(-14, 2, -24)
@@ -38,6 +49,11 @@ func setup(the_town: GreyboxVillage) -> void:
 func add_vehicle(model: String, word: StringName, path: Array[Vector3], speed: float, start: int = 0) -> void:
 	var thing: Clickable = _clickable(model, word, Vector3(2.4, 2.4, 4.0))
 	thing.global_position = path[start]
+	# It fades like a house when it hides him, and when it lets his car through.
+	var parts: Array[MeshInstance3D] = []
+	for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
+		parts.append(part)
+	SeeThrough.watch(parts[0], parts.slice(1))
 	_movers.append(
 		{"node": thing, "path": path, "next": (start + 1) % path.size(), "speed": speed, "wait": 0.0}
 	)
@@ -115,7 +131,7 @@ func _drive(m: Dictionary, delta: float) -> void:
 		return
 	var dir: Vector3 = to.normalized()
 	var ahead: Vector3 = -node.global_basis.z
-	if _gives_way(m, node, ahead, delta):
+	if _lets_through(m, node, delta) or _gives_way(m, node, ahead, delta):
 		return
 	# It pulls up softly and sets off softly.
 	var goal: float = 0.0 if _blocked(node, ahead) or _meets_car(node, ahead * 1.2) else float(m["speed"])
@@ -130,12 +146,48 @@ func _drive(m: Dictionary, delta: float) -> void:
 		m["set_off"] = true
 		node.rotation.y = atan2(-dir.x, -dir.z)
 	ahead = -node.global_basis.z
-	node.global_position = _on_ground(node.global_position + Vector3(ahead.x, 0, ahead.z) * pace * delta)
+	node.global_position = _on_road(node.global_position + Vector3(ahead.x, 0, ahead.z) * pace * delta)
+	_lean(node, ahead)
 	var trail: Array = m.get_or_add("trail", [])
 	if trail.is_empty() or (trail.back()[0] as Vector3).distance_to(node.global_position) > 1.0:
 		trail.append([node.global_position, node.rotation.y, m["next"]])
 		if trail.size() > TRAIL:
 			trail.pop_front()
+
+
+## The last way out of a stand-off in a narrow place, so he is never stuck: a vehicle beside which his car
+## gets nowhere turns see-through, stands still and lets him drive through it.
+func _lets_through(m: Dictionary, node: Node3D, delta: float) -> bool:
+	var car: Car = town.car
+	var off: float = Vector2(car.global_position.x, car.global_position.z).distance_to(
+		Vector2(node.global_position.x, node.global_position.z)
+	)
+	if not m.get("ghost", false):
+		if not car.driving or off > GHOST_NEAR or car.held_for() < STAND_OFF:
+			return false
+		_make_ghost(m, node, true)
+		car.way_is_free()
+		return true
+	m["ghost_for"] = float(m["ghost_for"]) + delta
+	var walks_here: bool = (
+		town.hero.visible and town.hero.global_position.distance_to(node.global_position) < 5.0
+	)
+	if _meets_car(node, Vector3.ZERO) or (walks_here and not car.driving):
+		return true
+	if off > GHOST_NEAR or (float(m["ghost_for"]) > 4.0 and car.held_for() < 1.0):
+		_make_ghost(m, node, false)
+		return false
+	return true
+
+
+func _make_ghost(m: Dictionary, node: Node3D, on: bool) -> void:
+	m["ghost"] = on
+	m["ghost_for"] = 0.0
+	m["pace"] = 0.0
+	for body: Node in node.find_children("*", "StaticBody3D", false, false):
+		(body as StaticBody3D).collision_layer = 0 if on else Blocks.LAYER_FRIEND
+	for see: Node in node.find_children("*", "SeeThrough", true, false):
+		(see as SeeThrough).ghost = on
 
 
 ## Nose to nose with his car it backs off along its own trail, until the car is past or the trail ends.
@@ -146,23 +198,48 @@ func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bo
 		and (_in_front(node, ahead, town.car.global_position, 1.5) or _meets_car(node, ahead * 0.3))
 	)
 	m["patience"] = float(m.get("patience", 0.0)) + delta if his else 0.0
+	m["hold"] = maxf(float(m.get("hold", 0.0)) - delta, 0.0)
 	if float(m["patience"]) < PATIENCE or trail.is_empty():
-		return false
+		# It has just made room: it stands until he has had time to pass, or they would dance for ever.
+		return float(m["hold"]) > 0.0 and town.car.driving
 	if _blocked(node, -ahead):
 		return true
 	m["pace"] = 0.0
+	m["hold"] = HOLD
 	var mark: Array = trail.back()
 	var to: Vector3 = (mark[0] as Vector3) - node.global_position
 	to.y = 0.0
-	if _meets_car(node, to.limit_length(0.15)):
+	# Nose against nose they still touch after a short step back: only that step frees them.
+	if not _meets_car(node, Vector3.ZERO) and _meets_car(node, to.limit_length(0.15)):
 		return true
 	var step: float = BACK_SPEED * delta
-	node.global_position = _on_ground(node.global_position + to.limit_length(step))
+	node.global_position = _on_road(node.global_position + to.limit_length(step))
 	node.rotation.y = lerp_angle(node.rotation.y, float(mark[1]), minf(step / maxf(to.length(), step), 1.0))
 	m["next"] = mark[2]
 	if to.length() <= step:
 		trail.pop_back()
 	return true
+
+
+## Its wheels stay on a street that climbs: it lies on the ground under its front and its back.
+func _lean(node: Node3D, ahead: Vector3) -> void:
+	var half: Vector3 = Vector3(ahead.x, 0, ahead.z).normalized() * AXLE
+	var front: float = _on_road(node.global_position + half).y
+	var back: float = _on_road(node.global_position - half).y
+	node.rotation.x = atan2(front - back, AXLE * 2.0)
+	node.global_position.y = maxf((front + back) / 2.0, node.global_position.y - 0.1)
+
+
+## The road under a wheel: the ground, or the deck of a bridge.
+func _on_road(at: Vector3) -> Vector3:
+	var ground: Vector3 = _on_ground(at)
+	if Land.field == null:
+		return ground
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		ground + Vector3(0, 2.0, 0), ground, Blocks.LAYER_WORLD
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit["position"] if not hit.is_empty() else ground
 
 
 func _on_ground(at: Vector3) -> Vector3:
@@ -287,14 +364,25 @@ func _free_way(node: Node3D, motion: Vector3) -> float:
 
 ## True when the hero, his car or anybody else is just ahead: the vehicle waits (they always stop).
 func _blocked(node: Node3D, dir: Vector3) -> bool:
-	var others: Array[Node3D] = [town.hero, town.car]
+	var others: Array[Node3D] = []
+	if _in_lane(node, dir, town.hero, HIS_LANE):
+		others.append(town.hero)
+	if town.car.driving:  # Parked beside the street it is in nobody's way (see _meets_car).
+		others.append(town.car)
 	for m: Dictionary in _movers:
-		if m["node"] != node:
+		if m["node"] != node and (m.has("path") or _in_lane(node, dir, m["node"], LANE)):
 			others.append(m["node"])
 	for other: Node3D in others:
 		if other != null and other.visible and _in_front(node, dir, other.global_position):
 			return true
 	return false
+
+
+## A villager or a hen on the pavement holds up nobody; only one in the lane itself does.
+func _in_lane(node: Node3D, dir: Vector3, who: Node3D, half: float) -> bool:
+	var to: Vector3 = who.global_position - node.global_position
+	to.y = 0.0
+	return to.slide(Vector3(dir.x, 0, dir.z).normalized()).length() < half
 
 
 ## Moved by `step` its body would push into his car: beside it in a narrow lane it must not squeeze past.

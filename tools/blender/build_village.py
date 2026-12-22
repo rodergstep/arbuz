@@ -15,6 +15,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import land_things
 import river_things  # noqa: E402
 import card_things  # noqa: E402
 import treasures  # noqa: E402
@@ -205,6 +206,7 @@ def fbm(p, octaves=3):
 # --- Hata ----------------------------------------------------------------------------------------
 
 HX, HY, WALL = 2.5, 2.2, 2.35
+RISE = 2.65  # The roof, from the eaves to the ridge.
 BAND = 0.5
 REVEAL = 0.22
 # Openings on the front wall: middle x, half width, bottom, top.
@@ -293,7 +295,7 @@ def hata_walls(root):
 
 def roof_ring(t, count):
     """One course of the hipped roof, t = 0 at the eaves, 1 at the ridge."""
-    ex, ey, ridge = HX + 0.60, HY + 0.60, 0.95
+    ex, ey, ridge = HX + 0.60, HY + 0.60, HX - 1.55
     hx, hy = ex + (ridge - ex) * t, max(ey * (1 - t), 0.03)
     ring, _ = rounded_rect(hx, hy, 0.55 * (1 - t) + 0.02, count)
     return ring
@@ -302,7 +304,7 @@ def roof_ring(t, count):
 def hata_roof(root):
     b = Builder("Thatch")
     count, rows = 200, 34
-    eave, rise = 2.22, 2.65
+    eave, rise = 2.22, RISE
     slope = math.hypot(HY + 0.6, rise)
     outer, _ = rounded_rect(HX + 0.60, HY + 0.60, 0.55, count)
     grid = []
@@ -352,20 +354,22 @@ def hata_roof(root):
     # A thick straw ridge roll, held by crossed poles.
     r = Builder("Ridge")
     top = eave + 0.26 + rise
-    path = [(-1.22 + 2.44 * i / 12, 0.0, top - 0.06 + 0.035 * math.sin(i * 1.3) - (0.12 if i in (0, 12) else 0)) for i in range(13)]
+    roll = HX - 1.28
+    path = [(roll * (i / 6 - 1), 0.0, top - 0.06 + 0.035 * math.sin(i * 1.3) - (0.12 if i in (0, 12) else 0)) for i in range(13)]
     r.tube(path, [0.03] + [0.215 + 0.018 * math.sin(i * 2.1) for i in range(1, 12)] + [0.03], "thatch", 14, (0.86, 0.85, 0.83), None, 1.3, 0.12)
-    for i in range(6):
-        x = -0.95 + 0.38 * i
+    poles = round(6 * roll / 1.22)
+    for i in range(poles):
+        x = (HX - 1.55) * (2 * i / (poles - 1) - 1)
         for s in (-1, 1):
             foot = Vector((x + random.uniform(-0.04, 0.04), s * 0.62, top - 0.46))
             head = Vector((x + 0.05 * s, -s * 0.16, top + 0.36))
             r.tube([foot, foot.lerp(head, 0.5) + Vector((0, 0, 0.03)), head], [0.034, 0.032, 0.026], "wood", 7, (0.8, 0.76, 0.7), "wood", 0.25)
     r.build(root)
     c = Builder("Chimney")
-    c.box((1.05, -0.62, 4.75), (0.52, 0.52, 1.9), "whitewash", bevel=0.05, jitter=0.008)
-    c.box((1.05, -0.62, 5.66), (0.64, 0.64, 0.12), "whitewash", bevel=0.03, col=(0.9, 0.88, 0.84), jitter=0.006)
-    c.box((1.05, -0.62, 5.40), (0.545, 0.545, 0.10), "band", bevel=0.02)
-    c.box((1.05, -0.62, 5.73), (0.40, 0.40, 0.03), "soot", bevel=0.01)
+    c.box((1.05, -0.62, 4.75 + RISE - 2.65), (0.52, 0.52, 1.9), "whitewash", bevel=0.05, jitter=0.008)
+    c.box((1.05, -0.62, 5.66 + RISE - 2.65), (0.64, 0.64, 0.12), "whitewash", bevel=0.03, col=(0.9, 0.88, 0.84), jitter=0.006)
+    c.box((1.05, -0.62, 5.40 + RISE - 2.65), (0.545, 0.545, 0.10), "band", bevel=0.02)
+    c.box((1.05, -0.62, 5.73 + RISE - 2.65), (0.40, 0.40, 0.03), "soot", bevel=0.01)
     c.build(root)
 
 
@@ -445,6 +449,42 @@ def hata_yard_things(root):
     w.build(root)
 
 
+def hata_porch(root):
+    """A small porch on two posts, its boards grey with rain."""
+    b = Builder("Porch")
+    deep = 1.35
+    for x in (-0.95, 0.95):
+        b.box((x, HY + deep, 1.08), (0.11, 0.11, 2.2), "painted", bevel=0.02)
+        b.box((x, HY + deep / 2, 2.12), (0.09, deep, 0.10), "wood", col=(0.7, 0.67, 0.62))
+        b.box((x, HY + deep * 0.62, 0.80), (0.05, deep * 0.72, 0.07), "painted")
+        for k in range(4):
+            b.box((x, HY + 0.42 + k * 0.27, 0.44), (0.035, 0.07, 0.68), "painted")
+    b.box((0, HY + deep, 2.18), (2.15, 0.11, 0.11), "painted")
+    slope = Matrix.Rotation(math.radians(-15), 3, "X")
+    for k in range(12):
+        t = random.uniform(0.62, 0.95)
+        b.box((-1.21 + k * 0.22, HY + 0.72, 2.40), (0.212, 1.85, 0.035), "wood", slope, col=(t, t * 0.96, t * 0.9), bevel=0.006)
+    b.box((0, HY + 0.95, 0.03), (2.1, 1.5, 0.14), "stone", bevel=0.03, jitter=0.01)
+    b.build(root)
+
+
+def hata_kind(half, rise, windows, repaint, porch):
+    """The same way of building, another family: its own length, roof, windows, colours and porch."""
+    global HX, RISE, WINDOWS
+    keep = HX, RISE, WINDOWS
+    HX, RISE, WINDOWS = half, rise, windows
+    build_hata()
+    if porch:
+        hata_porch(bpy.data.objects["Hata"])
+    HX, RISE, WINDOWS = keep
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            for slot in o.data.materials:
+                new = repaint.get(slot.name.split(".")[0])
+                if new:
+                    o.data.materials[o.data.materials.find(slot.name)] = bpy.data.materials.get(new) or bpy.data.materials.new(new)
+
+
 def build_hata():
     root = bpy.data.objects.new("Hata", None)
     bpy.context.collection.objects.link(root)
@@ -504,14 +544,19 @@ def leaf_card(b, at, out, size, clump, crown, tile, shade):
         b.face([ids[o] for o in order], [uvs[o] for o in order], "leaves")
 
 
-def tree(name, seed, height, cards, card_size, far=False):
+def tree(name, seed, height, cards, card_size, far=False, habit="round"):
+    """habit: round (an orchard crown), tall (a linden: narrow, limbs all the way up) or old (a broken oak:
+    a thick trunk snapped by a storm, a lopsided crown and dead limbs)."""
     random.seed(seed)
     root = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(root)
     wood = Builder("Wood")
     tips = []
-    path, radii = grow(wood, (0, 0, -0.12), (0.04, 0.02, 1), height * 0.46, 0.21, 0, tips, 0.0)
+    path, radii = grow(wood, (0, 0, -0.12), (0.04, 0.02, 1), height * {"round": 0.46, "tall": 0.74, "old": 0.40}[habit], {"round": 0.21, "tall": 0.24, "old": 0.42}[habit], 0, tips, 0.0)
     # Root flare.
+    if far == "mid":  # The same limbs as its near copy.
+        for k in range(12):
+            random.random()
     if not far:
         for k in range(6):
             a = math.tau * k / 6 + random.uniform(-0.25, 0.25)
@@ -519,7 +564,24 @@ def tree(name, seed, height, cards, card_size, far=False):
             reach = random.uniform(0.34, 0.52)
             wood.tube([Vector((0, 0, 0.5)) + out * 0.08, Vector((0, 0, 0.18)) + out * 0.19, out * reach + Vector((0, 0, -0.07))],
                       [0.09, 0.105, 0.035], "bark", 7, (0.0, 0.5, 0.85), None, 0.5, 0.2)
-    limbs = 6
+    if habit == "tall":
+        for k in range(13):
+            i = min(6, 2 + k // 3)
+            a = math.tau * k * 0.382 + random.uniform(-0.3, 0.3)
+            up = k / 12
+            out = Vector((math.cos(a), math.sin(a), 0.75 + 1.1 * up))
+            grow(wood, path[i], out, height * (0.25 - 0.10 * abs(up - 0.35)) * random.uniform(0.85, 1.1), radii[i] * 0.55, 1, tips, 0.12)
+    elif habit == "old":
+        for k, (a, climb, long) in enumerate(((0.2, 0.55, 0.44), (0.9, 0.9, 0.40), (-0.6, 0.75, 0.42), (1.9, 1.3, 0.30), (3.5, 0.45, 0.27))):
+            grow(wood, path[3 + k % 4], Vector((math.cos(a), math.sin(a), climb)), height * long, radii[4] * 0.62, 1, tips, 0.12)
+        # The snapped top and two dead limbs.
+        top = path[-1]
+        for lean, long in ((0.10, 0.75), (-0.22, 0.45)):
+            wood.tube([top - Vector((0, 0, 0.15)), top + Vector((-0.15 + lean, 0.05, long))], [radii[-1] * 0.9, 0.03], "bark", 8, (0.0, 0.5, 0.8), None, 0.5, 0.3)
+        for a, i, long in ((2.6, 3, 1.5), (4.4, 4, 1.1)):
+            out = Vector((math.cos(a), math.sin(a), 0.35))
+            wood.tube([path[i], path[i] + out * long * 0.6, path[i] + out * long + Vector((0, 0, 0.35))], [0.10, 0.06, 0.02], "bark", 7, (0.0, 0.5, 0.8), None, 0.5, 0.25)
+    limbs = 6 if habit == "round" else 0
     for k in range(limbs):
         i = 3 + k % 4 if k < limbs - 1 else 6
         i = min(i, 6)
@@ -531,7 +593,7 @@ def tree(name, seed, height, cards, card_size, far=False):
     if far:  # Nobody sees how round a twig is from sixty metres.
         o = trunk or next(o for o in bpy.data.objects if o.type == "MESH")
         fewer = o.modifiers.new("Fewer", "DECIMATE")
-        fewer.ratio = 0.22
+        fewer.ratio = 0.05 if far == "speck" else 0.22
     leaves = Builder("Leaves")
     crown = sum((t[0] for t in tips), Vector()) / len(tips)
     lowest = min(t[0].z for t in tips)
@@ -544,6 +606,43 @@ def tree(name, seed, height, cards, card_size, far=False):
         aim = (out + (at - crown).normalized() * 0.5 + Vector((0, 0, random.uniform(-0.45, 0.15)))).normalized()
         shade = 0.42 + 0.38 * depth + 0.20 * min(1, max(0, (at.z - lowest) / 2.5))
         leaf_card(leaves, at, aim, card_size * random.uniform(0.8, 1.2), clump - Vector((0, 0, 0.15)), crown, random.randrange(4), shade)
+    leaves.build(root)
+
+
+def willow():
+    """A weeping willow for the water's edge: a short stout trunk, limbs that arch over, leaves in curtains."""
+    random.seed(31)
+    root = bpy.data.objects.new("Willow", None)
+    bpy.context.collection.objects.link(root)
+    wood, leaves = Builder("Wood"), Builder("Leaves")
+    fork = Vector((0.12, 0.05, 1.7))
+    wood.tube([(0, 0, -0.15), (0.03, 0, 0.7), fork], [0.36, 0.27, 0.25], "bark", 12, (0.0, 0.5, 0.95), None, 1.0, 0.2)
+    crown = Vector((0, 0, 2.6))
+    for k in range(13):
+        a = math.tau * k * 0.382 + random.uniform(-0.2, 0.2)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        # Inner limbs climb high, outer ones reach far and hang low: a loose dome.
+        spread = (k % 13) / 12
+        reach, top = 0.7 + 2.1 * spread + random.uniform(-0.2, 0.2), 5.3 - 1.9 * spread ** 1.6 + random.uniform(-0.25, 0.25)
+        limb = [fork, fork.lerp(out * reach * 0.5 + Vector((0, 0, top)), 0.6), out * reach * 0.62 + Vector((0, 0, top)),
+                out * reach + Vector((0, 0, top - 0.45))]
+        wood.tube(limb, [0.15, 0.09, 0.055, 0.018], "bark", 7, (0.1, 0.5, 0.9), None, 0.6, 0.15)
+        for n in range(20):
+            along = random.random()
+            start = limb[1].lerp(limb[2], along) if n % 4 == 0 else limb[2].lerp(limb[3], along * 1.2)
+            start = start + Vector((random.gauss(0, 0.30), random.gauss(0, 0.30), random.uniform(-0.05, 0.2)))
+            long = random.uniform(0.7, 2.6) * (0.75 + 0.45 * spread)
+            low = max(start.z - long, random.uniform(0.7, 1.6))
+            drift = out * random.uniform(0.05, 0.45)
+            z = start.z
+            while z > low:
+                fall = (start.z - z) / max(0.1, start.z - low)
+                at = Vector((start.x, start.y, z)) + drift * fall
+                aim = (drift + Vector((random.gauss(0, 0.22), random.gauss(0, 0.22), -1.3 + 0.9 * (1 - fall) * (z > 3.6)))).normalized()
+                shade = 0.62 + 0.38 * min(1, Vector((at.x, at.y, 0)).length / 2.2)
+                leaf_card(leaves, at, aim, random.uniform(0.30, 0.46) * (1.15 - 0.4 * fall), at - out * 0.3 - Vector((0, 0, 0.3)), crown, random.randrange(4), shade)
+                z -= 0.29
+    wood.build(root)
     leaves.build(root)
 
 
@@ -1181,8 +1280,20 @@ MODELS = {
     "wooden_bucket": lambda: scan("wooden_bucket_01"),
     "wicker_basket": lambda: scan("wicker_basket_01"),
     "hata": build_hata,
+    "hata_long": lambda: hata_kind(3.2, 2.55, [(-1.95, 0.42, 0.95, 1.80), (1.95, 0.42, 0.95, 1.80)],
+                                   {"painted": "painted_green", "band": "band_ochre"}, True),
+    "hata_tall": lambda: hata_kind(2.5, 3.15, WINDOWS, {"whitewash": "wash_yellow", "painted": "painted_red", "band": "clay"}, False),
+    "hata_small": lambda: hata_kind(2.35, 2.25, [(1.38, 0.36, 0.95, 1.75)], {"whitewash": "wash_blue", "painted": "trim", "band": "clay"}, False),
     "tree_a": lambda: tree("TreeA", 5, 6.0, 1650, 0.52),
     "tree_b": lambda: tree("TreeB", 23, 6.6, 1650, 0.52),
+    "tree_mid": lambda: tree("TreeMid", 5, 6.0, 400, 1.02, "mid"),
+    "tree_mid_b": lambda: tree("TreeMidB", 23, 6.6, 400, 1.02, "mid"),
+    "tree_tall": lambda: tree("TreeTall", 41, 8.6, 1750, 0.56, False, "tall"),
+    "tree_tall_mid": lambda: tree("TreeTallMid", 41, 8.6, 430, 1.08, "mid", "tall"),
+    "tree_old": lambda: tree("TreeOld", 52, 6.6, 1250, 0.52, False, "old"),
+    "tree_old_mid": lambda: tree("TreeOldMid", 52, 6.6, 320, 1.02, "mid", "old"),
+    "tree_speck": lambda: tree("TreeSpeck", 5, 6.0, 46, 2.7, "speck"),
+    "willow": willow,
     "tree_far": lambda: tree("TreeFar", 5, 6.0, 130, 1.9, True),
     "poplar": poplar,
     "haystack": haystack,
@@ -1204,6 +1315,7 @@ MODELS = {
 }
 
 MODELS.update({name: lambda name=name: village_things.make(Builder, name) for name in village_things.SHAPES})
+MODELS.update({name: lambda name=name: land_things.make(Builder, name) for name in land_things.SHAPES})
 MODELS.update({name: lambda name=name: river_things.make(Builder, name) for name in river_things.SHAPES})
 MODELS.update({name: lambda name=name: card_things.make(Builder, name) for name in card_things.SHAPES})
 MODELS.update({name: lambda name=name: treasures.make(Builder, name) for name in treasures.SHAPES})
