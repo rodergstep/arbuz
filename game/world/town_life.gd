@@ -22,6 +22,9 @@ const PATIENCE: float = 1.5
 const TRAIL: int = 24
 ## How long it then stands and lets him by.
 const HOLD: float = 6.0
+## His car got nowhere beside it for this long (seconds), this near (metres): it lets him through.
+const STAND_OFF: float = 2.5
+const GHOST_NEAR: float = 7.5
 const BACK_SPEED: float = 2.2
 ## Half the way between the axles.
 const AXLE: float = 2.0
@@ -123,7 +126,7 @@ func _drive(m: Dictionary, delta: float) -> void:
 		return
 	var dir: Vector3 = to.normalized()
 	var ahead: Vector3 = -node.global_basis.z
-	if _gives_way(m, node, ahead, delta):
+	if _lets_through(m, node, delta) or _gives_way(m, node, ahead, delta):
 		return
 	# It pulls up softly and sets off softly.
 	var goal: float = 0.0 if _blocked(node, ahead) or _meets_car(node, ahead * 1.2) else float(m["speed"])
@@ -145,6 +148,41 @@ func _drive(m: Dictionary, delta: float) -> void:
 		trail.append([node.global_position, node.rotation.y, m["next"]])
 		if trail.size() > TRAIL:
 			trail.pop_front()
+
+
+## The last way out of a stand-off in a narrow place, so he is never stuck: a vehicle beside which his car
+## gets nowhere turns see-through, stands still and lets him drive through it.
+func _lets_through(m: Dictionary, node: Node3D, delta: float) -> bool:
+	var car: Car = town.car
+	var off: float = Vector2(car.global_position.x, car.global_position.z).distance_to(
+		Vector2(node.global_position.x, node.global_position.z)
+	)
+	if not m.get("ghost", false):
+		if not car.driving or off > GHOST_NEAR or car.held_for() < STAND_OFF:
+			return false
+		_make_ghost(m, node, true)
+		car.way_is_free()
+		return true
+	m["ghost_for"] = float(m["ghost_for"]) + delta
+	var walks_here: bool = (
+		town.hero.visible and town.hero.global_position.distance_to(node.global_position) < 5.0
+	)
+	if _meets_car(node, Vector3.ZERO) or (walks_here and not car.driving):
+		return true
+	if off > GHOST_NEAR or (float(m["ghost_for"]) > 4.0 and car.held_for() < 1.0):
+		_make_ghost(m, node, false)
+		return false
+	return true
+
+
+func _make_ghost(m: Dictionary, node: Node3D, on: bool) -> void:
+	m["ghost"] = on
+	m["ghost_for"] = 0.0
+	m["pace"] = 0.0
+	for body: Node in node.find_children("*", "StaticBody3D", false, false):
+		(body as StaticBody3D).collision_layer = 0 if on else Blocks.LAYER_FRIEND
+	for see: Node in node.find_children("*", "SeeThrough", true, false):
+		(see as SeeThrough).ghost = on
 
 
 ## Nose to nose with his car it backs off along its own trail, until the car is past or the trail ends.

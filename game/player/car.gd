@@ -69,6 +69,9 @@ var _jam_at: Vector3 = Vector3.INF
 var _help: float = 0.0
 ## Helped out so many times without getting away.
 var _helped: int = 0
+## Where he wants to drive on but gets nowhere, and for how long.
+var _held_at: Vector3 = Vector3.ZERO
+var _held_for: float = 0.0
 var _turning: float = 0.0
 ## Body and collision tilt together with the ground.
 var _tilt: Node3D
@@ -226,6 +229,19 @@ func drive_to(point: Vector3) -> void:
 	_has_target = true
 
 
+## For how long he has wanted to go on and got nowhere (seconds).
+func held_for() -> float:
+	return _held_for
+
+
+## What stood in the way lets him through: straight on.
+func way_is_free() -> void:
+	_tries = 0
+	_back_timer = 0.0
+	if _has_target:
+		_path.plan(paths, global_position, _path.end())
+
+
 func stop() -> void:
 	_has_target = false
 
@@ -252,6 +268,10 @@ func _physics_process(delta: float) -> void:
 				_has_target = false
 			else:
 				want = _path.way(global_position)
+	_held_for += delta
+	if want == Vector3.ZERO or global_position.distance_to(_held_at) > 2.5:
+		_held_at = global_position
+		_held_for = 0.0
 	_back_timer = maxf(0.0, _back_timer - delta)
 	_watch_jam(delta)
 	if _help > 0.0 and _has_target and want != Vector3.ZERO:

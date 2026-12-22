@@ -4,6 +4,11 @@ extends Node
 ## camera stands inside it, it fades out and leaves only its shadow.
 
 const FADE: float = 0.25
+## How far a vehicle fades that lets his car drive through it.
+const GHOST: float = 0.6
+
+## It lets his car through just now (TownLife).
+var ghost: bool = false
 
 var _box: AABB
 var _thing: MeshInstance3D
@@ -39,7 +44,7 @@ func _process(delta: float) -> void:
 	var eye: Vector3 = back * camera.global_position
 	var focus: Vector3 = back * PlayCamera.focus
 	var hides: bool = _box.has_point(eye) or _box.intersects_segment(eye, focus) != null
-	var goal: float = 1.0 if hides else 0.0
+	var goal: float = 1.0 if hides else (GHOST if ghost else 0.0)
 	if is_equal_approx(goal, _gone):
 		return
 	_gone = move_toward(_gone, goal, delta / FADE)
