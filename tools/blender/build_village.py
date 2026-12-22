@@ -15,6 +15,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import land_things
 import river_things  # noqa: E402
 import card_things  # noqa: E402
 import treasures  # noqa: E402
@@ -512,6 +513,9 @@ def tree(name, seed, height, cards, card_size, far=False):
     tips = []
     path, radii = grow(wood, (0, 0, -0.12), (0.04, 0.02, 1), height * 0.46, 0.21, 0, tips, 0.0)
     # Root flare.
+    if far == "mid":  # The same limbs as its near copy.
+        for k in range(12):
+            random.random()
     if not far:
         for k in range(6):
             a = math.tau * k / 6 + random.uniform(-0.25, 0.25)
@@ -544,6 +548,43 @@ def tree(name, seed, height, cards, card_size, far=False):
         aim = (out + (at - crown).normalized() * 0.5 + Vector((0, 0, random.uniform(-0.45, 0.15)))).normalized()
         shade = 0.42 + 0.38 * depth + 0.20 * min(1, max(0, (at.z - lowest) / 2.5))
         leaf_card(leaves, at, aim, card_size * random.uniform(0.8, 1.2), clump - Vector((0, 0, 0.15)), crown, random.randrange(4), shade)
+    leaves.build(root)
+
+
+def willow():
+    """A weeping willow for the water's edge: a short stout trunk, limbs that arch over, leaves in curtains."""
+    random.seed(31)
+    root = bpy.data.objects.new("Willow", None)
+    bpy.context.collection.objects.link(root)
+    wood, leaves = Builder("Wood"), Builder("Leaves")
+    fork = Vector((0.12, 0.05, 1.7))
+    wood.tube([(0, 0, -0.15), (0.03, 0, 0.7), fork], [0.36, 0.27, 0.25], "bark", 12, (0.0, 0.5, 0.95), None, 1.0, 0.2)
+    crown = Vector((0, 0, 2.6))
+    for k in range(13):
+        a = math.tau * k * 0.382 + random.uniform(-0.2, 0.2)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        # Inner limbs climb high, outer ones reach far and hang low: a loose dome.
+        spread = (k % 13) / 12
+        reach, top = 0.7 + 2.1 * spread + random.uniform(-0.2, 0.2), 5.3 - 1.9 * spread ** 1.6 + random.uniform(-0.25, 0.25)
+        limb = [fork, fork.lerp(out * reach * 0.5 + Vector((0, 0, top)), 0.6), out * reach * 0.62 + Vector((0, 0, top)),
+                out * reach + Vector((0, 0, top - 0.45))]
+        wood.tube(limb, [0.15, 0.09, 0.055, 0.018], "bark", 7, (0.1, 0.5, 0.9), None, 0.6, 0.15)
+        for n in range(20):
+            along = random.random()
+            start = limb[1].lerp(limb[2], along) if n % 4 == 0 else limb[2].lerp(limb[3], along * 1.2)
+            start = start + Vector((random.gauss(0, 0.30), random.gauss(0, 0.30), random.uniform(-0.05, 0.2)))
+            long = random.uniform(0.7, 2.6) * (0.75 + 0.45 * spread)
+            low = max(start.z - long, random.uniform(0.7, 1.6))
+            drift = out * random.uniform(0.05, 0.45)
+            z = start.z
+            while z > low:
+                fall = (start.z - z) / max(0.1, start.z - low)
+                at = Vector((start.x, start.y, z)) + drift * fall
+                aim = (drift + Vector((random.gauss(0, 0.22), random.gauss(0, 0.22), -1.3 + 0.9 * (1 - fall) * (z > 3.6)))).normalized()
+                shade = 0.62 + 0.38 * min(1, Vector((at.x, at.y, 0)).length / 2.2)
+                leaf_card(leaves, at, aim, random.uniform(0.30, 0.46) * (1.15 - 0.4 * fall), at - out * 0.3 - Vector((0, 0, 0.3)), crown, random.randrange(4), shade)
+                z -= 0.29
+    wood.build(root)
     leaves.build(root)
 
 
@@ -1183,6 +1224,9 @@ MODELS = {
     "hata": build_hata,
     "tree_a": lambda: tree("TreeA", 5, 6.0, 1650, 0.52),
     "tree_b": lambda: tree("TreeB", 23, 6.6, 1650, 0.52),
+    "tree_mid": lambda: tree("TreeMid", 5, 6.0, 400, 1.02, "mid"),
+    "tree_mid_b": lambda: tree("TreeMidB", 23, 6.6, 400, 1.02, "mid"),
+    "willow": willow,
     "tree_far": lambda: tree("TreeFar", 5, 6.0, 130, 1.9, True),
     "poplar": poplar,
     "haystack": haystack,
@@ -1204,6 +1248,7 @@ MODELS = {
 }
 
 MODELS.update({name: lambda name=name: village_things.make(Builder, name) for name in village_things.SHAPES})
+MODELS.update({name: lambda name=name: land_things.make(Builder, name) for name in land_things.SHAPES})
 MODELS.update({name: lambda name=name: river_things.make(Builder, name) for name in river_things.SHAPES})
 MODELS.update({name: lambda name=name: card_things.make(Builder, name) for name in card_things.SHAPES})
 MODELS.update({name: lambda name=name: treasures.make(Builder, name) for name in treasures.SHAPES})

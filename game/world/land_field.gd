@@ -20,7 +20,7 @@ var road_edge: PackedFloat32Array = PackedFloat32Array()
 var road_middle: PackedFloat32Array = PackedFloat32Array()
 ## Metres outside the water's edge (negative in the river).
 var shore: PackedFloat32Array = PackedFloat32Array()
-## Worn by feet: yards, doorsteps (0 to 1).
+## Worn by feet: yards, doorsteps (0 to 1); below 0 the shady floor of a wood (down to -1).
 var worn: PackedFloat32Array = PackedFloat32Array()
 
 var _road_level: PackedFloat32Array = PackedFloat32Array()
@@ -124,6 +124,17 @@ func tread(at: Vector2, radius: float, amount: float = 1.0) -> void:
 		radius,
 		func(k: int, p: Vector2) -> void:
 			worn[k] = maxf(worn[k], amount * (1.0 - smoothstep(radius * 0.35, radius, p.distance_to(at))))
+	)
+
+
+## Under a tree: thin grass and fallen leaves.
+func shade(at: Vector2, radius: float) -> void:
+	_near(
+		at,
+		radius,
+		func(k: int, p: Vector2) -> void:
+			if worn[k] <= 0.0:
+				worn[k] = minf(worn[k], smoothstep(radius * 0.25, radius, p.distance_to(at)) - 1.0)
 	)
 
 

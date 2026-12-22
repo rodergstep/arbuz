@@ -2,7 +2,7 @@
 // trodden yards are comes from one baked map (LandField.masks), the same grid the ground is made of.
 shader_type spatial;
 
-uniform sampler2D map : filter_linear, repeat_disable; // r: metres outside a road, g: from its middle, b: outside water, a: worn
+uniform sampler2D map : filter_linear, repeat_disable; // r: metres outside a road, g: from its middle, b: outside water, a: worn (below 0: under trees)
 uniform float reach = 60.0; // half the side of the mapped square
 uniform float cells = 241.0; // grid points on one side
 
@@ -55,9 +55,9 @@ void fragment() {
 	float patchy = noise(w * 0.45);
 	float fine = noise(w * 2.6);
 	// Bare: roads, trodden yards, the water's edge, and banks too steep for turf.
-	float bare_slope = smoothstep(0.17, 0.30, slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.06);
+	float bare_slope = smoothstep(0.24, 0.38, slope + (patchy - 0.5) * 0.16 + (fine - 0.5) * 0.06);
 	float edge = min(road, bank - 0.45) + (patchy - 0.5) * 1.1 * smoothstep(-0.6, 0.6, bank) + (fine - 0.5) * 0.45;
-	edge = min(edge, 1.4 - 2.1 * here.a + (fine - 0.5) * 0.5);
+	edge = min(edge, 1.4 - 2.1 * max(here.a, 0.0) + (fine - 0.5) * 0.5);
 	edge = mix(edge, -1.0, bare_slope);
 
 	vec2 uv1 = w * 0.42;
@@ -70,6 +70,10 @@ void fragment() {
 	float lush = smoothstep(9.0, 1.0, bank);
 	meadow *= mix(vec3(1.0), vec3(1.34, 1.12, 0.74), clamp(dry * (1.0 - lush), 0.0, 1.0));
 	meadow *= mix(vec3(1.0), vec3(0.74, 0.92, 0.66), lush * 0.8);
+	// Fallen leaves and thin grass under the trees.
+	float wood = max(-here.a, 0.0) * smoothstep(0.25, 0.6, fine * 0.5 + patchy * 0.5 + max(-here.a, 0.0) * 0.45);
+	vec3 litter = texture(dust_albedo, w * 0.55).rgb * mix(vec3(0.27, 0.23, 0.15), vec3(0.42, 0.30, 0.16), step(0.62, noise(w * 9.0)));
+	meadow = mix(meadow * mix(1.0, 0.8, wood), litter, wood * 0.62);
 	vec3 meadow_n = mix(texture(meadow_normal, uv1).rgb, texture(meadow_normal, uv2).rgb, swap);
 	vec3 meadow_o = texture(meadow_orm, uv1).rgb;
 

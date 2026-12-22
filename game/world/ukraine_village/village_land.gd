@@ -127,6 +127,7 @@ var floors: Dictionary[StringName, float] = {}
 var _swell: FastNoiseLite = _noise(5, 0.032)
 var _lumps: FastNoiseLite = _noise(9, 0.14)
 var _ridges: FastNoiseLite = _noise(4, 0.0068)
+var _ring: PackedVector2Array = PackedVector2Array()
 var _river_line: PackedVector2Array = PackedVector2Array()
 
 
@@ -327,14 +328,18 @@ func on(x: float, z: float, lift: float = 0.0) -> Vector3:
 	return Vector3(x, field.height(Vector2(x, z)) + lift, z)
 
 
+## A spot beside a house, in the house's own (x, z): z towards its front.
+func by_house(key: StringName, offset: Vector2) -> Vector2:
+	var row: Array = HOUSES[key]
+	return (row[0] as Vector2) + offset.rotated(-deg_to_rad(row[1]))
+
+
 ## True inside the ring he may walk in.
-func inside(p: Vector2, margin: float = 0.0) -> bool:
-	var ring: PackedVector2Array = PackedVector2Array()
-	for i: int in range(0, rim.size(), 4):
-		ring.append(rim.flat(i))
-	if not Geometry2D.is_point_in_polygon(p, ring):
-		return false
-	return margin <= 0.0 or p.distance_to(rim.flat(rim.nearest(p))) > margin
+func inside(p: Vector2) -> bool:
+	if _ring.is_empty():
+		for i: int in range(0, rim.size(), 4):
+			_ring.append(rim.flat(i))
+	return Geometry2D.is_point_in_polygon(p, _ring)
 
 
 ## Everything beyond the shaped square, sharing its rim: no seam and no step.

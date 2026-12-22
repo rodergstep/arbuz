@@ -8,8 +8,12 @@ const LOOK: Dictionary = {"realistic": true}
 const WALLS: Vector3 = Vector3(5, 3.5, 4.5)
 ## No way over: this high, from the ground up.
 const WALL_HIGH: float = 3.0
+## The mill looks a little towards the village; its hub, in the model.
+const MILL_YAW: float = 16.0
+const MILL_HUB: Vector3 = Vector3(0, 5.75, 2.35)
 
 var land: VillageLand
+var plants: VillagePlants
 
 
 func _shape_land() -> LandField:
@@ -58,6 +62,17 @@ func _configure() -> void:
 
 
 func _build_ground() -> void:
+	plants = VillagePlants.new()
+	plants.land = land
+	for spot: Vector3 in places.values():
+		plants.keep_clear.append(Vector2(spot.x, spot.z))
+	for row: Array in treasures + learning_spots:
+		plants.keep_clear.append(Vector2(row[1].x, row[1].z))
+	for thing: Dictionary in _clickable_things():
+		plants.keep_clear.append(Vector2(thing["pos"].x, thing["pos"].z))
+	for spot: Vector3 in [hero_start, car_start]:
+		plants.keep_clear.append(Vector2(spot.x, spot.z))
+	plants.plan()
 	_nav.add_child(land.field.body())
 	add_child(land.field.mesh(LandLook.ground(land.field)))
 	var far: MeshInstance3D = land.far_mesh()
@@ -71,11 +86,11 @@ func _build_rim() -> void:
 	var rim: LandPath = land.rim
 	const STRIDE: int = 3
 	for i: int in range(0, rim.size(), STRIDE):
-		_wall(rim.flat(i), rim.flat((i + STRIDE) % rim.size()), WALL_HIGH, 0.4)
+		wall(rim.flat(i), rim.flat((i + STRIDE) % rim.size()), WALL_HIGH, 0.4)
 
 
 ## An unseen wall between two spots, standing on the ground.
-func _wall(a: Vector2, b: Vector2, high: float, thick: float) -> void:
+func wall(a: Vector2, b: Vector2, high: float, thick: float) -> void:
 	var low: float = minf(land.field.height(a), land.field.height(b)) - 1.0
 	var top: float = maxf(land.field.height(a), land.field.height(b)) + high
 	var middle: Vector2 = (a + b) / 2.0
@@ -124,7 +139,7 @@ func _build_river() -> void:
 		)
 		body.rotation.y = -(b - a).angle()
 		var side: Vector2 = (b - a).normalized().orthogonal() * (wide / 2.0 + 0.1)
-		_no_way(PackedVector2Array([a + side, b + side, b - side, a - side]), level - 1.5, 3.4)
+		no_way(PackedVector2Array([a + side, b + side, b - side, a - side]), level - 1.5, 3.4)
 	var shore: PackedVector2Array = PackedVector2Array()
 	for k: int in 14:
 		shore.append(
@@ -134,8 +149,8 @@ func _build_river() -> void:
 			)
 		)
 	for k: int in shore.size():
-		_wall(shore[k], shore[(k + 1) % shore.size()], 0.6, 0.3)
-	_no_way(shore, land.pond_level - 1.0, 3.0)
+		wall(shore[k], shore[(k + 1) % shore.size()], 0.6, 0.3)
+	no_way(shore, land.pond_level - 1.0, 3.0)
 
 
 func _on_bridge(p: Vector2, within: float) -> bool:
@@ -146,7 +161,7 @@ func _on_bridge(p: Vector2, within: float) -> bool:
 
 
 ## Cuts a piece out of the walkable ground.
-func _no_way(outline: PackedVector2Array, low: float, high: float) -> void:
+func no_way(outline: PackedVector2Array, low: float, high: float) -> void:
 	var gap: NavigationObstacle3D = NavigationObstacle3D.new()
 	gap.affect_navigation_mesh = true
 	gap.carve_navigation_mesh = true
@@ -213,34 +228,42 @@ func _footing(at: Vector3, yaw: float, size: Vector2) -> void:
 	add_child(inst)
 
 
-## The landmark: seen from most of the village.
+## The landmark: seen from most of the village, its sails turning slowly.
 func _build_windmill() -> void:
 	var at: Vector3 = land.on(VillageLand.WINDMILL.x, VillageLand.WINDMILL.y)
-	Blocks.hidden_solid(_nav, at + Vector3(0, 3.0, 0), Vector3(4.2, 6.0, 4.2))
-	add_child(Blocks.box_mesh(Vector3(3.6, 7.0, 3.6), Color(0.42, 0.32, 0.22), at + Vector3(0, 3.6, 0)))
-	var roof: PrismMesh = PrismMesh.new()
-	roof.size = Vector3(4.4, 2.0, 4.4)
-	add_child(Blocks.mesh(roof, Color(0.35, 0.28, 0.2), at + Vector3(0, 8.1, 0)))
-	for k: int in 2:
-		var sail: MeshInstance3D = Blocks.box_mesh(
-			Vector3(0.9, 11.0, 0.1), Color(0.6, 0.5, 0.36), at + Vector3(0, 6.6, 2.3)
-		)
-		sail.rotation.z = PI / 4.0 + PI / 2.0 * k
-		add_child(sail)
+	Blocks.hidden_solid(_nav, at + Vector3(0, 3.0, 0), Vector3(4.0, 6.0, 4.0)).rotation_degrees.y = MILL_YAW
+	var mill: MeshInstance3D = MeshInstance3D.new()
+	mill.mesh = RealMaterials.mesh("windmill")
+	mill.position = at
+	mill.rotation_degrees.y = MILL_YAW
+	add_child(mill)
+	var sails: MeshInstance3D = MeshInstance3D.new()
+	sails.mesh = RealMaterials.mesh("windmill_sails")
+	sails.position = MILL_HUB
+	sails.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mill.add_child(sails)
+	sails.create_tween().set_loops().tween_property(sails, "rotation:z", -TAU, 26.0).as_relative()
 
 
 func _door_leaf() -> String:
 	return "plank_door"
 
 
-# --- Plants (after the plain ground is right) --------------------------------------------
+# --- Plants ---------------------------------------------------------------------------
 
 
 func _build_scenery() -> void:
-	pass
+	add_child(plants)
+	plants.solids(self)
+
+
+## Something solid standing at (x, z).
+func block(at: Vector2, size: Vector2, high: float) -> void:
+	Blocks.hidden_solid(_nav, land.on(at.x, at.y, high / 2.0 - 0.1), Vector3(size.x, high + 0.2, size.y))
 
 
 func _build_grass() -> void:
+	plants.grow()
 	add_child(PerfMonitor.new())
 
 
@@ -281,7 +304,7 @@ func _populate(life: TownLife) -> void:
 	life.add_vehicle("tractor", &"tractor", land.loop.stops(2), 2.5, 60)
 	life.add_wanderer("hen", &"hen", land.on(-38.4, 7.0), 2.0)
 	life.add_wanderer("pig", &"pig", land.on(11, 25), 2.5)
-	life.add_wanderer("sheep", &"sheep", land.on(28, -24), 4.0)
+	life.add_wanderer("sheep", &"sheep", land.on(24, 25), 3.5)
 	life.add_wanderer("grandma", &"grandma", land.on(-20, 1), 3.5)
 	life.add_wanderer("girl", &"girl", land.on(18, 6.5), 3.0)
 	var lights: Array[Vector3] = [door_pos + Vector3(0, 2, 2)]
@@ -294,7 +317,7 @@ func _populate(life: TownLife) -> void:
 	life.add_day_night(lights)
 	life.add_dress_up(Vector3(-27.5, 0, 4.4), Vector3(11.5, 0, 3.6))
 	life.add_butterflies(
-		[land.on(-24, 1), land.on(-9, 7), land.on(0, 27), land.on(-12, -6), land.on(24, -22)]
+		[land.on(-24, 1), land.on(-9, 7), land.on(0, 27), land.on(-12, -6), land.on(24, -15)]
 	)
 
 
