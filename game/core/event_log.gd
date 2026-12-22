@@ -13,6 +13,12 @@ var _file: FileAccess
 var _path: String = ""
 
 
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--dev-save="):
+			log_dir = "user://dev_logs"
+
+
 func _exit_tree() -> void:
 	close()
 

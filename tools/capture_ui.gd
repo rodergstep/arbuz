@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev helper: pictures of the screens over the real game (album, door cards, pause, parent, progress). Run:
 ## godot --audio-driver Dummy --path . --resolution 1280x720 --script res://tools/capture_ui.gd --
-## --tag=x [--ui=new] [--shots=album,door] [--start] (an almost empty album)
+## --tag=x [--old-look] [--shots=album,door] [--start] (an almost empty album)
 ## --check plays every screen with real mouse and key events instead and prints what failed.
 ## Shots land in build/look/ui_<tag>_<shot>.png. Uses its own save folder.
 
@@ -29,11 +29,8 @@ func _initialize() -> void:
 			_check = true
 		elif arg == "--start":
 			_start = true
-		elif arg == "--ui=new":
-			(load("res://game/ui/ui_tokens.gd") as GDScript).set("crafted", true)
-			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
-			(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
+	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/ui_%s" % _tag)

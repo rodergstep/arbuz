@@ -60,9 +60,9 @@ const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig"]
 const THINGS: Array[String] = [
 	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
 ]
-## New models that wait, with the new characters (PeopleModel.fresh), for the parent's yes.
+## New models that come and go with the new characters (PeopleModel.fresh).
 const WAITING: Array[String] = ["car_own"]
-## Things of Props with a real model in the village folder; they wait too.
+## Things of Props with a real model in the village folder; they come and go with the new characters too.
 const PROPS: Array[String] = [
 	"cap",
 	"sun_hat",
@@ -164,8 +164,8 @@ const SHOP_LIGHT: float = 0.35
 ## His own car, until he paints it another colour.
 const CAR_RED: Color = Color(0.70, 0.035, 0.03)
 
-## The realistic English town, off until the parent has said yes to it.
-static var english: bool = false
+## The realistic English town; off in the old look (Looks).
+static var english: bool = true
 static var _cache: Dictionary[String, Material] = {}
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 

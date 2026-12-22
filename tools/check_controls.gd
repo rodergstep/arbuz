@@ -2,9 +2,7 @@ extends SceneTree
 ## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
 ## events through the input system and prints what each one did. It needs a window (headless has a
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
-## --people=new uses the new boy and Tygrytsa.
-## --ui=new shows the wood and linen screens.
-## --town=england checks the other town; --real shows that town in the realistic look.
+## --town=england checks the other town; --old-look checks the backup look (Looks).
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
 
@@ -29,15 +27,10 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--case="):
 			_case = arg.substr(7)
-		elif arg == "--ui=new":
-			(load("res://game/ui/ui_tokens.gd") as GDScript).set("crafted", true)
-		elif arg == "--people=new":
-			# Loaded here, not by name: that would compile it before the autoloads exist.
-			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
-		elif arg == "--real":
-			(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
+	# Loaded here, not by name: that would compile it before the autoloads exist.
+	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var save: Node = root.get_node("SaveSystem")

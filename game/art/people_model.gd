@@ -1,8 +1,8 @@
 class_name PeopleModel
 extends RefCounted
 ## The boy, Tygrytsa and the villagers. `fresh` picks the new skinned models (tools/blender/build_boy.py,
-## build_tygrytsa.py, build_villager.py) with their own movements; the old jointed ones stay the default
-## until the parent has approved the new ones.
+## build_tygrytsa.py, build_villager.py) with their own movements; the old jointed ones are the backup
+## (--old-look, see Looks).
 
 const DIR: String = "res://assets/models/people"
 ## Speed the walk is made for (metres a second, model size 1), so the feet don't slide.
@@ -30,7 +30,7 @@ const GIRL_SPEED: float = 0.58
 ## Render layer only people are on, for their own soft light.
 const LAYER: int = 1 << 11
 
-static var fresh: bool = false
+static var fresh: bool = true
 
 
 static func make(person: String) -> Node3D:

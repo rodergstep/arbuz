@@ -51,7 +51,7 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 - Every format change bumps `version`, adds a `migrate` step and a fixture
   `tests/fixtures/saves/v<N>.json`; `tests/core/test_save_system.gd` must load every fixture.
   This is the one test the project insists on (saves are sacred). Standard route.
-- Dev tools write to `user://dev_saves`, never to `user://saves`.
+- Dev tools write to `user://dev_saves`, never to `user://saves`; the game itself does too with the argument `--dev-save=<name>`.
 - The user folder moved from `Тигриця's Journey` to `Tygrytsa's Journey` (rename); on first start `SaveSystem` copies an existing save from the old folder.
 
 

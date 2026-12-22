@@ -7,9 +7,9 @@ extends SceneTree
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
 ## --town=england goes to the other town (shots bakery, cafe, street, behind, harbour,
 ## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog);
-## --real shows it in the realistic look (RealMaterials.english).
+## --old-look shows the look before December 2026 (Looks), for before/after pictures.
 ## --drive drives his car down the village road past the corner and times every frame.
-## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
+## The shot "close" looks at them from near.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
 ## --car takes pictures of his car from all round, the paints and the hat stands.
 ## --cost prints what each part of the picture costs at the last shot.
@@ -74,13 +74,8 @@ func _initialize() -> void:
 			_time_of_day = arg.substr(7)
 		elif arg == "--town=england":
 			_scene = "res://game/world/england/england_town.tscn"
-		elif arg == "--real":
-			(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
 		elif arg == "--drive":
 			_drives = true
-		elif arg == "--people=new":
-			# Loaded here, not by name: that would compile it before the autoloads exist.
-			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 		elif arg.begins_with("--without="):
 			_without = arg.substr(10).split(",")
 		elif arg == "--folk":
@@ -96,6 +91,8 @@ func _initialize() -> void:
 		elif arg.begins_with("--wait="):
 			_waits = arg.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
+	# Loaded here, not by name: that would compile it before the autoloads exist.
+	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)

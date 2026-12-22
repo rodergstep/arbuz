@@ -7,6 +7,8 @@ signal saved
 
 const VERSION: int = 2
 const DEFAULT_DIR: String = "user://saves"
+## Start the game with this argument and a name to keep a test's progress away from the real save.
+const DEV_SAVE: String = "--dev-save="
 const DEFAULT_PROFILE: String = "default"
 ## The game's user folder before the companion was renamed to Tygrytsa (2026-11-26). Saves found
 ## there are moved into the current folder once, so no progress is lost.
@@ -24,6 +26,9 @@ var _encountered: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(DEV_SAVE):
+			save_dir = "user://dev_saves/%s" % arg.substr(DEV_SAVE.length()).validate_filename()
 	load_profile()
 
 
