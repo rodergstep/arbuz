@@ -145,10 +145,9 @@ func _run() -> void:
 			at = Vector3(float(shot.get_slice(":", 0)), 0, float(shot.get_slice(":", 1)))
 		if shot == "goal":
 			at = (_town.get("marker") as Node3D).global_position + Vector3(-1.0, 0, 4.2)
-		var land: GDScript = load("res://game/world/land.gd")
-		at = land.call("place", Vector3(at.x, 0, at.z))
+		at = _on_ground(Vector3(at.x, 0, at.z))
 		hero.global_position = at
-		friend.global_position = land.call("place", Vector3(at.x + 1.4, 0, at.z + 1.0))
+		friend.global_position = _on_ground(Vector3(at.x + 1.4, 0, at.z + 1.0))
 		# Waiting for the time of day counts as standing still: she would walk ahead to the goal.
 		friend.set("_level", 0)
 		friend.set("_idle", 0.0)
@@ -213,11 +212,13 @@ func _film_folk() -> void:
 	var names: Array[String] = [
 		"postman", "grandma", "girl", "farmer", "baker", "toy_maker", "clock_maker", "man", "woman"
 	]
+	# Loaded here: as a class name it would load before the autoloads and fail.
+	var models: GDScript = load("res://game/art/models.gd")
 	var row: Array[Node3D] = []
 	for i: int in names.size():
-		var person: Node3D = Models.make(names[i])
+		var person: Node3D = models.call("make", names[i])
 		_town.add_child(person)
-		person.global_position = Vector3(-13.6 + i * 1.15, 0, 21.0)
+		person.global_position = _on_ground(Vector3(-13.6 + i * 1.15, 0, 21.0))
 		person.rotation.y = PI
 		row.append(person)
 	var camera: Camera3D = Camera3D.new()
@@ -226,7 +227,7 @@ func _film_folk() -> void:
 	for part: int in [1, 2, 3]:
 		var middle: float = [0.0, -12.45, -9.0, -5.5][part]
 		camera.fov = 32.0
-		camera.look_at_from_position(Vector3(middle, 1.7, 24.4), Vector3(middle, 1.3, 21.0))
+		_view(camera, Vector3(middle, 1.7, 24.4), Vector3(middle, 1.3, 21.0))
 		for i: int in 40:
 			await _frame()
 		_save("folk_%d" % part)
@@ -236,7 +237,7 @@ func _film_folk() -> void:
 			player.play(&"wave" if i % 2 == 0 else &"walk")
 			row[i].rotation.y = PI if i % 2 == 0 else PI - 1.1
 	camera.fov = 40.0
-	camera.look_at_from_position(Vector3(-11.3, 1.7, 25.8), Vector3(-11.3, 1.0, 21.0))
+	_view(camera, Vector3(-11.3, 1.7, 25.8), Vector3(-11.3, 1.0, 21.0))
 	for i: int in 50:
 		await _frame()
 	_save("folk_moves")
@@ -248,10 +249,10 @@ func _film_folk() -> void:
 ## --car: his car on the village road, from the front, the side, behind and the play camera's height.
 func _film_car() -> void:
 	var car: Node3D = _town.get("car")
-	car.global_position = Vector3(-24.4, 0, 2.0)
+	car.global_position = _on_ground(Vector3(-24.4, 0, 2.0))
 	car.rotation.y = PI - 0.5
-	(_town.get("hero") as Node3D).global_position = Vector3(-27.5, 0, -2.0)
-	(_town.get("companion") as Node3D).global_position = Vector3(-28.8, 0, -2.0)
+	(_town.get("hero") as Node3D).global_position = _on_ground(Vector3(-27.5, 0, -2.0))
+	(_town.get("companion") as Node3D).global_position = _on_ground(Vector3(-28.8, 0, -2.0))
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 32.0
 	_town.add_child(camera)
@@ -270,15 +271,27 @@ func _film_car() -> void:
 			await _frame()
 		_save("car_" + view)
 	# The paint shop and the hat stand in the meadow (TownLife.add_dress_up).
-	camera.look_at_from_position(Vector3(-9.2, 2.6, 25.0), Vector3(-9.2, 0.5, 18.0))
+	_view(camera, Vector3(-27.5, 2.6, 11.4), Vector3(-27.5, 0.5, 4.4))
 	for i: int in 40:
 		await _frame()
 	_save("paints")
-	camera.look_at_from_position(Vector3(-18.6, 2.0, 25.6), Vector3(-18.6, 0.9, 19.0))
+	_view(camera, Vector3(11.5, 2.0, 10.2), Vector3(11.5, 0.9, 3.6))
 	for i: int in 40:
 		await _frame()
 	_save("stands")
 	camera.queue_free()
+
+
+func _on_ground(at: Vector3) -> Vector3:
+	return (load("res://game/world/land.gd") as GDScript).call("place", at)
+
+
+## Heights are measured from the ground under what it looks at; it never dips into a bank.
+func _view(camera: Camera3D, from: Vector3, to: Vector3) -> void:
+	var target: Vector3 = _on_ground(to)
+	var eye: Vector3 = from + Vector3(0, target.y - to.y, 0)
+	eye.y = maxf(eye.y, _on_ground(Vector3(from.x, 0.6, from.z)).y)
+	camera.look_at_from_position(eye, target)
 
 
 ## A camera close to the two of them, a little below their eyes.
@@ -293,7 +306,7 @@ func _look_at_them(at: Vector3) -> Camera3D:
 
 
 func _film(hero: Node3D, friend: Node3D) -> void:
-	var at: Vector3 = SHOTS["close"][0]
+	var at: Vector3 = _on_ground(SHOTS["close"][0])
 	hero.global_position = at + Vector3(-1.0, 0, -5.0)
 	friend.global_position = hero.global_position + Vector3(1.4, 0, 1.0)
 	var camera: Camera3D = _look_at_them(at)
@@ -350,7 +363,7 @@ func _save(shot: String) -> void:
 
 func _drive() -> void:
 	var car: Node3D = _town.get("car")
-	car.global_position = Vector3(-24, 0.1, 16)
+	car.global_position = _on_ground(Vector3(-24, 0.1, 16))
 	car.rotation.y = 0.0
 	_town.call("enter_car")
 	for i: int in 40:
@@ -359,7 +372,7 @@ func _drive() -> void:
 	var hidden: int = 0
 	var began: int = Time.get_ticks_msec()
 	while car.global_position.z > -17.0 and Time.get_ticks_msec() - began < 15000:
-		car.call("drive_to", Vector3(-24, 0, -20))
+		car.call("drive_to", _on_ground(Vector3(-24, 0, -20)))
 		var drawn: int = Engine.get_frames_drawn()
 		var start: int = Time.get_ticks_usec()
 		await process_frame
