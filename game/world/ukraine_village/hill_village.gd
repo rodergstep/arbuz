@@ -447,7 +447,7 @@ func _clickable_things() -> Array[Dictionary]:
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(29.6, -16.2)},
 		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(-6.2, 6.8)},
 		{"id": &"sunflower", "uk": "соняшник", "en": "sunflower", "pos": land.on(-21, 6)},
-		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-10.6, 7.2)},
+		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-9.0, 10.6)},
 		{"id": &"duck", "uk": "качка", "en": "duck", "pos": duck - Vector3(0, RealRiver.DUCK_DOWN, 0)},
 		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(0.4, 8.4)},
 		{"id": &"house", "uk": "будинок", "en": "house", "pos": land.on(4, 4)},
