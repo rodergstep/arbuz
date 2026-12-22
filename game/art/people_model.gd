@@ -29,18 +29,14 @@ const STROLL_SPEED: float = 0.78
 const GIRL_SPEED: float = 0.58
 ## Render layer only people are on, for their own soft light.
 const LAYER: int = 1 << 11
-const SKIN_GLOW: float = 0.22
 
 static var fresh: bool = false
 
 
-## `close` gives every detail of the shape, for the big picture on a card; in the world the light one
-## (about 40,000 triangles, the rest of the shape in its normal maps) looks the same.
-static func make(person: String, close: bool = false) -> Node3D:
+static func make(person: String) -> Node3D:
 	if not fresh:
 		return ModelPainter.load_model(person)
-	close = close and not VILLAGERS.has(person)
-	var scene: PackedScene = load("%s/%s%s.glb" % [DIR, person, "_close" if close else ""])
+	var scene: PackedScene = load("%s/%s.glb" % [DIR, person])
 	if scene == null:
 		push_warning("PeopleModel: missing model %s" % person)
 		return Node3D.new()
@@ -51,8 +47,6 @@ static func make(person: String, close: bool = false) -> Node3D:
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	player.playback_default_blend_time = BLEND
 	player.play(&"idle")
-	if close:
-		_dress(model, person)
 	_soften(model, 0.3 if VILLAGERS.has(person) else 0.55)
 	_add_head(model)
 	model.scale = Vector3.ONE * float(SIZES.get(person, GROWN_UP if VILLAGERS.has(person) else 1.0))
@@ -98,28 +92,8 @@ static func move(model: Node3D, speed: float) -> void:
 		player.play(&"idle")
 
 
-## The detailed shape comes without pictures: it wears the light one's, with a relief of its own.
-static func _dress(model: Node3D, person: String) -> void:
-	var light: Node3D = (load("%s/%s.glb" % [DIR, person]) as PackedScene).instantiate()
-	var worn: Dictionary[String, BaseMaterial3D] = {}
-	for node: Node in light.find_children("*", "MeshInstance3D", true, false):
-		var mesh: Mesh = (node as MeshInstance3D).mesh
-		for i: int in mesh.get_surface_count():
-			var paint: BaseMaterial3D = mesh.surface_get_material(i)
-			if not worn.has(paint.resource_name):
-				var part: String = "head" if paint.resource_name.ends_with("Head") else "body"
-				var own: BaseMaterial3D = paint.duplicate()
-				own.normal_texture = load("%s/%s_close_%s_normal.png" % [DIR, person, part])
-				worn[paint.resource_name] = own
-	light.free()
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh: Mesh = (node as MeshInstance3D).mesh
-		for i: int in mesh.get_surface_count():
-			mesh.surface_set_material(i, worn[mesh.surface_get_material(i).resource_name])
-
-
-## Light spreads a little inside skin and fur, and a weak light without shadow, for them only, keeps the
-## faces readable and puts a spark in the eyes.
+## A weak light without shadow, for them only, keeps the faces readable and puts a spark in the eyes.
+## (Light spreading inside the skin cost 1 ms a frame and only blurred lashes and stripes.)
 static func _soften(model: Node3D, fill_energy: float) -> void:
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node
@@ -127,11 +101,6 @@ static func _soften(model: Node3D, fill_energy: float) -> void:
 		if mesh.name == &"Face":
 			# The nose and lids would throw hard little shadows over the cheeks; hair and body still do.
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i: int in mesh.mesh.get_surface_count():
-			var paint: BaseMaterial3D = mesh.mesh.surface_get_material(i) as BaseMaterial3D
-			paint.subsurf_scatter_enabled = true
-			paint.subsurf_scatter_skin_mode = true
-			paint.subsurf_scatter_strength = SKIN_GLOW
 	var fill: OmniLight3D = OmniLight3D.new()
 	fill.name = "Fill"
 	fill.light_cull_mask = LAYER

@@ -17,7 +17,7 @@ RIGID = {"Hair": "head", "Eye": "head", "iris": "head", "pupil": "head", "Brow":
 SIDED = {"Shoe": "foot", "Sole": "foot", "Lace": "foot", "Sock": "calf", "Paw": "hand", "PawFoot": "foot"}
 TAIL_BONES = 4
 CLOTH = ()  # further materials of remeshed clothes, which need a layout of their own
-CLOSE = True  # also write <name>_close.glb
+CLOSE = False  # also write <name>_close.glb, every detail in the shape itself (the game does not need it)
 
 
 def _islands(n, faces):
@@ -278,7 +278,7 @@ def face_apart(ob, parts):
 
 def run(name, b, draw, colours, neck_y, folder, steps, seam, budget, rest):
     """steps: 'paint' lit pictures; 'move' pictures of the movements; 'export' writes <name>.glb (what the
-    game shows) and <name>_close.glb (every detail, for the big picture on a card)."""
+    game shows, once tools/slim_people.py has made it small)."""
     os.makedirs(folder, exist_ok=True)
     ob, mats, parts = merge(name, draw.ground, neck_y)
     print("triangles", count(ob))

@@ -325,7 +325,7 @@ func _make(thing: String) -> Node3D:
 	var who: String = Props.ALIASES.get(thing, thing)
 	if PeopleModel.fresh and (thing == "tygrytsa" or PeopleModel.VILLAGERS.has(who)):
 		var turned: Node3D = Node3D.new()
-		var person: Node3D = PeopleModel.make(who, true)
+		var person: Node3D = PeopleModel.make(who)
 		person.rotation.y = PI
 		turned.add_child(person)
 		turned.set_meta("person", person)

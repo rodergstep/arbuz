@@ -408,6 +408,18 @@ func _try_without() -> void:
 				env.ssao_enabled = false
 			"shadow":
 				sun.shadow_enabled = false
+			"soft":
+				RenderingServer.directional_soft_shadow_filter_set_quality(
+					RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+				)
+			"atlas":
+				RenderingServer.directional_shadow_atlas_set_size(3072, false)
+			"glow":
+				env.glow_enabled = false
+			"sss":
+				RenderingServer.sub_surface_scattering_set_quality(
+					RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED
+				)
 			"splits":
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			"msaa":
