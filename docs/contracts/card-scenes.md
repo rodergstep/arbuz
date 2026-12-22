@@ -9,7 +9,7 @@ picture of the thing in the world.
 | `sentence` | exactly as in `words.csv` `examples_en` (the first two of each word are spoken) |
 | `ground` | `grass` · `river` (water along z, under a bridge along x) · `road` (along x) · `sea` · `town` · `farm` · `kitchen` · `night` |
 | `actors` | `;`-separated, each `thing action x z [more]` |
-| `zoom` | camera distance factor (1 = default; bigger for big things) |
+| `zoom` | camera distance factor (1 = default; bigger for big things). With the new characters on, a card with one animal that only stands or speaks uses `CardStage.ALONE` instead: closer, and turned a little |
 
 **Things** are names for `Props.make()` (`game/art/props.gd`): a model in `assets/models/<name>.glb`
 wins (aliases: car, house, shop, toymaker, clockmaker), otherwise a built shape: apple, egg,

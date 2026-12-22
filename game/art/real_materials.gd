@@ -50,7 +50,12 @@ const ENGLISH: Dictionary[String, String] = {
 	"flower_bed": "flower_bed",
 	"duck": "duck",
 	"dog": "dog",
+	"cow": "cow",
+	"sheep": "sheep",
+	"pig": "pig",
 }
+## Of these, the animals of both towns and the cards also come with the new characters.
+const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig"]
 ## Those that also stand alone or move about (one mesh, no joints).
 const THINGS: Array[String] = [
 	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
@@ -69,6 +74,7 @@ const PROPS: Array[String] = [
 	"paint_pot_blue",
 	"paint_pot_yellow",
 	"paint_pot_green",
+	"bread",
 ]
 ## Smooth coloured surfaces: [colour, roughness, metal, lacquer].
 const COATS: Dictionary[String, Array] = {
@@ -303,6 +309,15 @@ static func _plain(surface: String) -> StandardMaterial3D:
 			mat.vertex_color_use_as_albedo = true
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mat.roughness = 1.0
+		"hide":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.72
+		"fleece", "bread":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.95 if surface == "fleece" else 0.62
+		"horn":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.4
 		"fur":
 			mat.vertex_color_use_as_albedo = true
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -355,14 +370,18 @@ static func _trunk() -> Material:
 ## True when the realistic look has its own model for this thing, and shows it.
 static func stands_in(model_name: String) -> bool:
 	if ENGLISH.has(model_name):
-		return english
+		return _shown(model_name)
 	return THINGS.has(model_name) and (PeopleModel.fresh or not WAITING.has(model_name))
+
+
+static func _shown(model_name: String) -> bool:
+	return english or (PeopleModel.fresh and ANIMALS.has(model_name))
 
 
 ## The realistic model that takes an older one's place ("" when there is none).
 static func replacement(model_name: String) -> String:
 	if ENGLISH.has(model_name):
-		return ENGLISH[model_name] if english else ""
+		return ENGLISH[model_name] if _shown(model_name) else ""
 	return REPLACES.get(model_name, "")
 
 

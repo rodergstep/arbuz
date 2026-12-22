@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev helper: pictures of the learning card's sentence scenes (CardStage) without playing up to them. Run:
 ## godot --audio-driver Dummy --path . --script res://tools/capture_scenes.gd --
-## [--painted] [--people=new] "It is day." ...
+## [--painted] [--people=new] [--frames=110] "It is day." ...
 ## Shots land in build/look/scene_<n>.png. --painted shows England's look.
 
 const SIZE: Vector2i = Vector2i(694, 504)
@@ -20,6 +20,10 @@ func _run() -> void:
 	(load("res://game/art/painted_materials.gd") as GDScript).set("realistic", not args.has("--painted"))
 	(load("res://game/art/people_model.gd") as GDScript).set("fresh", args.has("--people=new"))
 	var number: int = 0
+	var frames: int = 70
+	for arg: String in args:
+		if arg.begins_with("--frames="):
+			frames = int(arg.substr(9))
 	for sentence: String in args:
 		if sentence.begins_with("--"):
 			continue
@@ -38,9 +42,9 @@ func _run() -> void:
 		var stage: Node3D = stage_script.new()
 		view.add_child(stage)
 		stage.call("show_sentence", sentence, camera)
-		for i: int in 70:
+		for i: int in frames:
 			await process_frame
-			if i > 60:
+			if i > frames - 10:
 				RenderingServer.force_draw(false)
 		view.get_texture().get_image().save_png(
 			ProjectSettings.globalize_path("res://build/look/scene_%d.png" % number)

@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_village as bv  # noqa: E402
 from build_village import fbm  # noqa: E402
+import farm_animals  # noqa: E402
 import village_car as vc  # noqa: E402
 
 ONE = (1.0, 1.0, 1.0)
@@ -1498,6 +1499,10 @@ MODELS = {
     "flower_bed": flower_bed,
     "duck": duck,
     "dog": dog,
+    "cow": lambda: farm_animals.cow(Builder),
+    "sheep": lambda: farm_animals.sheep(Builder),
+    "pig": lambda: farm_animals.pig(Builder),
+    "bread": lambda: farm_animals.bread(Builder),
     "bus": bus,
     "cafe_table": cafe_table,
     "kerb": kerb,

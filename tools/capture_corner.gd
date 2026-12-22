@@ -39,6 +39,8 @@ const SHOTS: Dictionary[String, Array] = {
 	"pond": [Vector3(12.4, 0, 1.6), 170.0],
 	"dog": [Vector3(10.6, 0, 18.2), 170.0],
 	"terrace": [Vector3(-3, 0, 37), 170.0],
+	"pig": [Vector3(-6.5, 0, 36.5), 0.0],
+	"sheep": [Vector3(29.5, 0, 34.5), 0.0],
 }
 const SETTLE: int = 110
 const MEASURE: int = 60

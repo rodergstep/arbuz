@@ -32,12 +32,24 @@ const WALKERS: Array[String] = [
 ## Small in real life: shown bigger on a card, so he sees them well.
 const CLOSER: Dictionary[String, float] = {"hen": 1.7}
 
+## An animal alone on its card, in the new look: how close the camera comes, how high it speaks.
+const ALONE: Dictionary[String, Vector2] = {
+	"cow": Vector2(0.86, 1.85),
+	"sheep": Vector2(0.66, 1.38),
+	"pig": Vector2(0.52, 1.1),
+	"duck": Vector2(0.52, 1.1),
+	"dog": Vector2(0.62, 1.2),
+}
+## Turned a little, so its whole shape shows and not only its face.
+const ALONE_TURN: float = 0.65
+
 static var _scenes: Dictionary[String, PackedStringArray] = {}
 static var _loaded: bool = false
 
 var _actors: Array[Dictionary] = []
 var _time: float = 0.0
 var _has_bridge: bool = false
+var _alone: bool = false
 ## Moving water highlights: [node, speed, from, to] along the water's flow.
 var _ripples: Array[Array] = []
 
@@ -78,11 +90,21 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 	var ground: String = row[1].strip_edges()
 	_build_ground(ground)
 	_has_bridge = row[2].contains("bridge ")
+	var first: PackedStringArray = row[2].strip_edges().split(" ", false)
+	_alone = (
+		PeopleModel.fresh
+		and PaintedMaterials.realistic
+		and not row[2].contains(";")
+		and ALONE.has(first[0])
+		and first[1] in ["stand", "say"]
+	)
 	for spec: String in row[2].split(";", false):
 		var parts: PackedStringArray = spec.strip_edges().split(" ", false)
 		if parts.size() >= 4:
 			_add_actor(parts)
 	var zoom: float = float(row[3]) if row.size() > 3 and not row[3].strip_edges().is_empty() else 1.0
+	if _alone:
+		zoom = ALONE[first[0]].x
 	match ground:
 		"sky":
 			# Looking up into the sky: it fills the picture.
@@ -288,7 +310,7 @@ func _add_actor(parts: PackedStringArray) -> void:
 		actor["end"] = Vector3(float(extra[0]), 0, float(extra[1]))
 		actor["speed"] = float(extra[2]) if extra.size() > 2 and extra[2].is_valid_float() else 1.6
 	if action == "say" and not extra.is_empty():
-		var bubble: Label3D = Blocks.label(" ".join(extra), 2.4, 72)
+		var bubble: Label3D = Blocks.label(" ".join(extra), ALONE[thing].y if _alone else 2.4, 72)
 		bubble.modulate = Color(0.2, 0.2, 0.25)
 		bubble.outline_modulate = Color.WHITE
 		bubble.no_depth_test = false
@@ -335,6 +357,8 @@ func _make(thing: String) -> Node3D:
 		return art
 	var holder: Node3D = Node3D.new()
 	art.rotation.y = 0.0 if thing == "sunflower" else PI
+	if _alone:
+		art.rotation.y += ALONE_TURN
 	if PaintedMaterials.realistic:
 		art.scale *= float(CLOSER.get(thing, 1.0))
 	holder.add_child(art)

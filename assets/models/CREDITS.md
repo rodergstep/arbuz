@@ -36,7 +36,8 @@ Scans and sky from Poly Haven, all CC0 1.0 (https://polyhaven.com/license), fetc
 
 The hata, trees, poplar, wattle fence, grass, flowers, the car, hats, paint pots, ball and horns in
 `assets/models/village/` are our own work (`tools/blender/build_village.py`; the English shops, bus, post box, phone box, lamp,
-café table, planter, kerb and quay: `tools/blender/build_england.py`), and so is the cloth texture
+café table, planter, kerb and quay: `tools/blender/build_england.py`; the cow, sheep, pig and
+loaf: `tools/blender/farm_animals.py`), and so is the cloth texture
 (`tools/prepare_textures.py`); the bucket and basket there are the scans listed above.
 
 ## The boy and Tygrytsa, new models (2026-12-21)
