@@ -10,7 +10,7 @@ extends SceneTree
 ## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog);
 ## --old-look shows the look before December 2026 (Looks), for before/after pictures.
 ## --drive drives his car down the village road past the corner and times every frame.
-## The shot "close" looks at them from near.
+## The shot "close" looks at them from near; a shot like "8.2:14" stands at that x:z of the map.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
 ## --car takes pictures of his car from all round, the paints and the hat stands.
 ## --cost prints what each part of the picture costs at the last shot.
@@ -142,6 +142,8 @@ func _run() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
 		var at: Vector3 = SHOTS.get(shot, SHOTS["start"])[0]
+		if ":" in shot:  # Anywhere: x:z
+			at = Vector3(float(shot.get_slice(":", 0)), 0, float(shot.get_slice(":", 1)))
 		if shot == "goal":
 			at = (_town.get("marker") as Node3D).global_position + Vector3(-1.0, 0, 4.2)
 		hero.global_position = at
@@ -168,7 +170,9 @@ func _run() -> void:
 			for i: int in 5:
 				await _frame()
 		var image: Image = root.get_texture().get_image()
-		image.save_png(ProjectSettings.globalize_path("res://build/look/%s_%s.png" % [_tag, shot]))
+		image.save_png(
+			ProjectSettings.globalize_path("res://build/look/%s_%s.png" % [_tag, shot.replace(":", "_")])
+		)
 		if near != null:
 			near.queue_free()
 		print(

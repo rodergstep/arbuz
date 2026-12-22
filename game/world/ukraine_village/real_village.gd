@@ -40,7 +40,10 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## The meadow and the roads: one surface with a gentle swell (the collision stays flat).
-static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> MeshInstance3D:
+## `river`: its middle (x), half the water's width, how deep the bed lies.
+static func ground_mesh(
+	size: float = 90.0, roads: Array[Array] = PATHS, river: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(size, size)
 	plane.subdivide_width = 300
@@ -63,6 +66,7 @@ static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> Mesh
 	widths.resize(16)
 	mat.set_shader_parameter(&"paths", ends)
 	mat.set_shader_parameter(&"half_width", widths)
+	mat.set_shader_parameter(&"river", river)
 	plane.material = mat
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	ground.mesh = plane
@@ -72,7 +76,7 @@ static func ground_mesh(size: float = 90.0, roads: Array[Array] = PATHS) -> Mesh
 
 ## Rolling fields beyond the edge, up to hills on the horizon, with trees along them. `shore`: north of
 ## this z the land lies under water, up to low headlands and a far coast (the English harbour).
-static func backdrop(shore: float = -INF) -> Node3D:
+static func backdrop(shore: float = -INF, river: bool = false) -> Node3D:
 	var root_node: Node3D = Node3D.new()
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = 4
@@ -84,7 +88,10 @@ static func backdrop(shore: float = -INF) -> Node3D:
 		for j: int in side:
 			var x: float = (float(i) / FAR_CELLS - 0.5) * FAR_SIZE
 			var z: float = (float(j) / FAR_CELLS - 0.5) * FAR_SIZE
-			st.add_vertex(Vector3(x, _far_height(noise, x, z, shore), z))
+			var y: float = _far_height(noise, x, z, shore)
+			if river:
+				y = lerpf(-1.0, y, smoothstep(3.0, 9.0, absf(x - RealRiver.MIDDLE)))
+			st.add_vertex(Vector3(x, y, z))
 	for i: int in FAR_CELLS:
 		for j: int in FAR_CELLS:
 			var a: int = i * side + j
@@ -113,7 +120,7 @@ static func backdrop(shore: float = -INF) -> Node3D:
 		if maxf(absf(p.x), absf(p.y)) < 50.0 or noise.get_noise_2d(p.x * 3.1 + 90.0, p.y * 3.1) < 0.12:
 			continue
 		var y: float = _far_height(noise, p.x, p.y, shore) - 0.3
-		if y < -0.7:
+		if y < -0.7 or (river and absf(p.x - RealRiver.MIDDLE) < 11.0):
 			planted += 1
 			continue
 		var tree: Transform3D = Scenery.at(

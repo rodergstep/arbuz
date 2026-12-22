@@ -119,7 +119,7 @@ const TREES: Array[Vector3] = [
 	Vector3(-18, 0, 12),
 	Vector3(-34, 0, 18),
 	Vector3(-26, 0, 30),
-	Vector3(18, 0, 20),
+	Vector3(18.8, 0, 16.6),
 	Vector3(34, 0, 12),
 	Vector3(-12, 0, 6)
 ]
@@ -154,6 +154,7 @@ func _configure() -> void:
 	]
 	door_pos = BAKERY_POS + Vector3(-1.4, 0, 2.6)
 	hero_start = Vector3(-4, 0, -27)
+	houses = []
 	car_start = Vector3(-8, 0, -26)
 	door_words = [
 		&"tree",

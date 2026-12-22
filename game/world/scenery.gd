@@ -90,6 +90,20 @@ static func loose(rect: Rect2, count: int, blocked: Callable, seed_value: int) -
 	return spots
 
 
+## A wicker fence round a square, `edge` metres out; open where a river (at x) flows through.
+static func fence_ring(edge: float, river_x: float) -> Node3D:
+	var spots: Array[Transform3D] = []
+	var x: float = -edge + 1.0
+	while x < edge:
+		if absf(x - river_x) > 2.5:
+			spots.append(Transform3D(Basis(), Vector3(x, 0, -edge)))
+			spots.append(Transform3D(Basis(), Vector3(x, 0, edge)))
+		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-edge, 0, x)))
+		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(edge, 0, x)))
+		x += 2.0
+	return scatter("fence", spots)
+
+
 ## A model placed with an invisible collision box (trunk, wall) in the navigation region.
 static func solid(
 	nav: Node3D,

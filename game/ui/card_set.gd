@@ -19,7 +19,7 @@ static func build(stage: Node3D, kind: String) -> void:
 			stage.add_child(_floor("road_stones", Color(1.15, 1.12, 1.08), 1.6))
 		"sea":
 			stage.add_child(_floor("road_dust", Color(1.45, 1.35, 1.1), 2.2))
-			stage.add_child(_water(Vector2(SIZE, 30.0), Vector3(0, 0.03, -12.5), 500.0))
+			stage.add_child(_sea())
 		"sky":
 			pass
 		_:
@@ -27,11 +27,13 @@ static func build(stage: Node3D, kind: String) -> void:
 			if kind == "road":
 				paths = [[Vector4(-40, 0, 40, 0), 1.7]]
 			elif kind == "river":
-				# The banks are bare soil where the water has worn them.
-				paths = [[Vector4(0, -40, 0, 40), 1.75]]
-			stage.add_child(RealVillage.ground_mesh(SIZE, paths))
+				paths = [[Vector4(0, -40, 0, 40), RealRiver.CARD_BED.y + 0.25]]
+			var bed: Vector3 = RealRiver.CARD_BED if kind == "river" else Vector3.ZERO
+			stage.add_child(RealVillage.ground_mesh(SIZE, paths, bed))
 			if kind == "river":
-				stage.add_child(_water(Vector2(3.0, SIZE), Vector3(0, 0.05, 0), 1.5))
+				var level: Vector3 = Vector3(0, RealRiver.CARD_LEVEL, 0)
+				stage.add_child(RealRiver.water(Vector2(5.0, SIZE), level, bed))
+				_bank(stage)
 			_grass(stage, paths, kind)
 	if COUNTRY.has(kind):
 		_trees(stage)
@@ -137,20 +139,19 @@ static func _floor(scan: String, tint: Color, metres: float) -> MeshInstance3D:
 	return inst
 
 
-static func _water(size: Vector2, at: Vector3, half_width: float) -> MeshInstance3D:
+static func _sea() -> MeshInstance3D:
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = size
+	plane.size = Vector2(SIZE * 4.0, 90.0)
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = preload("res://game/art/water.gdshader")
-	mat.set_shader_parameter(&"river_x", 0.0)
-	mat.set_shader_parameter(&"half_width", half_width)
-	mat.set_shader_parameter(&"foam_color", Color(0.62, 0.74, 0.74))
-	mat.set_shader_parameter(&"deep_color", Color(0.10, 0.27, 0.40))
-	mat.set_shader_parameter(&"shallow_color", Color(0.30, 0.50, 0.52))
+	mat.shader = preload("res://game/art/sea.gdshader")
+	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"shore", 2.5)
+	mat.set_shader_parameter(&"deep", Color(0.05, 0.30, 0.58))
+	mat.set_shader_parameter(&"shallow", Color(0.20, 0.55, 0.70))
 	plane.material = mat
 	var inst: MeshInstance3D = MeshInstance3D.new()
 	inst.mesh = plane
-	inst.position = at
+	inst.position = Vector3(0, 0.03, -42.5)
 	return inst
 
 
@@ -163,7 +164,7 @@ static func _grass(stage: Node3D, paths: Array[Array], kind: String) -> void:
 		var p: Vector2 = Vector2(rng.randf_range(-11, 11), rng.randf_range(-12, 4.5))
 		if not paths.is_empty() and RealVillage.turf(p, paths) < 0.5:
 			continue
-		if kind == "river" and absf(p.x) < 1.7:
+		if kind == "river" and absf(p.x) < RealRiver.CARD_BED.y + 0.45:
 			continue
 		var back: float = 1.0 if kind == "lawn" else smoothstep(1.2, 4.0, -p.y)
 		var height: float = lerpf(0.42, 1.1, back) * rng.randf_range(0.8, 1.2)
@@ -172,6 +173,20 @@ static func _grass(stage: Node3D, paths: Array[Array], kind: String) -> void:
 	inst.multimesh = RealVillage.many(RealMaterials.mesh("grass_near"), spots, Vector3.ZERO)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(inst)
+
+
+## Reeds and stones along the card's river, behind where the scene plays.
+static func _bank(stage: Node3D) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	for i: int in 26:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var reed: bool = i % 5 != 0
+		var at: Vector3 = Vector3(side * rng.randf_range(1.45, 1.80), -0.28, rng.randf_range(-15.0, -1.7))
+		var inst: MeshInstance3D = MeshInstance3D.new()
+		inst.mesh = RealMaterials.mesh("reeds" if reed else "bank_stones")
+		inst.transform = Scenery.at(at, rng.randf() * 360.0, rng.randf_range(0.55, 0.85))
+		stage.add_child(inst)
 
 
 static func _trees(stage: Node3D) -> void:

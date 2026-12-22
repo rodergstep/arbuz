@@ -18,6 +18,7 @@ const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
 ## The big button opens the card of a thing this close (metres).
 const USE_REACH: float = 1.6
+const STORK_POS: Vector3 = Vector3(-2, 0, -11)
 const WELL_POS: Vector3 = Vector3(-19, 0, 5)
 const PETAL_COLOR: Color = Color(1.0, 0.80, 0.18)
 ## The sunflower field west of the start, and the village edge for the wicker fence.
@@ -45,6 +46,10 @@ const UKRAINE_LOOK: Dictionary = {
 
 ## Town layout (a town subclass sets these in _configure()).
 var door_pos: Vector3 = Vector3(-14, 0, -28)
+## The houses (x, z), fronts to the south: nothing tall grows before them.
+var houses: Array[Vector2] = [
+	Vector2(2, -4), Vector2(4, 8), Vector2(-30, -8), Vector2(30, 6), Vector2(-4, 30)
+]
 var look: Dictionary = UKRAINE_LOOK
 ## Hidden treasures to find freely: [word id, position], tucked behind houses and fields.
 var treasures: Array[Array] = [
@@ -419,7 +424,8 @@ func play_ferry() -> void:
 	car.process_mode = Node.PROCESS_MODE_DISABLED
 	companion.visible = false
 	Speech.line("ferry:board", null, true)
-	var deck: Vector3 = ferry.global_position + Vector3(0, 0.6, 0.4)
+	var deck: Vector3 = Vector3(0, 0.6, 0.4)
+	deck = ferry.global_position + (RealRiver.ferry_deck() if PaintedMaterials.realistic else deck)
 	var board: Tween = create_tween()
 	board.tween_property(car, "global_position", deck, 2.2).set_trans(Tween.TRANS_SINE)
 	board.parallel().tween_property(car, "rotation:y", 0.0, 1.0)
@@ -535,7 +541,8 @@ func _build_story_cast() -> void:
 	postman.global_position = POSTMAN_POS
 	Blocks.hidden_solid(_nav, POSTMAN_POS + Vector3(0, 0.9, 0), Vector3(0.6, 1.8, 0.6))
 	ferry = Node3D.new()
-	ferry.add_child(Blocks.prop("ferry", Vector3.ZERO))
+	var realistic: bool = PaintedMaterials.realistic
+	ferry.add_child(RealRiver.ferry() if realistic else Blocks.prop("ferry", Vector3.ZERO))
 	add_child(ferry)
 	ferry.global_position = FERRY_DOCK
 	# His turn to speak during a talk: the microphone sign at the bottom of the screen.
@@ -712,7 +719,7 @@ func _build_ground() -> void:
 
 
 func _real_ground() -> Node3D:
-	return RealVillage.ground_mesh()
+	return RealVillage.ground_mesh(90.0, RealVillage.PATHS, RealRiver.BED)
 
 
 func _build_grass() -> void:
@@ -730,15 +737,7 @@ func _build_grass() -> void:
 
 ## The wicker fence (tyn) all around the village edge, one MultiMesh.
 func _build_fence_ring() -> void:
-	var spots: Array[Transform3D] = []
-	var x: float = -EDGE + 1.0
-	while x < EDGE:
-		spots.append(Transform3D(Basis(), Vector3(x, 0, -EDGE)))
-		spots.append(Transform3D(Basis(), Vector3(x, 0, EDGE)))
-		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-EDGE, 0, x)))
-		spots.append(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(EDGE, 0, x)))
-		x += 2.0
-	add_child(Scenery.scatter("fence", spots))
+	add_child(Scenery.fence_ring(EDGE, 12.0 if PaintedMaterials.realistic else INF))
 	for child: Node in _nav.get_children():
 		if child is StaticBody3D and absf((child as StaticBody3D).position.y - 0.4) < 0.01:  # Collision only.
 			(child.get_child(1) as MeshInstance3D).visible = false
@@ -751,10 +750,14 @@ func _clear_of_things(p: Vector2) -> bool:
 	# The whole way up to the word doors stays open.
 	if absf(p.x - door_pos.x) < 4.5 and absf(p.y - door_pos.z - 4.5) < 6.0:
 		return true
-	var keep_clear: Array[Vector3] = [POSTMAN_POS, hero_start, car_start]
+	# And the front of every house can be seen.
+	for h: Vector2 in houses:
+		if absf(p.x - h.x) < 4.6 and p.y > h.y and p.y < h.y + 9.0:
+			return true
+	var keep_clear: Array[Vector3] = [POSTMAN_POS, hero_start, car_start, STORK_POS]
 	for thing: Dictionary in _clickable_things():
 		keep_clear.append(thing["pos"])
-	for spot: Array in learning_spots:
+	for spot: Array in learning_spots + treasures:
 		keep_clear.append(spot[1])
 	for q: Vector3 in keep_clear:
 		if p.distance_to(Vector2(q.x, q.z)) < 3.5:
@@ -773,11 +776,11 @@ func _grass_blocked(p: Vector2) -> bool:
 
 ## Water, fields and houses.
 func _taken(p: Vector2) -> bool:
-	var river: bool = absf(p.x - 12) < 2.6
+	var river: bool = RealRiver.takes(p) if PaintedMaterials.realistic else absf(p.x - 12) < 2.6
 	if SUNFLOWER_FIELD.grow(0.5).has_point(p) or p.distance_to(Vector2(WELL_POS.x, WELL_POS.z)) < 1.4:
 		return true
 	var door_house: bool = absf(p.x - door_pos.x) < 4.5 and p.y < door_pos.z + 1.0 and p.y > door_pos.z - 8.0
-	for h: Vector2 in [Vector2(2, -4), Vector2(4, 8), Vector2(-30, -8), Vector2(30, 6), Vector2(-4, 30)]:
+	for h: Vector2 in houses:
 		if absf(p.x - h.x) < 3.3 and absf(p.y - h.y) < 3.0:
 			return true
 	return river or door_house
@@ -795,26 +798,22 @@ func _build_road() -> void:
 
 func _build_river() -> void:
 	# The river runs north–south at x = 12, crossed by the road on two bridges.
-	var water: Color = Color(0.35, 0.6, 0.85)
+	if PaintedMaterials.realistic:
+		RealRiver.build(self, _nav)
+		return
 	for segment: Vector2 in [Vector2(-37, -25.5), Vector2(-18.5, 18.5), Vector2(25.5, 37)]:
-		var length: float = segment.y - segment.x
-		var center: float = (segment.x + segment.y) / 2.0
-		var bed: StaticBody3D = Blocks.solid_box(
-			_nav, Vector3(12, 0.1, center), Vector3(4, 0.4, length), water
-		)
+		var size: Vector3 = Vector3(4, 0.4, segment.y - segment.x)
+		var at: Vector3 = Vector3(12, 0.1, (segment.x + segment.y) / 2.0)
+		var bed: StaticBody3D = Blocks.solid_box(_nav, at, size, Color.WHITE)
 		(bed.get_child(1) as MeshInstance3D).material_override = PaintedMaterials.water()
 	for z: float in [-22.0, 22.0]:
 		add_child(Blocks.box_mesh(Vector3(5, 0.25, 7), Color(0.65, 0.5, 0.35), Vector3(12, 0.12, z)))
 
 
 func _build_houses() -> void:
-	var walls: Array[Color] = [Color(0.95, 0.9, 0.8), Color(0.9, 0.85, 0.95), Color(1.0, 0.92, 0.75)]
-	var roofs: Array[Color] = [Color(0.75, 0.35, 0.3), Color(0.45, 0.4, 0.65), Color(0.85, 0.55, 0.25)]
-	var spots: Array[Vector3] = [
-		Vector3(2, 0, -4), Vector3(4, 0, 8), Vector3(-30, 0, -8), Vector3(30, 0, 6), Vector3(-4, 0, 30)
-	]
 	# White hatas with thatched roofs, fronts facing south (toward the camera).
-	for spot: Vector3 in spots:
+	for h: Vector2 in houses:
+		var spot: Vector3 = Vector3(h.x, 0, h.y)
 		Blocks.hidden_solid(_nav, spot + Vector3(0, 1.75, 0), Vector3(5, 3.5, 4.5))
 		add_child(Blocks.prop("hata", spot, 180.0))
 	# The house with the password door: a bigger hata; its own model door is left out, the
@@ -846,7 +845,7 @@ func _build_houses() -> void:
 ## and painted gates, and the golden fields and hills beyond the edge.
 func _build_scenery() -> void:
 	if PaintedMaterials.realistic:
-		add_child(RealVillage.backdrop())
+		add_child(RealVillage.backdrop(-INF, true))
 	else:
 		Scenery.backdrop(self, look["hills"], look["fields"], 3)
 	var wheat: Array[Transform3D] = Scenery.field(Rect2(27, -37, 10, 10), 0.75, 21, 0.25)
@@ -856,7 +855,7 @@ func _build_scenery() -> void:
 		for z: float in [-15.0, -11.0]:
 			Scenery.solid(_nav, self, "cherry_tree", Vector3(x, 0, z), x * 13.0, Vector3(0.4, 2, 0.4))
 	var poplars: Array[Transform3D] = []
-	for x: float in [-20.0, -14.0, -8.0, -2.0, 4.0, 20.0]:
+	for x: float in [-20.0, -7.0, -1.0, 5.0, 20.0]:
 		poplars.append(Scenery.at(Vector3(x, 0, -27.5), x * 7.0))
 	for z: float in [-12.0, -4.0, 14.0]:
 		poplars.append(Scenery.at(Vector3(36.5, 0, z), z * 5.0))
@@ -867,10 +866,11 @@ func _build_scenery() -> void:
 		)
 	for spot: Vector3 in [Vector3(-33, 0, -24), Vector3(-29, 0, -27), Vector3(32, 0, 30), Vector3(28, 0, 34)]:
 		Scenery.solid(_nav, self, "haystack", spot, spot.x * 11.0, Vector3(2, 2, 2))
-	Scenery.solid(_nav, self, "stork_nest", Vector3(-2, 0, -11), 160.0, Vector3(0.4, 5, 0.4))
+	Scenery.solid(_nav, self, "stork_nest", STORK_POS, 160.0, Vector3(0.4, 5, 0.4))
 	Scenery.solid(_nav, self, "zhuravel", Vector3(20, 0, 15), 200.0, Vector3(1.4, 1, 1.4))
+	Blocks.hidden_solid(_nav, Vector3(18.1, 1, 15.7), Vector3(0.4, 2, 0.4))
 	Scenery.solid(_nav, self, "tractor", Vector3(-24, 0, -31), 70.0, Vector3(2.2, 2, 3.2))
-	var pumpkins: Array[Transform3D] = Scenery.field(Rect2(-9, 34, 8, 2.5), 1.3, 31, 0.3)
+	var pumpkins: Array[Transform3D] = Scenery.field(Rect2(-11.5, 34, 5, 2.5), 1.3, 31, 0.3)
 	pumpkins.append_array(Scenery.field(Rect2(33, 9, 3, 4), 1.3, 32, 0.3))
 	add_child(Scenery.scatter("pumpkin", pumpkins))
 	# Each hata's front yard: a wicker fence with clay pots and a painted gate in the middle.
@@ -887,12 +887,12 @@ func _build_scenery() -> void:
 	Scenery.dress_meadow(self, meadow, _clear_of_things)
 
 
-## The password door at door_pos (its house is built by the town).
 ## A realistic town's own door model.
 func _door_leaf() -> String:
-	return ""
+	return "plank_door" if PaintedMaterials.realistic else ""
 
 
+## The password door at door_pos (its house is built by the town).
 func _make_door() -> void:
 	door = PasswordDoor.new()
 	door.leaf = _door_leaf()
@@ -935,7 +935,7 @@ func _populate(life: TownLife) -> void:
 	life.add_wanderer("pig", &"pig", Vector3(-6, 0, 33.5), 3.0)
 	life.add_wanderer("sheep", &"sheep", Vector3(30, 0, 31), 4.0)
 	life.add_wanderer("grandma", &"grandma", Vector3(-24, 0, 10), 5.0)
-	life.add_wanderer("girl", &"girl", Vector3(14, 0, 2), 5.0)
+	life.add_wanderer("girl", &"girl", Vector3(19.4, 0, 0), 4.0)
 	life.add_day_night(TownLife.VILLAGE_LIGHTS)
 	life.add_dress_up(Vector3(-12, 0, 18), Vector3(-20.5, 0, 18))
 	life.add_butterflies(
@@ -951,13 +951,14 @@ func _populate(life: TownLife) -> void:
 
 ## Things he can click in this town: {id, uk, en, pos}.
 func _clickable_things() -> Array[Dictionary]:
+	var water: float = RealRiver.LEVEL if PaintedMaterials.realistic else 0.0
 	return [
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": Vector3(-10, 0, 2)},
 		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": Vector3(16, 0, -6)},
 		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": Vector3(-8, 0, 10)},
 		{"id": &"sunflower", "uk": "соняшник", "en": "sunflower", "pos": Vector3(-17, 0, 12)},
 		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": Vector3(-12, 0, 13)},
-		{"id": &"duck", "uk": "качка", "en": "duck", "pos": Vector3(12, 0, 4)},
+		{"id": &"duck", "uk": "качка", "en": "duck", "pos": Vector3(12, water, 4)},
 		{"id": &"dog", "uk": "собака", "en": "dog", "pos": Vector3(0, 0, 14)},
 		{"id": &"house", "uk": "будинок", "en": "house", "pos": Vector3(4, 0, 8)},
 	]

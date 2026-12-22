@@ -25,6 +25,13 @@ const REPLACES: Dictionary[String, String] = {
 	"tractor": "tractor",
 	"car_own": "car",
 	"sunflower": "sunflower",
+	"gate": "gate",
+	"zhuravel": "zhuravel",
+	"pumpkin": "pumpkin",
+	"wheat": "wheat",
+	"stork_nest": "stork_nest",
+	"reeds": "reeds",
+	"bank_stones": "bank_stones",
 }
 ## The English town's models: they wait together for the parent's yes (`english`).
 const ENGLISH: Dictionary[String, String] = {
@@ -80,6 +87,14 @@ const PROPS: Array[String] = [
 	"balloon_blue",
 	"balloon_yellow",
 	"balloon_green",
+	"bridge",
+	"boat",
+	"flower",
+	"teddy",
+	"kite",
+	"star",
+	"umbrella",
+	"teapot",
 ]
 ## Smooth coloured surfaces: [colour, roughness, metal, lacquer].
 const COATS: Dictionary[String, Array] = {
@@ -97,6 +112,8 @@ const COATS: Dictionary[String, Array] = {
 	"varnish": [Color(0.36, 0.17, 0.06), 0.35, 0.0, 0.6],
 	"bristle": [Color(0.50, 0.38, 0.22), 0.9, 0.0, 0.0],
 	"tin": [Color(0.72, 0.73, 0.74), 0.32, 1.0, 0.0],
+	"star_gold": [Color(0.98, 0.66, 0.03), 0.3, 0.15, 0.8],
+	"blush": [Color(0.93, 0.36, 0.16), 0.5, 0.0, 0.0],
 	"gold": [Color(1.0, 0.72, 0.26), 0.2, 1.0, 0.0],
 	"pearl": [Color(0.93, 0.90, 0.85), 0.16, 0.0, 0.8],
 	"gem_red": [Color(0.55, 0.01, 0.03), 0.04, 0.2, 1.0],
@@ -141,6 +158,8 @@ const SURFACES: Dictionary[String, Array] = {
 	"boards_red": ["wood", Color(0.86, 0.20, 0.13), 1.1, 1.0],
 	"teddy": ["cloth", Color(0.58, 0.36, 0.17), 0.05, 1.5],
 	"awning_blue": ["cloth", Color(0.05, 0.16, 0.42), 0.12, 0.5],
+	"board_blue": ["wood", Color(0.40, 1.10, 2.60), 1.1, 1.0],
+	"board_yellow": ["wood", Color(3.0, 2.0, 0.22), 1.1, 1.0],
 	"soil": ["road_dust", Color(0.42, 0.36, 0.30), 1.0, 1.4],
 	"awning_yellow": ["cloth", Color(0.86, 0.50, 0.05), 0.12, 0.5],
 	"awning_green": ["cloth", Color(0.05, 0.32, 0.15), 0.12, 0.5],
@@ -160,6 +179,10 @@ const PLANTS: Dictionary[String, Array] = {
 	"broadleaf": [Color(0.16, 0.27, 0.07), Color(0.26, 0.40, 0.11), 0.0, 0.5, 0.07, 0.55],
 	"petal_red": [Color(0.62, 0.03, 0.03), Color(0.80, 0.07, 0.04), 0.0, 0.4, 0.07, 0.5],
 	"petal_yellow": [Color(0.85, 0.52, 0.03), Color(0.97, 0.74, 0.08), 0.0, 0.4, 0.07, 0.5],
+	"petal_gold": [Color(0.84, 0.50, 0.0), Color(0.80, 0.63, 0.0), 0.0, 0.25, 0.07, 0.5],
+	"heart": [Color(0.42, 0.17, 0.02), Color(0.62, 0.28, 0.03), 0.0, 0.1, 0.07, 0.85],
+	"reed": [Color(0.15, 0.22, 0.07), Color(0.46, 0.53, 0.20), 0.16, 0.5, 0.22, 0.6],
+	"wheat": [Color(0.62, 0.52, 0.22), Color(0.96, 0.78, 0.38), 0.0, 0.45, 0.16, 0.7],
 	"petal_pink": [Color(0.86, 0.50, 0.52), Color(0.90, 0.32, 0.42), 0.0, 0.4, 0.07, 0.5],
 	"seed": [Color(0.12, 0.12, 0.08), Color(0.14, 0.14, 0.09), 0.0, 0.0, 0.07, 0.7],
 }
@@ -317,6 +340,9 @@ static func _plain(surface: String) -> StandardMaterial3D:
 		"hide":
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = 0.72
+		"gourd":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.5
 		"fleece", "bread":
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = 0.95 if surface == "fleece" else 0.62

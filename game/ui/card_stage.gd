@@ -49,6 +49,8 @@ static var _loaded: bool = false
 var _actors: Array[Dictionary] = []
 var _time: float = 0.0
 var _has_bridge: bool = false
+## Where swimming things float.
+var _water_y: float = 0.0
 var _alone: bool = false
 ## Moving water highlights: [node, speed, from, to] along the water's flow.
 var _ripples: Array[Array] = []
@@ -89,6 +91,7 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 		return
 	var ground: String = row[1].strip_edges()
 	_build_ground(ground)
+	_water_y = RealRiver.CARD_LEVEL if ground == "river" and PaintedMaterials.realistic else 0.0
 	_has_bridge = row[2].contains("bridge ")
 	var first: PackedStringArray = row[2].strip_edges().split(" ", false)
 	_alone = (
@@ -485,6 +488,7 @@ func _move(actor: Dictionary, t: float) -> void:
 		y = Props.bridge_height(p.x) + 0.06
 	match actor["action"]:
 		"swim":
+			y = _water_y
 			node.rotation.z = sin(t * 3.0) * 0.06
 		"kick":
 			y += absf(sin(k * PI * 3.0)) * 0.6
