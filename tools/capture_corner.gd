@@ -85,7 +85,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--time="):
 			_time_of_day = arg.substr(7)
 		elif arg == "--town=england":
-			_scene = "res://game/world/england/england_town.tscn"
+			_scene = "england"
 		elif arg == "--drive":
 			_drives = true
 		elif arg.begins_with("--without="):
@@ -110,6 +110,8 @@ func _initialize() -> void:
 	looks.call("read", OS.get_cmdline_user_args())
 	if _scene == "":
 		_scene = looks.call("village")
+	elif _scene == "england":
+		_scene = looks.call("england")
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)

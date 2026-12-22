@@ -18,6 +18,42 @@ static func ground(field: LandField) -> ShaderMaterial:
 	return mat
 
 
+## The streets, lawns, beach and cliffs of a shaped town.
+static func town(land: HarbourLand) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/town_land.gdshader")
+	for pair: Array in [
+		["meadow", "meadow"],
+		["asphalt", "asphalt"],
+		["paving", "paving"],
+		["dust", "road_dust"],
+		["stones", "road_stones"]
+	]:
+		for map: String in ["albedo", "normal", "orm"]:
+			mat.set_shader_parameter(
+				StringName("%s_%s" % [pair[0], map]), RealMaterials.texture(pair[1], map + ".jpg")
+			)
+	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"map", land.field.masks())
+	mat.set_shader_parameter(&"street_map", land.street_map())
+	mat.set_shader_parameter(&"reach", land.field.reach)
+	mat.set_shader_parameter(&"cells", float(land.field.side))
+	mat.set_shader_parameter(&"half_street", HarbourLand.STREET)
+	return mat
+
+
+## The sea along a shaped coast.
+static func sea(surface: MeshInstance3D, field: LandField) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/wide_sea.gdshader")
+	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"coast", field.masks())
+	mat.set_shader_parameter(&"reach", field.reach)
+	mat.set_shader_parameter(&"cells", float(field.side))
+	surface.material_override = mat
+	return mat
+
+
 ## The far fields: near the shaped ground they are the same meadow.
 static func fields(home: float) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()

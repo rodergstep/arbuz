@@ -414,7 +414,7 @@ func turf(p: Vector2) -> float:
 	var edge: float = (
 		minf(road, bank - 0.45) + (patchy - 0.5) * 1.1 * smoothstep(-0.6, 0.6, bank) + (fine - 0.5) * 0.45
 	)
-	edge = minf(edge, 1.4 - 2.1 * maxf(field.wear(p), 0.0) + (fine - 0.5) * 0.5)
+	edge = minf(edge, 1.4 - 2.1 * maxf(field.read(field.worn, p), 0.0) + (fine - 0.5) * 0.5)
 	var grass: float = smoothstep(-0.35, 0.25, edge - 0.05)
 	var middle: float = field.middle_of_road(p)
 	if middle < 0.6:
@@ -476,7 +476,7 @@ func _meadow(cell: Rect2) -> void:
 		if in_field(p, 0.0) or _in_house(p) or turf(p) < 0.38:
 			continue
 		var air: Vector2 = climate(p)
-		var under_tree: float = maxf(-land.field.wear(p), 0.0)
+		var under_tree: float = maxf(-land.field.read(land.field.worn, p), 0.0)
 		if _rng.randf() < under_tree * 0.75:
 			continue
 		var edge: float = land.field.edge_of_road(p)

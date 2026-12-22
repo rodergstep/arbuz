@@ -55,10 +55,11 @@ func raise(ground: Callable) -> void:
 
 ## The height at p, on the very triangles that are drawn and walked on.
 func height(p: Vector2) -> float:
-	return _read(heights, p)
+	return read(heights, p)
 
 
-func _read(grid: PackedFloat32Array, p: Vector2) -> float:
+## A value of any grid as fine as this one.
+func read(grid: PackedFloat32Array, p: Vector2) -> float:
 	var x: float = clampf((p.x + reach) / CELL, 0.0, side - 1.001)
 	var z: float = clampf((p.y + reach) / CELL, 0.0, side - 1.001)
 	var i: int = int(x)
@@ -79,19 +80,15 @@ func normal(p: Vector2) -> Vector3:
 
 
 func edge_of_road(p: Vector2) -> float:
-	return _read(road_edge, p)
+	return read(road_edge, p)
 
 
 func middle_of_road(p: Vector2) -> float:
-	return _read(road_middle, p)
+	return read(road_middle, p)
 
 
 func from_water(p: Vector2) -> float:
-	return _read(shore, p)
-
-
-func wear(p: Vector2) -> float:
-	return _read(worn, p)
+	return read(shore, p)
 
 
 ## Calls each(index, spot) for every grid point within `radius` of p.

@@ -182,7 +182,7 @@ var _hint_line: String = ""
 
 
 func _configure() -> void:
-	places = PLACES.duplicate()
+	places.merge(PLACES, true)
 	look = ENGLAND_LOOK
 	if RealMaterials.english:
 		look = ENGLAND_LOOK.duplicate()
