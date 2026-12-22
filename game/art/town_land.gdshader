@@ -8,8 +8,7 @@ uniform sampler2D street_map : filter_nearest, repeat_disable; // metres across 
 uniform float reach = 60.0;
 uniform float cells = 241.0;
 uniform float half_street = 2.5;
-uniform vec2 crossings[3]; // where he crosses a street on white stripes
-uniform float quay_edge = -25.5; // north of this the square is laid with setts
+uniform vec3 crossings[3]; // where he crosses a street on white stripes: x, z, metres along the street
 uniform vec3 meadow_tint : source_color = vec3(0.78, 0.80, 0.62); // the far land's
 
 uniform sampler2D meadow_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -112,7 +111,7 @@ void fragment() {
 	sett.x += 0.5 * mod(floor(sett.y), 2.0) + 0.2 * hash(vec2(3.0, floor(sett.y)));
 	vec2 sit = abs(fract(sett) - 0.5) * vec2(0.30, 0.19);
 	float gap = min(0.15 - sit.x, 0.095 - sit.y);
-	float laid = step(1.32, street) * smoothstep(0.1, -0.1, w.y - quay_edge);
+	float laid = step(1.32, street) * step(150.0, texelFetch(street_map, ivec2(floor((w + reach) / (2.0 * reach) * (cells - 1.0) + 0.5)), 0).a);
 	float seen = clamp(1.4 - width * 14.0, 0.0, 1.0);
 	float joint = mix(0.85, smoothstep(0.004, 0.022, gap + (fine - 0.5) * 0.012), seen);
 	vec3 granite = texture(asphalt_albedo, w * 0.9).rgb * 2.1 * mix(vec3(0.78, 0.80, 0.84), vec3(1.16, 1.10, 1.02), hash(floor(sett) + 17.0));
@@ -142,8 +141,7 @@ void fragment() {
 	// White stripes where he crosses; iron covers over the drains.
 	float zebra = 0.0;
 	for (int i = 0; i < 3; i++) {
-		vec2 off = w - crossings[i];
-		zebra = max(zebra, step(abs(off.x), 1.5) * step(abs(off.y), 4.0));
+		zebra = max(zebra, step(abs(along - crossings[i].z), 1.5) * step(distance(w, crossings[i].xy), 5.0));
 	}
 	zebra *= smoothstep(0.25 + width, 0.25, abs(fract(across + 0.5) - 0.5)) * smoothstep(0.0, 0.1, -street - 0.15);
 	tar = mix(tar, vec3(0.70, 0.69, 0.65), zebra * mix(0.55, 1.0, rubbed));
@@ -163,7 +161,7 @@ void fragment() {
 	float sand = step(w.y, 5.0) * smoothstep(5.2, 3.2, bank + (patchy - 0.5) * 2.2) * smoothstep(0.16, 0.08, slope);
 	vec3 beach = texture(dust_albedo, w * 0.30).rgb * mix(vec3(1.20, 1.10, 0.86), vec3(1.04, 0.95, 0.76), fine);
 	beach = mix(beach, texture(stones_albedo, w * 0.55).rgb, smoothstep(0.62, 0.80, noise(w * 0.7 + 21.0)) * 0.8);
-	float rock = smoothstep(0.24, 0.36, slope + (patchy - 0.5) * 0.14 + (fine - 0.5) * 0.10);
+	float rock = smoothstep(0.24, 0.36, slope - 0.16 * smoothstep(-24.0, -18.0, w.y) + (patchy - 0.5) * 0.14 + (fine - 0.5) * 0.10);
 	float layers = noise(vec2((w.x + w.y) * 0.5, v_world.y * 3.4)) * 0.7 + fine * 0.3;
 	vec3 cliff = texture(stones_albedo, vec2(w.x + w.y, v_world.y * 1.4) * 0.30).rgb * mix(vec3(0.62, 0.56, 0.48), vec3(1.10, 1.02, 0.90), layers);
 	float bare = max(max(smoothstep(0.10, -0.10, path), sand), rock);

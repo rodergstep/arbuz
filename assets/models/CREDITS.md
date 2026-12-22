@@ -47,7 +47,7 @@ sun, door, letter, clock, toy train, cup, arrows, newspaper, shoes and the butte
 
 | Files | Source | Licence |
 |---|---|---|
-| `assets/models/village/`: `crag_*`, `armour_*`, `lighthouse`, `garden_wall`, `border`, `thrift`, `gorse`, `house_cream`, `house_stone` | our own work: `tools/blender/harbour_models.py`, `build_england.py`; surfaces are the CC0 sets above | own work |
+| `assets/models/village/`: `crag_*`, `armour_*`, `lighthouse`, `garden_wall`, `border`, `thrift`, `gorse`, `house_cream`, `house_stone`, `town_a` to `town_f`, `hut_*`, `stone_step`, `veg_bed` | our own work: `tools/blender/harbour_models.py`, `town_houses.py`, `build_england.py`; surfaces are the CC0 sets above | own work |
 
 ## The boy and Tygrytsa, new models (2026-12-21)
 

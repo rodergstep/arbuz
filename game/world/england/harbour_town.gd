@@ -5,24 +5,21 @@ extends EnglandTown
 ## EnglandTown's; only the places are new.
 
 const WALL_HIGH: float = 3.0
+const SUN_HIGH: float = 52.0
 ## Model of each plot; the shops and the clock are named after their plots.
 const KINDS: Dictionary[StringName, Array] = {
 	&"bakery": ["bakery", Vector3(6, 4, 5)],
 	&"cafe": ["cafe", Vector3(6, 4, 5)],
 	&"clock": ["clock_tower", Vector3(2.6, 9, 2.6)],
 	&"toys": ["toy_shop", Vector3(6, 4, 5)],
-	&"mews": ["house_cream", Vector3(5, 4.2, 4.5)],
-	&"corner": ["house_stone", Vector3(5, 4.2, 4.5)],
 	&"beach": ["house_cream", Vector3(5, 4.2, 4.5)],
-	&"cliff": ["house_stone", Vector3(5, 4.2, 4.5)],
 	&"garden": ["english_house", Vector3(5, 4.2, 4.5)],
-	&"row_west": ["terrace", Vector3(12.4, 5, 4.6)],
 	&"row_east": ["terrace", Vector3(12.4, 5, 4.6)],
 	&"barn": ["barn", Vector3(6.5, 4.4, 6)],
 }
 const BERTH: Vector2 = Vector2(-4, -36)
 ## On the high street's far pavement: from the street the shelter stands behind the car, never before it.
-const BUS_STOP: Vector2 = Vector2(18.4, 0.2)
+const BUS_STOP: Vector2 = Vector2(9.8, 0.1)
 ## The parked bus stands at the very edge of the quay: nobody passes behind it.
 const PARKED_BUS: Vector2 = Vector2(-26.6, -31.1)
 
@@ -48,7 +45,7 @@ func _configure() -> void:
 	_place_story()
 	treasures = [
 		[&"umbrella", land.on(-39.6, -18.6)],
-		[&"teapot", _by(&"cafe", Vector2(4.4, 1.2))],
+		[&"teapot", _by(&"cafe", Vector2(-4.2, 1.0))],
 		[&"crown", land.on(40.4, -38.6)]
 	]
 	learning_spots = [
@@ -60,7 +57,7 @@ func _configure() -> void:
 		[&"bakery", _by(&"bakery", Vector2(0, 4.4)), 2.5, Vector3(4, 4, 7)],
 		[&"shop", _by(&"toys", Vector2(1.4, 5.2)), 2.5, Vector3(6, 4, 6)],
 		[&"farm", land.on(32.0, 25.0), 3.0, Vector3(-6, 5, 6)],
-		[&"road", land.on(-23.4, 14.2), 3.0, Vector3(6, 5, 6)],
+		[&"road", land.on(-22.6, 14.8), 3.0, Vector3(6, 5, 6)],
 	]
 
 
@@ -71,40 +68,45 @@ func _place_story() -> void:
 		&"by_baker": _by(&"bakery", Vector2(3.0, 5.6)),
 		&"at_door": _by(&"bakery", Vector2(-1.4, 6.2)),
 		&"toy_maker": _by(&"toys", Vector2(0.6, 4.6)),
-		&"by_toy_maker": _by(&"toys", Vector2(0.8, 6.8)),
-		&"farmer": land.on(32.4, 23.4),
-		&"by_farmer": land.on(32.6, 25.8),
+		&"by_toy_maker": _by(&"toys", Vector2(0.8, 6.4)),
+		&"farmer": land.on(33.8, 22.4),
+		&"by_farmer": land.on(32.8, 24.8),
 		&"clock_maker": _by(&"clock", Vector2(3.0, 3.2)),
 		&"by_clock_maker": _by(&"clock", Vector2(3.0, 5.6)),
 		&"party": _square + FESTIVAL_HERO,
-		&"drive_east": land.on(25.4, -12),
-		&"drive_south": land.on(4, 25.6),
-		&"drive_west": land.on(-28.6, 10),
+		&"drive_east": _street(25, -12),
+		&"drive_south": _street(4, 22),
+		&"drive_west": _street(-28, 17),
 		&"apple_1": land.on(-33.0, 17.0),
 		&"apple_2": land.on(-38.6, 12.6),
-		&"apple_3": land.on(-22.4, 31.0),
+		&"apple_3": land.on(-23.6, 31.0),
 		&"egg_1": land.on(29.4, 28.6),
 		&"egg_2": land.on(41.6, 28.4),
 		&"milk": _by(&"cafe", Vector2(0.6, 4.2)),
-		&"flour": land.on(20.8, 0.2),
+		&"flour": land.on(15.8, 6.4),
 		&"balloon_red": land.on(-36.0, 23.0),
 		&"balloon_blue": land.on(15.4, -30.0),
-		&"balloon_yellow": land.on(1.4, 9.4),
-		&"balloon_green": land.on(-10.0, 31.4),
+		&"balloon_yellow": land.on(9.4, 8.6),
+		&"balloon_green": land.on(-5.0, 32.0),
 		&"lost_cow": land.on(33.0, -31.6),
 		&"lost_sheep": land.on(-40.0, 27.0),
 		&"lost_duck": land.on(-37.4, -24.0),
-		&"lost_pig": land.on(-7.0, 8.4),
+		&"lost_pig": land.on(16.4, 9.4),
 		&"home_cow": land.on(35.0, 33.4),
 		&"home_sheep": land.on(37.4, 33.0),
 		&"home_duck": land.on(39.6, 32.4),
 		&"home_pig": land.on(41.6, 31.6),
-		&"number_one": land.on(-13.4, 8.6),
-		&"number_two": land.on(14.4, 8.4),
-		&"number_three": _by(&"mews", Vector2(1.6, 5.0)),
-		&"number_four": _by(&"corner", Vector2(-1.4, 5.0)),
-		&"number_five": land.on(-3.6, 21.4),
+		&"number_one": land.on(-21.4, 17.0),
+		&"number_two": land.on(19.4, 6.8),
+		&"number_three": _by(&"mews", Vector2(1.0, 3.5)),
+		&"number_four": _by(&"corner", Vector2(-1.0, 3.7)),
+		&"number_five": land.on(2.8, 19.8),
 	}
+
+
+## The middle of the street loop nearest to here.
+func _street(x: float, z: float) -> Vector3:
+	return land.loop.points[land.loop.nearest(Vector2(x, z))]
 
 
 ## A spot before a house: the house's own x and z (z towards its front).
@@ -116,6 +118,9 @@ func _by(key: StringName, offset: Vector2) -> Vector3:
 func _build_environment() -> void:
 	super._build_environment()
 	RealLook.smooth_cheaply(get_window())
+	# A higher sun than the village's: the houses stand close, and their shadows would lie on him.
+	for node: Node in find_children("*", "DirectionalLight3D", false, false):
+		(node as DirectionalLight3D).rotation_degrees.x = -SUN_HIGH
 	for node: Node in find_children("*", "WorldEnvironment", false, false):
 		_sky = (node as WorldEnvironment).environment.sky.sky_material
 
@@ -142,7 +147,7 @@ func _build_ground() -> void:
 	_nav.add_child(land.field.body())
 	add_child(land.field.mesh(LandLook.town(land)))
 	var far: MeshInstance3D = land.far_mesh()
-	far.material_override = LandLook.fields(TownLand.REACH)
+	far.material_override = LandLook.fields(TownLand.REACH, true)
 	add_child(far)
 	LandBuild.rim(_nav, land, WALL_HIGH)
 
@@ -153,7 +158,7 @@ func _build_road() -> void:
 
 func _build_river() -> void:
 	var sea: MeshInstance3D = HarbourLand.sea_mesh()
-	_sea = LandLook.sea(sea, land.field)
+	_sea = LandLook.sea(sea, land)
 	add_child(sea)
 	ferry = Node3D.new()
 	ferry.add_child(Blocks.prop("ferry", Vector3.ZERO))
@@ -162,12 +167,15 @@ func _build_river() -> void:
 
 
 func _build_houses() -> void:
-	for key: StringName in KINDS:
-		var row: Array = HarbourLand.PLOTS[key]
-		var size: Vector3 = KINDS[key][1]
+	for key: StringName in land.plots:
+		var row: Array = land.plots[key]
+		var kind: Array = KINDS.get(key, [])
+		if kind.is_empty():
+			kind = [land.homes[key], Vector3(row[2].x * 2.0, 5, 4.5)]
+		var size: Vector3 = kind[1]
 		var at: Vector3 = Vector3(row[0].x, land.floors[key], row[0].y)
 		Blocks.hidden_solid(_nav, at + Vector3(0, size.y / 2.0, 0), size).rotation_degrees.y = row[1]
-		_add_building(KINDS[key][0], at, 180.0 + float(row[1]))
+		_add_building(kind[0], at, 180.0 + float(row[1]))
 	var stop: Vector3 = land.on(BUS_STOP.x, BUS_STOP.y)
 	Blocks.hidden_solid(_nav, stop + Vector3(0, 1.2, -0.2), Vector3(2.8, 2.4, 0.4))
 	_add_building("bus_stop", stop, 180.0)
@@ -201,11 +209,11 @@ func _populate(life: TownLife) -> void:
 			parts.append(part)
 		if not parts.is_empty():
 			SeeThrough.watch(parts[0], parts.slice(1))
-	life.add_wanderer("dog", &"dog", land.on(-10, 9.0), 1.6)
+	life.add_wanderer("dog", &"dog", land.on(6.0, 30.4), 1.4)
 	life.add_wanderer("man", &"man", land.on(-15.6, -29.6), 1.6)
 	life.add_wanderer("woman", &"woman", land.on(11.6, -2.2), 1.8)
 	var lights: Array[Vector3] = []
-	for lamp: Vector2 in HarbourThings.LAMPS:
+	for lamp: Vector2 in things.lamps:
 		lights.append(land.on(lamp.x, lamp.y, 3.3))
 	for key: StringName in [&"bakery", &"cafe", &"toys"]:
 		lights.append(_by(key, Vector2(1.0, 1.9)) + Vector3(0, 2.1, 0))
@@ -218,11 +226,11 @@ func _populate(life: TownLife) -> void:
 
 func _clickable_things() -> Array[Dictionary]:
 	return [
-		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(-20.6, 12.2)},
-		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(7.8, 20.6)},
-		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(3.2, 21.6)},
+		{"id": &"tree", "uk": "дерево", "en": "tree", "pos": land.on(20.8, 10.6)},
+		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(2.4, 13.2)},
+		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(-12.8, 13.4)},
 		{"id": &"house", "uk": "будинок", "en": "house", "pos": _by(&"garden", Vector2.ZERO)},
-		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(10.6, 8.2)},
+		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(12.6, 8.8)},
 	]
 
 

@@ -3,6 +3,7 @@
 // trees along the hedges.
 shader_type spatial;
 
+uniform float downs = 0.0; // 1: the English coast, small hedged fields, woods, low cliffs
 uniform float home = 60.0; // half the side of the shaped ground
 uniform sampler2D dice : filter_nearest, repeat_enable;
 uniform sampler2D meadow_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -62,6 +63,27 @@ void fragment() {
 	float out_of = max(abs(at.x), abs(at.y)) - home;
 	float ragged = out_of + (noise(at * 0.06) - 0.5) * 30.0;
 	float field = smoothstep(9.0, 13.0, ragged) * smoothstep(1.0, 6.0, out_of);
+	if (downs > 0.5) {
+		vec2 bent = at + (vec2(noise(at * 0.031), noise(at * 0.031 + 40.0)) - 0.5) * 26.0;
+		vec2 plot = mat2(vec2(0.90, 0.43), vec2(-0.43, 0.90)) * bent / vec2(27.0, 17.0);
+		plot.x += floor(plot.y) * 0.41;
+		vec2 edge = min(fract(plot), 1.0 - fract(plot)) * vec2(27.0, 17.0);
+		float kind = hash(floor(plot) + 30.0);
+		vec3 crop = mix(vec3(0.105, 0.170, 0.040), vec3(0.200, 0.240, 0.070), hash(floor(plot) + 77.0));
+		crop = kind > 0.86 ? vec3(0.36, 0.28, 0.10) : crop;
+		crop = kind < 0.10 ? vec3(0.21, 0.145, 0.085) : crop;
+		// The plough's lines, and cattle tracks.
+		crop *= 0.88 + 0.12 * sin(plot.y * 60.0) * step(0.5, fract(kind * 7.0)) + 0.24 * (patchy - 0.5);
+		float thick = 1.3 + noise(at * 0.35) * 1.9;
+		float row = smoothstep(thick, thick - 0.9, min(edge.x, edge.y));
+		float copse = smoothstep(0.60, 0.66, noise(at * 0.035 + 60.0) * 0.8 + noise(at * 0.12) * 0.2);
+		vec3 trees = vec3(0.034, 0.070, 0.022) * (0.55 + 0.9 * noise(at * 0.8)) * (0.7 + 0.6 * noise(at * 0.27 + 5.0));
+		crop = mix(crop, trees, max(row, copse) * 0.92);
+		// Where it falls to the sea: earth and pale rock.
+		float brink = smoothstep(2.6, 1.0, v_world.y + noise(at * 0.2) * 1.6) * step(at.y, -70.0);
+		crop = mix(crop, vec3(0.42, 0.35, 0.25) * (0.7 + 0.5 * noise(vec2(at.x * 0.5, v_world.y * 3.0))), brink);
+		col = crop;
+	}
 	ALBEDO = mix(meadow, col, field);
 	NORMAL_MAP = mix(texture(meadow_normal, at * 0.42).rgb, texture(meadow_normal, uv2).rgb, swap);
 	NORMAL_MAP_DEPTH = 0.8 * (1.0 - field);

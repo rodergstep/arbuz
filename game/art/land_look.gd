@@ -39,16 +39,22 @@ static func town(land: HarbourLand) -> ShaderMaterial:
 	mat.set_shader_parameter(&"reach", land.field.reach)
 	mat.set_shader_parameter(&"cells", float(land.field.side))
 	mat.set_shader_parameter(&"half_street", HarbourLand.STREET)
-	mat.set_shader_parameter(&"crossings", PackedVector2Array(HarbourLand.CROSSINGS))
+	mat.set_shader_parameter(&"crossings", land.crossings())
 	return mat
 
 
 ## The sea along a shaped coast.
-static func sea(surface: MeshInstance3D, field: LandField) -> ShaderMaterial:
+static func sea(surface: MeshInstance3D, land: HarbourLand) -> ShaderMaterial:
+	var field: LandField = land.field
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = preload("res://game/art/wide_sea.gdshader")
 	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
 	mat.set_shader_parameter(&"coast", field.masks())
+	mat.set_shader_parameter(&"wide_coast", land.sea_map())
+	var part: Rect2 = HarbourLand.SEA_MAP
+	mat.set_shader_parameter(
+		&"wide_part", Vector4(part.position.x, part.position.y, part.size.x, part.size.y)
+	)
 	mat.set_shader_parameter(&"reach", field.reach)
 	mat.set_shader_parameter(&"cells", float(field.side))
 	surface.material_override = mat
@@ -56,10 +62,11 @@ static func sea(surface: MeshInstance3D, field: LandField) -> ShaderMaterial:
 
 
 ## The far fields: near the shaped ground they are the same meadow.
-static func fields(home: float) -> ShaderMaterial:
+static func fields(home: float, downs: bool = false) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = preload("res://game/art/far_land.gdshader")
 	mat.set_shader_parameter(&"home", home)
+	mat.set_shader_parameter(&"downs", 1.0 if downs else 0.0)
 	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
 	for map: String in ["albedo", "normal", "orm"]:
 		mat.set_shader_parameter(StringName("meadow_" + map), RealMaterials.texture("meadow", map + ".jpg"))

@@ -4,64 +4,59 @@ extends Node3D
 ## trees and the mown lawn, all on HarbourLand's ground. Tall things keep off the south side of the streets,
 ## where the play camera would look through them.
 
-const LAMPS: Array[Vector2] = [
-	Vector2(-13.6, 0.6),
-	Vector2(13.6, 0.6),
-	Vector2(-4.2, -6.4),
-	Vector2(4.2, -6.4),
-	Vector2(-16.0, -28.6),
-	Vector2(10.0, -28.4),
-	Vector2(-31.0, 3.0),
-	Vector2(21.6, -13.2),
-	Vector2(-4.4, 20.8),
-]
 ## Street furniture: model, place, turn, the box he walks round.
 const FURNITURE: Array[Array] = [
-	["phone_box", Vector2(13.4, -10.4), 180.0, Vector3(1.1, 2.6, 1.1)],
-	["post_box", Vector2(-13.2, -5.6), 180.0, Vector3(0.7, 1.4, 0.7)],
-	["bench", Vector2(5.0, 19.0), 180.0, Vector3(1.8, 0.8, 0.6)],
-	["bench", Vector2(-17.0, 9.0), 180.0, Vector3(1.8, 0.8, 0.6)],
+	["phone_box", Vector2(16.4, -31.0), 180.0, Vector3(1.1, 2.6, 1.1)],
+	["post_box", Vector2(-15.6, -6.3), 180.0, Vector3(0.7, 1.4, 0.7)],
+	["bench", Vector2(4.8, 14.6), 180.0, Vector3(1.8, 0.8, 0.6)],
+	["bench", Vector2(-17.8, 14.4), 208.0, Vector3(1.8, 0.8, 0.6)],
+	["bench", Vector2(5.4, 32.6), 180.0, Vector3(1.8, 0.8, 0.6)],
 	["bench", Vector2(36.6, -44.0), 180.0, Vector3(1.8, 0.8, 0.6)],
-	["cafe_table", Vector2(11.4, -3.2), 20.0, Vector3(2.0, 1.0, 0.8)],
-	["cafe_table", Vector2(5.6, -4.4), -35.0, Vector3(2.0, 1.0, 0.8)],
-	["planter", Vector2(-6.6, -5.9), 0.0, Vector3(2.0, 0.6, 0.6)],
-	["planter", Vector2(9.8, -5.9), 0.0, Vector3(2.0, 0.6, 0.6)],
-	["tractor", Vector2(41.6, 19.6), 200.0, Vector3(2.2, 2, 3.2)],
+	["cafe_table", Vector2(10.4, -3.4), 20.0, Vector3(2.0, 1.0, 0.8)],
+	["cafe_table", Vector2(4.8, -4.4), -35.0, Vector3(2.0, 1.0, 0.8)],
+	["planter", Vector2(-12.2, 0.4), 0.0, Vector3(2.0, 0.6, 0.6)],
+	["planter", Vector2(5.2, -6.6), 0.0, Vector3(2.0, 0.6, 0.6)],
+	["tractor", Vector2(42.6, 18.4), 200.0, Vector3(2.2, 2, 3.2)],
 ]
 ## Trees: model, place, size.
 const TREES: Array[Array] = [
-	["tree_b", Vector2(-15.0, -14.6), 0.8],
-	["tree_a", Vector2(14.4, -14.8), 0.85],
-	["tree_a", Vector2(-22.6, -13.0), 0.8],
-	["tree_tall", Vector2(-20.6, 17.6), 0.95],
-	["tree_b", Vector2(10.4, 11.8), 0.8],
-	["tree_a", Vector2(21.6, 10.2), 0.85],
+	["tree_b", Vector2(-14.6, -16.4), 0.75],
+	["tree_a", Vector2(13.6, -16.4), 0.8],
+	["tree_a", Vector2(4.6, -17.8), 0.7],
+	["tree_b", Vector2(22.4, 13.6), 0.75],
 	["tree_old", Vector2(-43.6, -4.4), 1.0],
-	["tree_b", Vector2(-42.0, 9.0), 1.1],
-	["tree_tall", Vector2(-43.4, 20.0), 1.1],
-	["tree_a", Vector2(-34.4, 31.4), 1.0],
-	["tree_b", Vector2(40.6, -9.0), 1.0],
-	["tree_tall", Vector2(42.4, 0.4), 1.05],
-	["tree_a", Vector2(42.6, 11.6), 1.0],
-	["tree_old", Vector2(31.0, 15.6), 0.8],
-	["tree_b", Vector2(30.4, -20.6), 0.8],
+	["tree_b", Vector2(-43.4, 9.0), 1.0],
+	["tree_tall", Vector2(-44.4, 20.0), 1.1],
+	["tree_b", Vector2(41.4, -13.4), 0.9],
+	["tree_tall", Vector2(43.4, 0.4), 1.05],
+	["tree_a", Vector2(44.0, 11.0), 0.9],
+	["tree_b", Vector2(31.0, -23.4), 0.7],
+	["tree_old", Vector2(37.4, 16.8), 0.7],
+	["tree_a", Vector2(-36.8, 20.2), 0.62],
+	["tree_a", Vector2(-32.4, 22.8), 0.58],
+	["tree_b", Vector2(-41.0, 14.6), 0.6],
+	["tree_a", Vector2(-29.0, 31.0), 0.75],
+	["tree_b", Vector2(22.6, 30.2), 0.75],
+	["tree_a", Vector2(-16.4, 16.4), 0.6],
 ]
 ## Copses on the downs round the town: middle, half size, how many.
 const COPSES: Array[Array] = [
 	[Vector2(-53, 24), Vector2(5, 14), 16],
 	[Vector2(-52, -4), Vector2(4.5, 9), 9],
-	[Vector2(-20, 48), Vector2(20, 7), 26],
-	[Vector2(24, 48), Vector2(22, 7), 28],
+	[Vector2(-20, 51), Vector2(20, 5), 24],
+	[Vector2(24, 51), Vector2(22, 5), 26],
 	[Vector2(53, 14), Vector2(5, 16), 18],
 	[Vector2(52, -20), Vector2(4, 8), 8],
 ]
 ## Garden hedges, round the houses and beside the lanes.
 const HEDGES: Array[Array] = [
-	[Vector2(9.4, 21.8), Vector2(22.4, 20.4)],
-	[Vector2(36.4, -8.6), Vector2(39.8, -9.4)],
-	[Vector2(38.6, 10.4), Vector2(41.6, 10.0)],
-	[Vector2(-41.4, 9.0), Vector2(-42.2, 1.0)],
+	[Vector2(-41.8, -6.0), Vector2(-41.2, -14.0)],
+	[Vector2(-37.8, 6.0), Vector2(-36.8, 0.4)],
+	[Vector2(-36.6, 0.2), Vector2(-31.8, -0.6)],
+	[Vector2(38.0, -4.6), Vector2(41.6, 1.6)],
+	[Vector2(39.6, 14.6), Vector2(43.6, 14.2)],
 	[Vector2(28.6, 32.0), Vector2(33.0, 36.0)],
+	[Vector2(9.4, 37.0), Vector2(17.6, 35.8)],
 ]
 ## Rock that shows through the turf: model, place, size.
 const OUTCROPS: Array[Array] = [
@@ -74,26 +69,55 @@ const OUTCROPS: Array[Array] = [
 	["outcrop", Vector2(-43.0, -13.0), 0.8],
 ]
 const WALLS: Array[Array] = [
-	[Vector2(-20.4, 21.6), Vector2(-14.0, 21.9)],
-	[Vector2(-11.4, 21.6), Vector2(-6.4, 21.0)],
-	[Vector2(30.0, -9.8), Vector2(30.8, -16.8)],
-	[Vector2(31.8, 7.6), Vector2(31.2, 1.8)],
-	[Vector2(-34.0, -6.6), Vector2(-33.2, -13.0)],
+	[Vector2(-34.6, -13.0), Vector2(-39.0, -15.0)],
+	[Vector2(34.4, -19.6), Vector2(40.2, -20.2)],
+	[Vector2(33.8, -14.6), Vector2(39.6, -15.0)],
+	[Vector2(34.0, -6.9), Vector2(40.6, -8.0)],
+	[Vector2(40.4, 6.6), Vector2(43.8, 6.8)],
+	[Vector2(-21.6, 36.0), Vector2(-9.6, 36.6)],
+	[Vector2(-24.4, 33.4), Vector2(-21.8, 35.8)],
 ]
 ## Flower borders away from the houses: x, z, turn.
 const BEDS: Array[Vector3] = [
-	Vector3(-5.0, 7.0, 90.0),
-	Vector3(-4.9, 9.3, 95.0),
-	Vector3(-0.7, 7.4, 90.0),
-	Vector3(8.6, 14.6, 40.0),
-	Vector3(2.4, 13.4, -30.0),
-	Vector3(-18.4, 11.8, 10.0),
-	Vector3(-16.2, 11.6, 5.0),
-	Vector3(18.0, 11.0, -8.0),
-	Vector3(-9.0, -21.0, 0.0),
-	Vector3(-6.8, -21.0, 0.0),
-	Vector3(5.0, -20.8, 0.0),
-	Vector3(7.2, -20.8, 0.0),
+	Vector3(1.0, 8.9, 100.0),
+	Vector3(2.4, 17.2, 90.0),
+	Vector3(-1.9, 15.6, 70.0),
+	Vector3(-17.2, 13.2, 28.0),
+	Vector3(-10.4, -21.0, 0.0),
+	Vector3(-8.2, -21.0, 0.0),
+	Vector3(-0.8, -20.6, 0.0),
+	Vector3(1.4, -20.4, 0.0),
+	Vector3(9.4, -20.8, 0.0),
+	Vector3(11.6, -21.0, 0.0),
+	Vector3(20.6, 8.4, -20.0),
+	Vector3(-28.0, 33.0, 40.0),
+]
+## Raised beds of the allotments: x, z, turn.
+const VEG: Array[Vector3] = [
+	Vector3(-16.6, 34.6, 4.0),
+	Vector3(-14.0, 34.8, 4.0),
+	Vector3(-11.4, 35.0, 4.0),
+	Vector3(-6.6, 35.0, -8.0),
+	Vector3(-4.0, 34.6, -8.0),
+	Vector3(-1.4, 34.2, -10.0),
+	Vector3(3.4, 28.6, -8.0),
+	Vector3(6.0, 28.2, -8.0),
+	Vector3(8.6, 27.8, -8.0),
+	Vector3(7.4, 32.8, -6.0),
+	Vector3(36.8, -10.6, 5.0),
+	Vector3(36.6, -12.4, 5.0),
+	Vector3(-34.6, 0.8, 100.0),
+]
+## Sheds in the gardens, beach huts on the quay: model, place, turn.
+const HUTS: Array[Array] = [
+	["hut_red", Vector2(-20.6, 34.2), 30.0],
+	["hut_blue", Vector2(12.6, 27.4), -10.0],
+	["hut_yellow", Vector2(38.6, -17.4), -40.0],
+	["hut_red", Vector2(39.6, 9.0), -80.0],
+	["hut_blue", Vector2(-40.6, 5.0), 70.0],
+	["hut_blue", Vector2(-20.4, -31.9), 0.0],
+	["hut_yellow", Vector2(-17.9, -31.9), 0.0],
+	["hut_red", Vector2(-15.4, -31.9), 0.0],
 ]
 const LIGHTER: Dictionary[String, String] = {
 	"tree_a": "tree_mid", "tree_b": "tree_mid_b", "tree_tall": "tree_tall_mid", "tree_old": "tree_old_mid"
@@ -109,7 +133,10 @@ var land: HarbourLand
 var keep_clear: Array[Vector2] = []
 ## model, x and z, size, turn
 var trees: Array[Array] = []
+var lamps: Array[Vector2] = []
 var _beds: Array[Vector3] = []
+## Dry-stone wall along the top of the upper street, one piece each.
+var _top_wall: PackedVector2Array = PackedVector2Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -130,10 +157,12 @@ func plan() -> void:
 			left -= 1
 	for i: int in 24:
 		land.field.tread(HarbourLand.ARM[0].lerp(HarbourLand.ARM[2], i / 23.0), 3.6)
-	for key: StringName in HarbourLand.PLOTS:
-		if not key in [&"bakery", &"cafe", &"clock"]:
+	for key: StringName in land.plots:
+		if land.from_paving(land.by_house(key, Vector2(0, 4.0))) > 0.6:
 			land.field.tread(land.by_house(key, Vector2(0, 4.0)), 1.6, 0.8)
 	_plan_beds()
+	_plan_lamps()
+	_plan_top_wall()
 
 
 func _free(at: Vector2, apart: float) -> bool:
@@ -152,7 +181,7 @@ func solids(town: HarbourTown) -> void:
 	for tree: Array in trees:
 		if land.inside(tree[1]):
 			_block(town, tree[1], Vector3(0.6, 2.2, 0.6))
-	for lamp: Vector2 in LAMPS:
+	for lamp: Vector2 in lamps:
 		_block(town, lamp, Vector3(0.2, 3.2, 0.2))
 		_prop("lamp", lamp)
 	for row: Array in FURNITURE:
@@ -168,6 +197,14 @@ func solids(town: HarbourTown) -> void:
 		_block(town, row[1], Vector3(1.7, 1.0, 1.2) * float(row[2]))
 	for bed: Vector3 in _beds:
 		_block(town, Vector2(bed.x, bed.y), Vector3(1.9, 0.9, 0.6), bed.z)
+	for bed: Vector3 in VEG:
+		_block(town, Vector2(bed.x, bed.y), Vector3(2.1, 0.6, 1.1), bed.z)
+	for row: Array in HUTS:
+		_block(town, row[1], Vector3(2.0, 2.2, 1.8), row[2])
+		SeeThrough.watch(_prop(row[0], row[1], 180.0 + float(row[2])))
+	for i: int in _top_wall.size() - 2:
+		if i % 2 == 0 and not _gate((_top_wall[i] + _top_wall[i + 2]) / 2.0):
+			LandBuild.wall(town._nav, land.field, _top_wall[i], _top_wall[i + 2], 0.9, 0.5)
 	for bush: Vector3 in HarbourCoast.GORSE:
 		_block(town, Vector2(bush.x, bush.y), Vector3(1.2, 1.0, 1.2) * bush.z)
 	for row: Array in HEDGES + WALLS:
@@ -333,10 +370,10 @@ func grassy(p: Vector2) -> bool:
 		return false
 	if p.y < 0.0 and land.field.from_water(p) < 5.0 and p.x < 0.0:
 		return false
-	for key: StringName in HarbourLand.PLOTS:
-		var row: Array = HarbourLand.PLOTS[key]
+	for key: StringName in land.plots:
+		var row: Array = land.plots[key]
 		var q: Vector2 = (p - (row[0] as Vector2)).rotated(deg_to_rad(row[1])).abs()
-		if q.x < (row[2] as Vector2).x - 0.9 and q.y < 2.9:
+		if q.x < (row[2] as Vector2).x + 0.1 and q.y < 2.7:
 			return false
 	return true
 
@@ -372,19 +409,104 @@ func _gardens() -> void:
 		stones.append_array(
 			LandBuild.row(land.field, PackedVector2Array(row), 2.0, func(_p: Vector2) -> bool: return false)
 		)
+	stones.append_array(_evenly(_top_wall, 2.0, _gate))
 	scatter(self, RealMaterials.mesh("garden_wall"), stones, 0.0, 0.0)
+	var veg: Array[Transform3D] = []
+	for bed: Vector3 in VEG:
+		veg.append(_leaning(bed))
+	scatter(self, RealMaterials.mesh("veg_bed"), veg, 0.0, 0.0)
+	var treads: Array[Transform3D] = []
+	for line: Array[Vector2] in [HarbourLand.STAIRS, HarbourLand.GARDEN_WAY]:
+		treads.append_array(_treads(line))
+	scatter(self, RealMaterials.mesh("stone_step"), treads, 0.0, 0.0)
+
+
+## Lying on the ground as it slopes there.
+func _leaning(bed: Vector3) -> Transform3D:
+	var spot: Transform3D = Scenery.at(land.on(bed.x, bed.y), bed.z)
+	var up: Vector3 = land.field.normal(Vector2(bed.x, bed.y))
+	var axis: Vector3 = Vector3.UP.cross(up)
+	if axis.length() > 0.01:
+		spot.basis = Basis(axis.normalized(), Vector3.UP.angle_to(up)) * spot.basis
+	return spot
+
+
+## Stone steps wherever a way climbs steeply: one for every 15 cm of height.
+func _treads(line: Array[Vector2]) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var way: LandPath = LandPath.lay(PackedVector2Array(line), 0.5)
+	var last: float = land.field.height(way.flat(0))
+	for i: int in way.size() - 1:
+		for k: int in 20:
+			var p: Vector2 = way.flat(i).lerp(way.flat(i + 1), k / 20.0)
+			var h: float = land.field.height(p)
+			if absf(h - last) < 0.15 or land.from_paving(p) < 0.25:
+				continue
+			last = h
+			if land.field.normal(p).y < 0.992:
+				out.append(
+					Scenery.at(
+						land.on(p.x, p.y, 0.02),
+						rad_to_deg(-way.along(i).angle()) + (90.0 if out.size() % 2 == 0 else -90.0)
+					)
+				)
+	return out
 
 
 ## Where the flower borders lie: x, z and turn. Nothing he looks for or walks to is under one.
 func _plan_beds() -> void:
-	for key: StringName in [&"mews", &"corner", &"beach", &"cliff", &"garden"]:
+	for key: StringName in [&"beach", &"garden", &"toys", &"row_east", &"upper_1"]:
 		for side: float in [-1.75, 1.75]:
-			_bed(land.by_house(key, Vector2(side, 2.75)), HarbourLand.PLOTS[key][1])
+			_bed(land.by_house(key, Vector2(side, 2.75)), land.plots[key][1])
 	for bed: Vector3 in BEDS:
 		_bed(Vector2(bed.x, bed.y), bed.z)
 
 
+## A lamp every 17 m, on this side of the street and then on that one.
+func _plan_lamps() -> void:
+	for way: LandPath in [land.loop, land.high]:
+		var side: float = 1.0
+		for i: int in range(9, way.size() - 6, 17):
+			var out: Vector2 = way.along(i).orthogonal() * side * (way.half[i] + 1.05)
+			side = -side
+			# Never between the camera and the street.
+			if out.y > 0.35 * out.length():
+				out = -out
+			var at: Vector2 = way.flat(i) + out
+			var free: bool = land.from_street(at) > 0.5
+			for spot: Vector2 in keep_clear:
+				free = free and spot.distance_to(at) > 1.3
+			for path: LandPath in land.ways.slice(2):
+				free = free and path.flat(path.nearest(at)).distance_to(at) > 1.6
+			# Nor between it and somebody who walks a street behind it.
+			for street: LandPath in [land.loop, land.high]:
+				for p: Vector3 in street.points:
+					free = free and not (absf(p.x - at.x) < 0.7 and at.y - p.z > 0.5 and at.y - p.z < 11.0)
+			if free:
+				lamps.append(at)
+
+
+func _plan_top_wall() -> void:
+	for i: int in land.loop.size():
+		var out: Vector2 = land.loop.along(i).orthogonal()
+		if out.y < 0.0:
+			out = -out
+		var p: Vector2 = land.loop.flat(i) + out * 4.4
+		if land.loop.flat(i).y > 19.0 and out.y > 0.35 and p.x < 27.0:
+			_top_wall.append(p)
+
+
+## Where a path or a gate leaves the top wall open.
+func _gate(p: Vector2) -> bool:
+	for path: LandPath in land.ways.slice(2):
+		if path.flat(path.nearest(p)).distance_to(p) < 2.1:
+			return true
+	return land.from_paving(p) < 0.1
+
+
 func _bed(at: Vector2, yaw: float) -> void:
+	if minf(land.from_paving(at), land.field.edge_of_road(at)) < 0.35:
+		return
 	for spot: Vector2 in keep_clear:
 		if spot.distance_to(at) < 1.7:
 			return

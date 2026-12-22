@@ -51,6 +51,7 @@ func grow() -> void:
 	_bushes()
 	_flowers()
 	_boats()
+	_far_shore()
 
 
 func _place(model: String, at: Vector3, yaw: float, size: float) -> MeshInstance3D:
@@ -148,3 +149,24 @@ func _flowers() -> void:
 func _boats() -> void:
 	for boat: Vector3 in BOATS:
 		_place("boat", Vector3(boat.x, HarbourLand.WATER - 0.05, boat.y), boat.z, 1.0)
+
+
+## Woods and a fishing village across the bay, too far away to be more than shapes.
+func _far_shore() -> void:
+	var woods: Array[Transform3D] = []
+	var homes: Array[Transform3D] = []
+	for i: int in 2600:
+		var p: Vector2 = Vector2(_rng.randf_range(-170, 170), _rng.randf_range(-236, -184))
+		var h: float = land.far_ground(p)
+		if h < HarbourLand.WATER + 1.4:
+			continue
+		var town: float = Vector2((p.x + 46.0) / 3.0, p.y + 200.0).length()
+		if town < 9.0 and h < 6.0:
+			if homes.size() < 22 and i % 3 == 0:
+				homes.append(Scenery.at(Vector3(p.x, h - 0.3, p.y), _rng.randf_range(150, 210), 1.15))
+		elif _drift.get_noise_2d(p.x * 0.28, p.y * 0.4) > 0.20 or i % 14 == 0:
+			woods.append(
+				Scenery.at(Vector3(p.x, h - 0.4, p.y), _rng.randf() * 360.0, _rng.randf_range(0.9, 1.7))
+			)
+	things.scatter(self, RealMaterials.mesh("tree_speck"), woods, 0.0, 0.0, false)
+	things.scatter(self, RealMaterials.mesh("town_e"), homes, 0.0, 0.0, false)

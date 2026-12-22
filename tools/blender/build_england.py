@@ -19,6 +19,7 @@ import card_animals  # noqa: E402
 import farm_animals  # noqa: E402
 import harbour_models  # noqa: E402
 import party  # noqa: E402
+import town_houses  # noqa: E402
 import village_car as vc  # noqa: E402
 
 ONE = (1.0, 1.0, 1.0)
@@ -42,7 +43,7 @@ class Builder(bv.Builder):
         return super().vert(*args, **more)
 
     def build(self, parent=None, recalc=False):
-        leaves = {k for k, name in enumerate(self.slots) if name in ("leaves", "broadleaf", "stem", "lilac") or name.startswith("petal")}
+        leaves = {k for k, name in enumerate(self.slots) if name in ("leaves", "broadleaf", "stem", "lilac") or name.startswith("petal") or name == "cabbage"}
         for i, ids in enumerate(self.faces):
             if self.mats[i] in leaves or any(self.normals[v] is None for v in ids):
                 continue
@@ -937,6 +938,9 @@ def terrace():
         # The third quarter turn faces +X, the first -X.
         t = Matrix.Rotation(math.pi / 2 * k, 3, "Z")
         wall(b, t, 6.0, -d, d, 0, eaves + 0.1, [], "brick_dark" if k == 3 else "brick", top=gable)
+        wall(b, t, 6.02, -d, d, -1.4, 0.2, [], "sandstone")
+    for t in (front, back):
+        wall(b, t, d + 0.03, -6, 6, -1.4, 0.2, [], "sandstone")
     b.build(root)
     r = Builder("Roof")
     roof(r, 6.0, d, eaves, ridge)
@@ -1533,6 +1537,12 @@ def bollard():
 
 MODELS = {
     "english_house": english_house,
+    **{name: lambda name=name: town_houses.town_house(sys.modules[__name__], name) for name in town_houses.HOUSES},
+    "hut_red": lambda: town_houses.shed(sys.modules[__name__], "HutRed", "boards_red"),
+    "hut_blue": lambda: town_houses.shed(sys.modules[__name__], "HutBlue", "board_blue"),
+    "hut_yellow": lambda: town_houses.shed(sys.modules[__name__], "HutYellow", "board_yellow"),
+    "stone_step": lambda: town_houses.steps(sys.modules[__name__]),
+    "veg_bed": lambda: town_houses.veg_bed(sys.modules[__name__], bv),
     "house_cream": lambda: english_house("stucco", "gloss_green", "bay"),
     "house_stone": lambda: english_house("ashlar", "gloss_red", "gable"),
     **{name: lambda name=name: harbour_models.make(Builder, name) for name in harbour_models.SHAPES},

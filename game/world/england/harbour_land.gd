@@ -64,64 +64,91 @@ const HILLS: Array[Vector4] = [
 ## The street round the town: along the harbour, up the east hill, the upper street, down the west hill.
 ## It starts where the high street leaves it.
 const LOOP: Array[Vector2] = [
-	Vector2(-26, 3.6),
-	Vector2(-28.6, -5),
-	Vector2(-26.4, -13),
-	Vector2(-26.4, -20),
-	Vector2(-21, -24.6),
-	Vector2(-11, -25.4),
-	Vector2(0, -24.4),
-	Vector2(10, -25.2),
-	Vector2(19, -24.2),
-	Vector2(24.6, -19),
-	Vector2(25.6, -11),
-	Vector2(23.6, -3.6),
-	Vector2(25.6, 3.4),
-	Vector2(28.4, 10.5),
-	Vector2(27, 18.5),
-	Vector2(20.4, 24.4),
-	Vector2(10, 26.2),
-	Vector2(-1, 24.6),
-	Vector2(-12, 26.4),
-	Vector2(-21, 25.4),
-	Vector2(-27.6, 19.6),
-	Vector2(-28.6, 11.5),
+	Vector2(-26.6, 12.6),
+	Vector2(-23.6, 5.6),
+	Vector2(-25.4, -2.4),
+	Vector2(-30, -8.6),
+	Vector2(-29, -15.4),
+	Vector2(-24.6, -21.4),
+	Vector2(-16, -25),
+	Vector2(-5, -25.6),
+	Vector2(5, -24.2),
+	Vector2(14, -25.2),
+	Vector2(21.6, -22.4),
+	Vector2(25.4, -15.6),
+	Vector2(24.6, -8.6),
+	Vector2(26.4, -2.6),
+	Vector2(30.6, 4.6),
+	Vector2(31.4, 12.6),
+	Vector2(27.4, 19),
+	Vector2(19, 21.8),
+	Vector2(9.4, 21),
+	Vector2(0.6, 23.6),
+	Vector2(-8, 28.2),
+	Vector2(-17.4, 28.6),
+	Vector2(-24.6, 23.6),
+	Vector2(-28.2, 18.4),
 ]
 const HIGH: Array[Vector2] = [
-	Vector2(-26, 3.6),
-	Vector2(-17, 5.2),
-	Vector2(-6, 3.9),
-	Vector2(6, 3.7),
-	Vector2(16, 5.2),
-	Vector2(25.6, 3.4),
+	Vector2(-26.6, 12.6),
+	Vector2(-19.6, 11.2),
+	Vector2(-11, 6.6),
+	Vector2(-2, 4),
+	Vector2(7, 3.8),
+	Vector2(15, 2.2),
+	Vector2(21, -1),
+	Vector2(26.4, -2.6),
 ]
+## The part of the sea whose shore distance is mapped (x, z).
+const SEA_MAP: Rect2 = Rect2(-240, -210, 480, 240)
 const STREET: float = 2.5
 const LANE: float = 1.6
 const TRAIL: float = 0.7
 const PAVEMENT: float = 1.3
-const STEEPEST: float = 0.152
+const STEEPEST: float = 0.17
+## The west street is the old one: narrower, and the steepest.
+const OLD_STREET: float = 2.05
+## A cobbled dead end between the gardens.
+const MEWS: Array[Vector2] = [Vector2(-10.6, 6.4), Vector2(-9.7, 10), Vector2(-9.2, 13.6)]
 ## Paved places: middle and half size (x, z).
 const PAVED: Array[Vector4] = [
-	Vector4(0, -5.6, 14.6, 7.0),
+	Vector4(-3.5, -5.6, 16.5, 7.0),
 	Vector4(-6.5, -30.2, 24.5, 2.8),
 ]
 ## Striped crossings: garden path to the square, the upper street, the way down to the quay.
-const CROSSINGS: Array[Vector2] = [Vector2(-2.6, 3.8), Vector2(0.0, 24.6), Vector2(0.0, -24.4)]
-const POND: Vector2 = Vector2(5.6, 11.6)
+const CROSSINGS: Array[Vector2] = [Vector2(-2.6, 4.1), Vector2(0.6, 23.6), Vector2(-4.0, -25.6)]
+const STAIRS: Array[Vector2] = [Vector2(-3.9, -12), Vector2(-4, -17), Vector2(-4, -22)]
+const GARDEN_WAY: Array[Vector2] = [
+	Vector2(-2.6, 4.2), Vector2(-1.6, 10), Vector2(0.4, 14.6), Vector2(-0.2, 19), Vector2(0.6, 23.6)
+]
+const POND: Vector2 = Vector2(5.2, 11.0)
 const POND_ROUND: float = 2.5
 const PLOTS: Dictionary[StringName, Array] = {
-	&"bakery": [Vector2(-8.6, -9.4), 0.0, Vector2(4.4, 4.2)],
-	&"clock": [Vector2(0, -9.6), 0.0, Vector2(3.4, 3.4)],
-	&"cafe": [Vector2(8.6, -9.4), 0.0, Vector2(4.4, 4.2)],
-	&"mews": [Vector2(-18.6, -7.0), 5.0, Vector2(4.0, 3.8)],
-	&"corner": [Vector2(17.4, -7.2), -6.0, Vector2(4.0, 3.8)],
-	&"toys": [Vector2(-37, 3.2), 10.0, Vector2(4.2, 4.6)],
-	&"beach": [Vector2(-38.6, -8.6), 12.0, Vector2(3.8, 3.8)],
-	&"cliff": [Vector2(34.6, -13.0), -10.0, Vector2(3.8, 4.0)],
-	&"garden": [Vector2(36.4, 5.4), -8.0, Vector2(3.8, 4.4)],
-	&"row_west": [Vector2(-12.6, 18.6), 3.0, Vector2(7.0, 3.6)],
-	&"row_east": [Vector2(16.0, 18.4), -6.0, Vector2(7.0, 3.6)],
-	&"barn": [Vector2(37.6, 22.6), 25.0, Vector2(4.6, 4.4)],
+	&"bakery": [Vector2(-9.0, -9.4), 0.0, Vector2(3.4, 3.6)],
+	&"clock": [Vector2(-0.6, -9.6), 0.0, Vector2(2.4, 2.4)],
+	&"cafe": [Vector2(7.8, -9.4), 0.0, Vector2(3.4, 3.6)],
+	&"toys": [Vector2(-32.4, 4.8), 30.0, Vector2(3.6, 3.4)],
+	&"beach": [Vector2(-37.6, -10.8), 40.0, Vector2(3.2, 3.2)],
+	&"garden": [Vector2(34.4, -2.2), -60.0, Vector2(2.8, 3.0)],
+	&"row_east": [Vector2(15.4, 14.3), -4.0, Vector2(6.4, 3.0)],
+	&"barn": [Vector2(38.6, 22.6), 25.0, Vector2(4.2, 4.0)],
+}
+## Joined houses: the west end of the front line, where they look (degrees from south, + to the east),
+## and each house's name and model.
+const ROWS: Array[Array] = [
+	[Vector2(-18.0, 5.2), 28.0, [[&"mews", "town_b"], [&"high_2", "town_f"]]],
+	[Vector2(-15.9, -7.2), 0.0, [[&"square_1", "town_d"]]],
+	[Vector2(13.0, -3.2), 22.0, [[&"corner", "town_c"], [&"high_4", "town_e"]]],
+	[Vector2(-27.0, -11.2), -53.0, [[&"old_1", "town_e"], [&"old_2", "town_a"]]],
+	[Vector2(29.9, -19.2), -85.0, [[&"east_1", "town_d"], [&"cliff", "town_f"], [&"east_3", "town_b"]]],
+	[Vector2(33.6, 1.4), -60.0, [[&"east_4", "town_a"]]],
+	[Vector2(35.8, 6.6), -85.0, [[&"east_5", "town_e"], [&"east_6", "town_c"]]],
+	[Vector2(-9.0, 21.8), 28.0, [[&"upper_3", "town_c"], [&"upper_4", "town_e"]]],
+	[Vector2(-19.4, 22.4), 0.0, [[&"upper_1", "town_d"], [&"upper_2", "town_f"]]],
+	[Vector2(-6.2, 10.4), -75.0, [[&"mews_2", "town_e"]]],
+]
+const WIDE: Dictionary[String, float] = {
+	"town_a": 4.0, "town_b": 3.4, "town_c": 4.6, "town_d": 3.8, "town_e": 3.6, "town_f": 4.4
 }
 const RIM: Array[Vector2] = [
 	Vector2(-45, -15),
@@ -142,18 +169,21 @@ const RIM: Array[Vector2] = [
 	Vector2(44, -18),
 	Vector2(45, 0),
 	Vector2(46, 18),
-	Vector2(44, 32),
-	Vector2(34, 37),
-	Vector2(14, 36.6),
-	Vector2(-8, 37),
-	Vector2(-28, 36.4),
-	Vector2(-40, 31),
+	Vector2(45, 34),
+	Vector2(36, 40.6),
+	Vector2(14, 42),
+	Vector2(-8, 42.4),
+	Vector2(-28, 40.6),
+	Vector2(-41, 33),
 	Vector2(-45, 16),
 	Vector2(-46, 0),
 ]
 
-## The high street, across the loop.
+## The high street, across the loop, and the cobbled dead end.
 var high: LandPath
+var mews: LandPath
+## Model of each joined house.
+var homes: Dictionary[StringName, String] = {}
 ## For the ground shader and the plants, at every grid point: metres right of the nearest street's middle,
 ## metres along it, metres outside the nearest pavement or square, metres to the nearest crossing.
 var across: PackedFloat32Array = PackedFloat32Array()
@@ -167,8 +197,20 @@ var _ridges: FastNoiseLite = _noise(24, 0.0072)
 
 
 func _init() -> void:
-	plots = PLOTS
+	plots = PLOTS.duplicate()
+	for row: Array in ROWS:
+		var along_row: Vector2 = Vector2.RIGHT.rotated(-deg_to_rad(row[1]))
+		var corner: Vector2 = row[0]
+		for home: Array in row[2]:
+			var wide: float = WIDE[home[1]]
+			var middle: Vector2 = corner + along_row * wide / 2.0 + along_row.orthogonal() * 2.2
+			if (middle - corner).dot(Vector2.DOWN.rotated(-deg_to_rad(row[1]))) > 0.0:
+				middle = corner + along_row * wide / 2.0 - along_row.orthogonal() * 2.2
+			plots[home[0]] = [middle, row[1], Vector2(wide / 2.0, 2.4)]
+			homes[home[0]] = home[1]
+			corner += along_row * wide
 	loop = LandPath.lay(PackedVector2Array(LOOP), STREET, 0.0, true)
+	_narrow_old_street()
 	high = LandPath.lay(PackedVector2Array(HIGH), STREET)
 	rim = LandPath.lay(PackedVector2Array(RIM), 0.2, 0.0, true, false)
 	field.raise(ground)
@@ -183,6 +225,15 @@ func _init() -> void:
 	_hold_quay()
 	field.join(far_ground, FAR_CELL)
 	_map_streets()
+	_set_floors()
+
+
+func _narrow_old_street() -> void:
+	for i: int in loop.size():
+		var p: Vector2 = loop.flat(i)
+		if p.x < -18.0:
+			var t: float = smoothstep(9.0, 5.0, p.y) * smoothstep(-22.0, -18.0, p.y)
+			loop.half[i] = lerpf(STREET, OLD_STREET, t)
 
 
 ## The land before anybody built on it.
@@ -292,10 +343,10 @@ func _measure_shore() -> void:
 
 func _level_plots() -> void:
 	# The square is one level floor; the shops and the clock stand on it.
-	var square: float = field.height(Vector2(0, -3))
-	field.level_plot(Vector2(PAVED[0].x, PAVED[0].y), Vector2(14.8, 7.4), 0.0, square)
-	for key: StringName in PLOTS:
-		var row: Array = PLOTS[key]
+	var square: float = field.height(Vector2(-1, -3))
+	field.level_plot(Vector2(PAVED[0].x, PAVED[0].y), Vector2(16.7, 7.4), 0.0, square)
+	for key: StringName in plots:
+		var row: Array = plots[key]
 		var at: Vector2 = row[0]
 		var turn: float = -deg_to_rad(row[1])
 		var level: float = (field.height(at) + field.height(at + Vector2(0, 3).rotated(turn))) / 2.0
@@ -303,6 +354,21 @@ func _level_plots() -> void:
 			level = square
 		floors[key] = level
 		field.level_plot(at, row[2], row[1], level, 2.0)
+
+
+## A joined house stands with its door step on the ground before it; its foundation goes down the hill.
+func _set_floors() -> void:
+	for key: StringName in homes.keys() + [&"row_east"]:
+		var door: Vector2 = by_house(key, Vector2(0.4, 2.7))
+		floors[key] = field.height(door) + 0.03
+
+
+## A way with steps: it climbs just as the bank does.
+func _stairs(through: Array[Vector2]) -> void:
+	var way: LandPath = LandPath.lay(PackedVector2Array(through), TRAIL + 0.2, 0.0, false, false)
+	for i: int in way.size():
+		way.points[i].y = field.height(way.flat(i))
+	ways.append(way)
 
 
 func _lay_streets() -> void:
@@ -313,12 +379,14 @@ func _lay_streets() -> void:
 	}
 	steepen(high, ends)
 	ways.append(high)
+	_branch(MEWS, 1.5)
+	mews = ways[-1]
 	# The farm lane.
-	_branch([Vector2(26, 19.4), Vector2(30, 23.4), Vector2(33.4, 27.4), Vector2(38, 29.6)], LANE)
+	_branch([Vector2(27.4, 19), Vector2(31, 23.4), Vector2(33.8, 27.4), Vector2(38, 29.6)], LANE)
 	# Up the headland to the lookout.
 	_branch(
 		[
-			Vector2(21.4, -22.6),
+			Vector2(21.6, -22.4),
 			Vector2(26, -27.4),
 			Vector2(31.6, -28.6),
 			Vector2(37.4, -30.4),
@@ -329,23 +397,28 @@ func _lay_streets() -> void:
 		false
 	)
 	# Down to the beach, and to the doors that lie off a street.
-	_branch([Vector2(-26.4, -20), Vector2(-31.6, -21.4), Vector2(-36.4, -23.6)], TRAIL, false)
-	_branch([Vector2(-28.2, -2), Vector2(-32.4, -4.6), Vector2(-37.4, -4.6)], TRAIL, false)
-	_branch([Vector2(-28, 8.6), Vector2(-32, 9.6), Vector2(-36, 8.4)], TRAIL, false)
-	_branch([Vector2(25, -7.4), Vector2(29.6, -7.6), Vector2(33.9, -9.2)], TRAIL, false)
-	_branch([Vector2(27.8, 9.6), Vector2(31.4, 10.8), Vector2(35.8, 9.6)], TRAIL, false)
-	# Through the gardens between the high street and the upper one.
+	_branch([Vector2(-24.6, -21.4), Vector2(-30.6, -22), Vector2(-36.4, -23.6)], TRAIL, false)
+	_branch([Vector2(-30, -8.6), Vector2(-33, -7.4), Vector2(-35.6, -8)], TRAIL, false)
+	_branch([Vector2(-25.4, 9), Vector2(-28.2, 9.4), Vector2(-30.4, 8.2)], TRAIL, false)
+	# Steps: from the square down to the harbour, and from the high street up to the upper one.
+	_stairs(STAIRS)
+	_stairs(GARDEN_WAY)
+	# Through the allotments over the town, and behind the toy shop to the orchard.
 	_branch(
 		[
-			Vector2(-2.6, 4.6),
-			Vector2(-3, 9.6),
-			Vector2(-1.4, 13),
-			Vector2(2.4, 16.4),
-			Vector2(0.6, 20.4),
-			Vector2(0, 24.4)
+			Vector2(-20.6, 27.4),
+			Vector2(-19, 32.6),
+			Vector2(-8, 33.6),
+			Vector2(4, 31.4),
+			Vector2(12.6, 30.4),
+			Vector2(17, 26),
+			Vector2(17.4, 21.8)
 		],
 		TRAIL,
 		false
+	)
+	_branch(
+		[Vector2(-28.2, 18.4), Vector2(-33.4, 16.4), Vector2(-38.4, 10.4), Vector2(-39.6, 2)], TRAIL, false
 	)
 	for way: LandPath in ways:
 		field.trace_road(way)
@@ -371,8 +444,8 @@ func _dig_pond() -> void:
 		pond_level = minf(pond_level, field.height(POND + Vector2.from_angle(TAU * k / 16.0) * 3.3) - 0.06)
 	for k: int in field.heights.size():
 		var away: float = field.spot(k % field.side, k / field.side).distance_to(POND)
-		if away < 9.0:
-			var bank: float = lerpf(pond_level + 0.03, field.heights[k], smoothstep(3.2, 8.0, away))
+		if away < 6.0:
+			var bank: float = lerpf(pond_level + 0.03, field.heights[k], smoothstep(3.2, 5.8, away))
 			field.heights[k] = lerpf(pond_level - 0.5, bank, smoothstep(1.7, POND_ROUND, away))
 			field.shore[k] = minf(field.shore[k], away - POND_ROUND)
 
@@ -392,6 +465,8 @@ func _map_streets() -> void:
 		for area: Vector4 in PAVED:
 			var off: Vector2 = (p - Vector2(area.x, area.y)).abs() - Vector2(area.z, area.w)
 			paved[k] = minf(paved[k], maxf(off.x, off.y))
+		if p.distance_squared_to(MEWS[1]) < 110.0:
+			paved[k] = minf(paved[k], _to_line(p, MEWS) - 1.6)
 
 
 func _map_street(way: LandPath) -> void:
@@ -407,7 +482,8 @@ func _map_street(way: LandPath) -> void:
 			for u: int in range(maxi(lo.x, 0), mini(hi.x, field.side - 1) + 1):
 				var to: Vector2 = field.spot(u, v) - from
 				var t: float = clampf(to.dot(run) / run.length_squared(), 0.0, 1.0)
-				var off: float = (to - run * t).length()
+				# A narrower street has narrower everything: the maps count in full-width metres.
+				var off: float = (to - run * t).length() * STREET / way.half[i]
 				var k: int = v * field.side + u
 				if off < absf(across[k]):
 					across[k] = off if run.cross(to) > 0.0 else -off
@@ -424,6 +500,17 @@ func from_paving(p: Vector2) -> float:
 	return field.read(paved, p)
 
 
+## The striped crossings for the ground shader: x, z, metres along their street.
+func crossings() -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for at: Vector2 in CROSSINGS:
+		var way: LandPath = loop
+		if high.flat(high.nearest(at)).distance_to(at) < loop.flat(loop.nearest(at)).distance_to(at):
+			way = high
+		out.append(Vector3(at.x, at.y, way.nearest(at) * LandPath.STEP))
+	return out
+
+
 ## The street map as a texture: across, along, paving, crossing.
 func street_map() -> ImageTexture:
 	var data: PackedFloat32Array = PackedFloat32Array()
@@ -434,9 +521,27 @@ func street_map() -> ImageTexture:
 		data[k * 4] = across[k]
 		data[k * 4 + 1] = along[k]
 		data[k * 4 + 2] = paved[k]
-		data[k * 4 + 3] = minf(p.distance_to(corners[0]), p.distance_to(corners[1]))
+		# Setts on the quay and in the mews: no crossing is so far away.
+		var setts: bool = (
+			p.y < -25.5 or (_to_line(p, MEWS) < 2.4 and across[k] * signf(across[k]) > STREET + 1.0)
+		)
+		data[k * 4 + 3] = 200.0 if setts else minf(p.distance_to(corners[0]), p.distance_to(corners[1]))
 	return ImageTexture.create_from_image(
 		Image.create_from_data(field.side, field.side, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	)
+
+
+## How far the shore is, for the whole sea: one value every 3 m, metres outside the water.
+func sea_map() -> ImageTexture:
+	var wide: int = int(SEA_MAP.size.x / 3.0)
+	var tall: int = int(SEA_MAP.size.y / 3.0)
+	var data: PackedFloat32Array = PackedFloat32Array()
+	data.resize(wide * tall)
+	for k: int in data.size():
+		var p: Vector2 = SEA_MAP.position + (Vector2(k % wide, k / wide) + Vector2.ONE * 0.5) * 3.0
+		data[k] = clampf(maxf(from_sea(p), ARM_HALF + 0.4 - _to_line(p, ARM)), -60.0, 30.0)
+	return ImageTexture.create_from_image(
+		Image.create_from_data(wide, tall, false, Image.FORMAT_RF, data.to_byte_array())
 	)
 
 
