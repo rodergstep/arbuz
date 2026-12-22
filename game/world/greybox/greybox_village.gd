@@ -974,7 +974,7 @@ func _build_clickables() -> void:
 		if thing["id"] == &"ball":
 			RollingBall.attach(c)
 		else:
-			Solids.attach(c, String(thing["id"]))
+			Solids.attach(c, "lone_sunflower" if thing["id"] == &"sunflower" else String(thing["id"]))
 
 
 func _art_for(id: StringName) -> Node3D:

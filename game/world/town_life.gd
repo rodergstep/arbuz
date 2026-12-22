@@ -12,6 +12,11 @@ const BEND: float = 4.0
 const MEET: float = 1.6
 ## So long it stands and looks at him; then it makes way, so two polite ones never wait for each other.
 const POLITE: float = 2.0
+## His car stands in front of a vehicle this long (seconds): it drives back the way it came, up to TRAIL
+## marks a metre apart, so a narrow bridge is never shut.
+const PATIENCE: float = 1.5
+const TRAIL: int = 14
+const BACK_SPEED: float = 2.2
 ## Warm window lights of the village hatas at night.
 const VILLAGE_LIGHTS: Array[Vector3] = [
 	Vector3(4, 2, 11), Vector3(-30, 2, -5), Vector3(30, 2, 9), Vector3(-4, 2, 33), Vector3(-14, 2, -24)
@@ -110,6 +115,8 @@ func _drive(m: Dictionary, delta: float) -> void:
 		return
 	var dir: Vector3 = to.normalized()
 	var ahead: Vector3 = -node.global_basis.z
+	if _gives_way(m, node, ahead, delta):
+		return
 	# It pulls up softly and sets off softly.
 	var goal: float = 0.0 if _blocked(node, ahead) else float(m["speed"])
 	var pace: float = move_toward(float(m.get("pace", 0.0)), goal, (5.0 if goal == 0.0 else 1.5) * delta)
@@ -122,6 +129,33 @@ func _drive(m: Dictionary, delta: float) -> void:
 		node.rotation.y = atan2(-dir.x, -dir.z)
 	ahead = -node.global_basis.z
 	node.global_position = _on_ground(node.global_position + Vector3(ahead.x, 0, ahead.z) * pace * delta)
+	var trail: Array = m.get_or_add("trail", [])
+	if trail.is_empty() or (trail.back()[0] as Vector3).distance_to(node.global_position) > 1.0:
+		trail.append([node.global_position, node.rotation.y, m["next"]])
+		if trail.size() > TRAIL:
+			trail.pop_front()
+
+
+## Nose to nose with his car it backs off along its own trail, until the car is past or the trail ends.
+func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bool:
+	var trail: Array = m.get("trail", [])
+	var his: bool = town.car.driving and _in_front(node, ahead, town.car.global_position, 1.5)
+	m["patience"] = float(m.get("patience", 0.0)) + delta if his else 0.0
+	if float(m["patience"]) < PATIENCE or trail.is_empty():
+		return false
+	if _blocked(node, -ahead):
+		return true
+	m["pace"] = 0.0
+	var mark: Array = trail.back()
+	var to: Vector3 = (mark[0] as Vector3) - node.global_position
+	to.y = 0.0
+	var step: float = BACK_SPEED * delta
+	node.global_position = _on_ground(node.global_position + to.limit_length(step))
+	node.rotation.y = lerp_angle(node.rotation.y, float(mark[1]), minf(step / maxf(to.length(), step), 1.0))
+	m["next"] = mark[2]
+	if to.length() <= step:
+		trail.pop_back()
+	return true
 
 
 func _on_ground(at: Vector3) -> Vector3:
@@ -182,7 +216,9 @@ func _meets_him(node: Node3D) -> bool:
 			continue
 		var to: Vector3 = who.global_position - node.global_position
 		to.y = 0.0
-		if to.length() < MEET and to.normalized().dot(-node.global_basis.z) > 0.3:
+		var facing: bool = to.normalized().dot(-node.global_basis.z) > 0.3
+		# From behind too, when it stands in his way.
+		if to.length() < MEET and (facing or (who == town.hero and town.hero.is_walking())):
 			return true
 	return false
 
@@ -199,14 +235,22 @@ func _car_comes(at: Vector3) -> bool:
 ## Out of the way of whoever comes from `from` along `way`, to the side it is nearer to.
 func _step_aside(m: Dictionary, from: Vector3, way: Vector3) -> void:
 	var node: Node3D = m["node"]
-	var side: Vector3 = Vector3(way.x, 0, way.z).cross(Vector3.UP).normalized()
-	if side.dot(node.global_position - from) < 0.0:
-		side = -side
-	if _free_way(node, side * 3.0) < 0.6:
-		side = -side
+	var off: Vector3 = (
+		Vector3(node.global_position.x - from.x, 0, node.global_position.z - from.z).normalized()
+	)
+	var line: Vector3 = Vector3(way.x, 0, way.z).normalized()
+	# Out of the line he goes on, away from him, and where there is room: also straight back out of a gap.
+	var best: Vector3 = Vector3.ZERO
+	var most: float = -INF
+	for i: int in 12:
+		var to: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12.0)
+		var good: float = 2.0 * _free_way(node, to * 3.0) - absf(to.dot(line)) * 0.5 + to.dot(off) * 0.6
+		if good > most:
+			most = good
+			best = to
 	m["hop_aside"] = 1.8
 	m["wait"] = 0.0
-	m["target"] = node.global_position + side * 3.0
+	m["target"] = node.global_position + best * 3.0 * _free_way(node, best * 3.0)
 
 
 ## A random place near its home that it can walk to straight, without going through anything.
@@ -234,19 +278,20 @@ func _free_way(node: Node3D, motion: Vector3) -> float:
 
 ## True when the hero, his car or anybody else is just ahead: the vehicle waits (they always stop).
 func _blocked(node: Node3D, dir: Vector3) -> bool:
-	var pos: Vector3 = node.global_position
 	var others: Array[Node3D] = [town.hero, town.car]
 	for m: Dictionary in _movers:
 		if m["node"] != node:
 			others.append(m["node"])
 	for other: Node3D in others:
-		if other == null or not other.visible:
-			continue
-		var to: Vector3 = other.global_position - pos
-		to.y = 0.0
-		if to.length() < STOP_DISTANCE and to.normalized().dot(dir) > 0.5:
+		if other != null and other.visible and _in_front(node, dir, other.global_position):
 			return true
 	return false
+
+
+func _in_front(node: Node3D, dir: Vector3, spot: Vector3, stretch: float = 1.0) -> bool:
+	var to: Vector3 = spot - node.global_position
+	to.y = 0.0
+	return to.length() < STOP_DISTANCE * stretch and to.normalized().dot(dir) > 0.5
 
 
 ## People (our own models with LegL/LegR/ArmL/ArmR joints) swing their arms and legs as they walk.

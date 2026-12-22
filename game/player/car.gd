@@ -15,7 +15,7 @@ signal honked
 const MAX_SPEED: float = 7.0
 const ACCEL: float = 8.5
 const BRAKE: float = 10.0
-const TURN_RATE: float = 2.6
+const TURN_RATE: float = 1.9
 ## The tightest circle it drives (metres).
 const TURN_RADIUS: float = 1.7
 ## After a head-on bump it goes back this long, turning to where he wants to go.
@@ -69,6 +69,7 @@ var _bump_timer: float = 0.0
 var _fall_speed: float = 0.0
 var _body: Node3D
 var _moving: bool = false
+var _wheels: CarWheels
 ## Body paint: [mesh, surface, original colour] for every surface in the body's colour family.
 var _paint_parts: Array[Array] = []
 ## The realistic car has one glossy coat instead.
@@ -105,6 +106,7 @@ func _ready() -> void:
 	_body = Node3D.new()
 	_tilt.add_child(_body)
 	_body.add_child(ModelPainter.load_model(model_name))
+	_take_wheels()
 	_find_body_paint()
 	# Not positional: the camera is far above, and a toddler should always hear his car.
 	_engine = AudioStreamPlayer.new()
@@ -125,6 +127,15 @@ func _ready() -> void:
 	area.add_child(pick)
 	area.set_meta(&"car", self)
 	add_child(area)
+
+
+func _take_wheels() -> void:
+	var shells: Array[Node] = _body.find_children("*", "MeshInstance3D", true, false)
+	# The toy car of the old look comes in many pieces and keeps its stiff wheels.
+	if shells.size() == 1:
+		_wheels = CarWheels.take_from(shells[0] as MeshInstance3D)
+	if _wheels != null:
+		_tilt.add_child(_wheels)
 
 
 func _notification(what: int) -> void:
@@ -395,7 +406,9 @@ func _drive_round() -> void:
 	if _tries > TRIES:
 		_has_target = false
 		return
-	_path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()])
+	if not _path.detour(get_world_3d(), paths, global_position, 1.0, [4.0, 7.0, 10.0], [get_rid()]):
+		# It cut a corner, or the way is free again: planned anew from here.
+		_path.plan(paths, global_position, _path.end())
 
 
 ## Pitch and roll from the ground under the four wheels, softened by the springs.
@@ -414,6 +427,9 @@ func _follow_ground(delta: float) -> void:
 	var springs: Vector2 = Vector2(push, -clampf(side, -12.0, 12.0)) * SPRINGS
 	_lean = _lean.lerp(springs, 1.0 - exp(-6.0 * delta))
 	_body.rotation = Vector3(_lean.x, 0.0, _lean.y)
+	if _wheels != null:
+		var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
+		_wheels.roll(velocity.length() * signf(_speed), yaw_rate, delta)
 
 
 func _ground(off: Vector3) -> float:

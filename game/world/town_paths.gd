@@ -4,8 +4,7 @@ extends RefCounted
 ## everything that stands still, wherever it hangs in the town (Blocks.STILL).
 
 const WALKER: float = 0.5
-## Room enough to turn round anywhere on its way.
-const CAR: float = 1.75
+const CAR: float = 1.5
 
 
 ## Bakes both, for him starting at `on_foot` and his car at `by_car`. The walkers' mesh is the region's own

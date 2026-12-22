@@ -54,6 +54,7 @@ var _resting: bool = true
 var _place: Vector3 = Vector3.ZERO
 var _replan: float = 0.0
 var _stuck: float = 0.0
+var _own_way: float = 0.0
 var _went_round: bool = false
 ## Where she stands to show him the goal.
 var _help_at: Vector3 = Vector3.ZERO
@@ -160,7 +161,8 @@ func _watch_leader(delta: float) -> void:
 		return
 	_leader_pace = lerpf(_leader_pace, step.length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	if step.length() > 0.2 * delta:
-		_leader_way = _leader_way.slerp(step.normalized(), 1.0 - exp(-6.0 * delta)).normalized()
+		var turned: Vector3 = _leader_way.lerp(step.normalized(), 1.0 - exp(-6.0 * delta))
+		_leader_way = turned.normalized() if turned.length() > 0.1 else step.normalized()
 
 
 ## The velocity she would like now.
@@ -183,6 +185,16 @@ func _wish(delta: float) -> Vector3:
 		_went_round = true
 		if _go_round():
 			_replan = 1.5
+	_own_way = maxf(0.0, _own_way - delta)
+	if not helps and _stuck < 0.5 and _own_way <= 0.0:
+		var in_step: Vector3 = _keep_step()
+		if in_step != Vector3.INF:
+			_replan = 0.0
+			_stuck = _stuck + delta if pace() < 0.3 and in_step.length() > 0.5 else 0.0
+			_resting = in_step.length() < 0.25 and _leader_pace < 0.5
+			return in_step
+		# Something is in between: one decision for a while, or she would dither.
+		_own_way = 0.7
 	if _replan <= 0.0:
 		_replan = 0.2
 		_place = _help_at if helps else _place_beside_him()
@@ -200,6 +212,19 @@ func _wish(delta: float) -> Vector3:
 	var hurry: float = 0.0 if helps else _leader_pace
 	var fast: float = minf(hurry + 1.7 * left, _stopping(left) + hurry)
 	return _round(_path.way(global_position), left) * clampf(fast, 0.7, CATCH_UP)
+
+
+## Near her place and nothing in between: she goes as he goes, and closes the gap little by little.
+## Vector3.INF when she has to walk a way there first.
+func _keep_step() -> Vector3:
+	var gap: Vector3 = _flat(_place_beside_him() - global_position)
+	var solid: int = Blocks.SOLID & ~Blocks.LAYER_BALL
+	if gap.length() > 2.0 or _open(gap.normalized(), gap.length(), solid) < 0.98:
+		return Vector3.INF
+	if _leader_pace > 0.5 and _open(_leader_way, 0.5 * _leader_pace, solid) < 0.98:
+		return Vector3.INF
+	var wish: Vector3 = _leader_way * _leader_pace + gap * 1.8
+	return wish.limit_length(CATCH_UP)
 
 
 ## Beside him and half a step back; the side she is on already, when there is room.

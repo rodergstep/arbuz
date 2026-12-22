@@ -60,12 +60,13 @@ func detour(
 			var there: Vector3 = NavigationServer3D.map_get_closest_point(map, spot)
 			if _flat(there - spot).length() > 0.3 or not is_open(world, from, there, size, skip):
 				continue
+			# Straight there on foot too, not over the river.
+			if _length(NavigationServer3D.map_get_path(map, from, there, true)) > step + 1.0:
+				continue
 			var on: PackedVector3Array = NavigationServer3D.map_get_path(map, there, goal, true)
 			if on.size() < 2:
 				continue
-			var far: float = step
-			for k: int in on.size() - 1:
-				far += _flat(on[k + 1] - on[k]).length()
+			var far: float = step + _length(on)
 			var leg: Vector3 = _flat(on[1] - there).limit_length(step + 1.0)
 			if far < shortest and is_open(world, there, there + leg, size, skip):
 				shortest = far
@@ -75,6 +76,13 @@ func detour(
 	_points = best
 	_next = 0
 	return true
+
+
+static func _length(points: PackedVector3Array) -> float:
+	var sum: float = 0.0
+	for i: int in points.size() - 1:
+		sum += _flat(points[i + 1] - points[i]).length()
+	return sum
 
 
 ## Nothing stands on the straight way from `a` to `b` for somebody this wide (`size`: half the width).

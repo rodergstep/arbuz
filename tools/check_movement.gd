@@ -3,7 +3,8 @@ extends SceneTree
 ## speed. No window needed. The boy runs a tour of random clicks through the town; every physics step the
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england --case=things|tour|drive|ball
+##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england \
+##   --case=things|tour|drive|ball|together
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/greybox/greybox_village.tscn",
@@ -60,6 +61,8 @@ func _run() -> void:
 			await _drive()
 		"ball":
 			await _ball()
+		"together":
+			await _together()
 		_:
 			_judge("unknown case", false)
 	print("MOVEMENT %s %s fails=%d" % [_town_name, _case, _fails])
@@ -232,6 +235,28 @@ func _ball() -> void:
 		"its word went with it",
 		_flat((ball.get_parent() as Node3D).global_position - ball.global_position) < 0.1
 	)
+
+
+## He runs straight on for some seconds: she runs beside him, steadily and without wagging.
+func _together() -> void:
+	for way: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(1, 0, 1).normalized()]:
+		_push(way)
+		await _steps(70)
+		var swings: int = 0
+		var side: float = 0.0
+		var turned: float = 0.0
+		var body: Node3D = _friend.get("_body")
+		for i: int in 90:
+			var was: float = body.rotation.y
+			await physics_frame
+			var step: float = rad_to_deg(angle_difference(was, body.rotation.y))
+			turned = turned + step if signf(step) == side else step
+			side = signf(step)
+			if absf(turned) > 12.0 and absf(turned - step) <= 12.0:
+				swings += 1
+		_push(Vector3.ZERO)
+		_judge("beside him: she swung round %d times in 1.5 s" % swings, swings <= 3)
+		await _steps(40)
 
 
 ## No talk and no ferry on the way.
