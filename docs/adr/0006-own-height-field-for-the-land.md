@@ -27,10 +27,10 @@ two scales of noise, house plots, roads, river, pond, then it joins the coarser 
 - **One grid, no second formula.** The mesh you see, the `HeightMapShape3D` you walk on, `Land.height()` and
   all plants read the same triangles. Distances to roads and water are baked from the same curves into one
   texture for the ground shader.
-- **Roads and rivers are curves** (`LandPath`): a road is level across, climbs at most 8 degrees and has
+- **Roads and rivers are curves** (`LandPath`): a road is level across, climbs at most 8 degrees (9 in England) and has
   soft shoulders; a river falls evenly, with steep outer banks and shallow inner ones.
 - **Positions are (x, z).** `Land.place()` gives the height. Without a field the ground is flat, so the
-  English town and the old look work as before.
+  old look works as before.
 - Quest steps name places (`QuestStep.places`); each town says where they are.
 
 ## Consequences
@@ -40,3 +40,4 @@ two scales of noise, house plots, roads, river, pond, then it joins the coarser 
   plants and the collision together.
 - Code that puts something in a town must ask `Land`, never assume `y = 0`.
 - Features smaller than 0.5 m (wheel ruts) are drawn by the shader, not the grid.
+- The English town uses the same system (`HarbourLand`); what both share is in `TownLand`.
