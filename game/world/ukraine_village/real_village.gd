@@ -182,6 +182,8 @@ static func add_solids(nav: Node3D) -> void:
 	Blocks.hidden_solid(nav, HATA + Vector3(3.0, 0.6, 0), Vector3(0.9, 1.2, 2.4))
 	for x: float in [-2.6, 2.6]:
 		Blocks.hidden_solid(nav, HATA + Vector3(x, 0.5, 5.2), Vector3(3.0, 1.0, 0.2))
+	# Its panels down the west side.
+	Blocks.hidden_solid(nav, HATA + Vector3(-5.1, 0.5, 2.2), Vector3(0.2, 1.0, 6.0))
 
 
 func _ready() -> void:

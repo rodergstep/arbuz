@@ -86,8 +86,14 @@ func _along_path(delta: float) -> Vector3:
 		_tries += 1
 		_stuck = 0.0
 		_nearest = INF
-		if _tries > TRIES or not _go_round():
+		if _tries > TRIES:
 			left = 0.0
+		elif not _go_round():
+			# Shut in for now (a pig in the gateway): it makes way soon, so he tries the plain way again.
+			_path.plan(get_world_3d().navigation_map, global_position, _path.end())
+			left = _path.left(global_position)
+		else:
+			left = _path.left(global_position)
 	if left < THERE:
 		_has_target = false
 		arrived.emit()

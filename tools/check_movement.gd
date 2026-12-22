@@ -170,6 +170,7 @@ func _drive() -> void:
 	var deepest: float = 0.0
 	var inside: int = 0
 	var arrived: int = 0
+	var grazes: int = 0
 	for i: int in 16:
 		var goal: Vector3 = Vector3(_rng.randf_range(-34, 34), 0, _rng.randf_range(-27, 34))
 		_no_story()
@@ -180,13 +181,16 @@ func _drive() -> void:
 			await physics_frame
 			frames += 1
 			var deep: float = _depth(_car, STILL | 32)
+			if deep > DEEP and _only_grazes(_car, STILL | 32):
+				grazes += 1
+				deep = 0.0
 			deepest = maxf(deepest, deep)
 			inside += int(deep > DEEP)
 			if deep > DEEP:
 				print(
 					(
 						"  car %.2f deep at %s: %s"
-						% [deep, _car.global_position.snappedf(0.1), _beside(_car.global_position)]
+						% [deep, _car.global_position.snappedf(0.1), _touching(_car, STILL | 32)]
 					)
 				)
 		var miss: float = _flat(_car.global_position - end)
@@ -201,6 +205,7 @@ func _drive() -> void:
 			)
 	_judge("the car got where it was sent %d of 16" % arrived, arrived >= 15)
 	_judge("the car: deepest %.2f m, %d steps inside something" % [deepest, inside], inside < 10)
+	print("  %d steps where a corner only grazed something" % grazes)
 	_car.call("stop")
 	await _steps(90)
 	_town.call("_exit_car")
@@ -257,7 +262,7 @@ func _together() -> void:
 			if absf(turned) > 12.0 and absf(turned - step) <= 12.0:
 				swings += 1
 		_push(Vector3.ZERO)
-		_judge("beside him: she swung round %d times in 3.3 s" % swings, swings <= 6)
+		_judge("beside him: she swung round %d times in 3.3 s" % swings, swings <= 3)
 		await _steps(40)
 
 
@@ -309,6 +314,49 @@ func _depth(who: CharacterBody3D, mask: int) -> float:
 			if absf(apart.y) < maxf(absf(apart.x), absf(apart.z)):
 				deepest = maxf(deepest, _flat(apart))
 	return deepest
+
+
+## Where a corner just grazes a thing the engine's contact points can lie far apart. Real depth: moved
+## out by DEEP in some direction the body is free.
+func _only_grazes(who: CharacterBody3D, mask: int) -> bool:
+	var space: PhysicsDirectSpaceState3D = root.world_3d.direct_space_state
+	for i: int in 16:
+		var out: Vector3 = Vector3(DEEP, 0.05, 0).rotated(Vector3.UP, TAU * i / 16.0)
+		var free: bool = true
+		for node: Node in who.get_children():
+			var shape: CollisionShape3D = node as CollisionShape3D
+			if shape == null or shape.disabled:
+				continue
+			var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+			query.shape = shape.shape
+			query.transform = shape.global_transform.translated(out)
+			query.collision_mask = mask
+			query.exclude = [who.get_rid()]
+			free = free and space.intersect_shape(query, 1).is_empty()
+		if free:
+			return true
+	return false
+
+
+## What the body's shapes reach into, and the pairs of points that say so.
+func _touching(who: CharacterBody3D, mask: int) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var space: PhysicsDirectSpaceState3D = root.world_3d.direct_space_state
+	for node: Node in who.get_children():
+		var shape: CollisionShape3D = node as CollisionShape3D
+		if shape == null or shape.disabled:
+			continue
+		var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = shape.global_transform.translated(Vector3(0, 0.05, 0))
+		query.collision_mask = mask
+		query.exclude = [who.get_rid()]
+		for hit: Dictionary in space.intersect_shape(query, 8):
+			var body: CollisionObject3D = hit["collider"]
+			var part: Node3D = body.shape_owner_get_owner(body.shape_find_owner(hit["shape"]))
+			out.append("%s at %s" % [body.name, part.global_position.snappedf(0.1)])
+		out.append(str(space.collide_shape(query, 16)))
+	return out
 
 
 ## Names and places of the solid things around a spot.

@@ -20,8 +20,12 @@ const BESIDE: float = 1.35
 const BEHIND: float = 0.6
 const PLACE: float = 1.48
 const HAND_TURN: float = 1.15
-## She changes sides no more often than this (seconds).
-const HAND_AGE: float = 1.2
+## So long she keeps a side before she goes back to the one she likes better, and so long a side may be shut
+## before she leaves it (seconds).
+const HAND_AGE: float = 3.0
+const SHUT_AGE: float = 1.0
+## Her place swings round behind him at most this far ahead of where she is (radians).
+const LEAD: float = 0.9
 const LET_GO: float = 2.3
 const TOO_NEAR: float = 0.85
 ## So far behind (or stuck so long) she comes back from where nobody looks.
@@ -64,7 +68,8 @@ var _went_round: bool = false
 var _help_at: Vector3 = Vector3.ZERO
 ## Which side of him she keeps to, the way he goes, and how fast.
 var _hand: float = 1.0
-var _hand_age: float = 0.0
+var _hand_age: float = HAND_AGE
+var _shut_time: float = 0.0
 var _turned: float = HAND_TURN
 var _leader_was: Vector3 = Vector3.ZERO
 var _leader_way: Vector3 = Vector3(0, 0, -1)
@@ -168,8 +173,14 @@ func _watch_leader(delta: float) -> void:
 		return
 	_leader_pace = lerpf(_leader_pace, step.length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	if step.length() > 0.2 * delta:
-		# By the angle: blending the two directions would never get round when he turns right back.
 		var turn: float = _leader_way.signed_angle_to(step.normalized(), Vector3.UP)
+		if absf(turn) > 2.0:
+			# He turns right back: his right is now his left, and she stays on the side where she is.
+			_leader_way = step.normalized()
+			_hand = -_hand
+			_turned = -_turned
+			_shut_time = 0.0
+			return
 		_leader_way = _leader_way.rotated(Vector3.UP, turn * (1.0 - exp(-8.0 * delta))).normalized()
 
 
@@ -194,6 +205,13 @@ func _wish(delta: float) -> Vector3:
 		if _go_round():
 			_replan = 1.5
 	_own_way = maxf(0.0, _own_way - delta)
+	if not helps and _in_his_way():
+		# She runs his way too, slower, until he is past and her place is free; where something stands
+		# ahead of her she lets him by, looking where he goes.
+		_own_way = 0.0
+		_stuck = 0.0
+		var clear: bool = _open(_leader_way, 0.8, Blocks.STILL) > 0.95
+		return _leader_way * (_leader_pace * 0.6 if clear else 0.15)
 	if not helps and _stuck < 0.5 and _own_way <= 0.0:
 		var in_step: Vector3 = _keep_step()
 		if in_step != Vector3.INF:
@@ -221,6 +239,12 @@ func _wish(delta: float) -> Vector3:
 	var hurry: float = 0.0 if helps else _leader_pace
 	var fast: float = minf(hurry + 1.7 * left, _stopping(left) + hurry)
 	return _round(_path.way(global_position), left) * clampf(fast, 0.7, CATCH_UP)
+
+
+## He comes running up from behind and passes close by her.
+func _in_his_way() -> bool:
+	var off: Vector3 = _flat(global_position - follow.global_position)
+	return off.length() < 1.6 and _leader_pace > 1.0 and off.dot(_leader_way) > -0.3
 
 
 ## Near her place and nothing in between: she goes as he goes, and closes the gap little by little.
@@ -253,18 +277,21 @@ func _choose_place(delta: float) -> void:
 		# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z).
 		likes = -signf(right.z)
 	var shut: bool = not _has_room_at(_hand)
-	if _hand_age > HAND_AGE and (likes != _hand or shut):
+	_shut_time = _shut_time + delta if shut else 0.0
+	# A bush she passes is no reason to change sides: she tucks in behind him until it is past.
+	if (likes != _hand and _hand_age > HAND_AGE) or _shut_time > SHUT_AGE:
 		var other: float = likes if likes != _hand else -_hand
 		if _has_room_at(other):
 			_hand = other
 			_hand_age = 0.0
+			_shut_time = 0.0
 			shut = false
 	# From where she really is: she never cuts through him to get to her place.
 	var off: Vector3 = _flat(global_position - follow.global_position)
 	if off.length() < 3.0:
 		var mine: float = (-_leader_way).signed_angle_to(off, Vector3.UP)
-		if absf(mine - _turned) > 0.9:
-			_turned = clampf(mine, -HAND_TURN, HAND_TURN)
+		mine = clampf(mine, -HAND_TURN, HAND_TURN)
+		_turned = clampf(_turned, mine - LEAD, mine + LEAD)
 	var goal_turn: float = 0.0 if shut else _hand * HAND_TURN
 	_turned = lerpf(_turned, goal_turn, 1.0 - exp(-3.0 * delta))
 

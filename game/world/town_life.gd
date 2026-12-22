@@ -118,8 +118,10 @@ func _drive(m: Dictionary, delta: float) -> void:
 	if _gives_way(m, node, ahead, delta):
 		return
 	# It pulls up softly and sets off softly.
-	var goal: float = 0.0 if _blocked(node, ahead) else float(m["speed"])
+	var goal: float = 0.0 if _blocked(node, ahead) or _meets_car(node, ahead * 1.2) else float(m["speed"])
 	var pace: float = move_toward(float(m.get("pace", 0.0)), goal, (5.0 if goal == 0.0 else 1.5) * delta)
+	if _meets_car(node, ahead * 0.15):
+		pace = 0.0
 	m["pace"] = pace
 	if m.has("set_off"):
 		node.rotation.y = rotate_toward(node.rotation.y, atan2(-dir.x, -dir.z), pace / BEND * delta)
@@ -139,7 +141,10 @@ func _drive(m: Dictionary, delta: float) -> void:
 ## Nose to nose with his car it backs off along its own trail, until the car is past or the trail ends.
 func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bool:
 	var trail: Array = m.get("trail", [])
-	var his: bool = town.car.driving and _in_front(node, ahead, town.car.global_position, 1.5)
+	var his: bool = (
+		town.car.driving
+		and (_in_front(node, ahead, town.car.global_position, 1.5) or _meets_car(node, ahead * 0.3))
+	)
 	m["patience"] = float(m.get("patience", 0.0)) + delta if his else 0.0
 	if float(m["patience"]) < PATIENCE or trail.is_empty():
 		return false
@@ -149,6 +154,8 @@ func _gives_way(m: Dictionary, node: Node3D, ahead: Vector3, delta: float) -> bo
 	var mark: Array = trail.back()
 	var to: Vector3 = (mark[0] as Vector3) - node.global_position
 	to.y = 0.0
+	if _meets_car(node, to.limit_length(0.15)):
+		return true
 	var step: float = BACK_SPEED * delta
 	node.global_position = _on_ground(node.global_position + to.limit_length(step))
 	node.rotation.y = lerp_angle(node.rotation.y, float(mark[1]), minf(step / maxf(to.length(), step), 1.0))
@@ -287,6 +294,22 @@ func _blocked(node: Node3D, dir: Vector3) -> bool:
 	for other: Node3D in others:
 		if other != null and other.visible and _in_front(node, dir, other.global_position):
 			return true
+	return false
+
+
+## Moved by `step` its body would push into his car: beside it in a narrow lane it must not squeeze past.
+func _meets_car(node: Node3D, step: Vector3) -> bool:
+	for body: Node in node.find_children("*", "StaticBody3D", false, false):
+		for part: Node in body.get_children():
+			var shape: CollisionShape3D = part as CollisionShape3D
+			if shape == null:
+				continue
+			var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+			query.shape = shape.shape
+			query.transform = shape.global_transform.translated(step)
+			query.collision_mask = Blocks.LAYER_CAR
+			if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				return true
 	return false
 
 
