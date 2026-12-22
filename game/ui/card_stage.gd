@@ -306,6 +306,10 @@ func _add_actor(parts: PackedStringArray) -> void:
 	node.position = start
 	add_child(node)
 	var actor: Dictionary = {"node": node, "action": action, "start": start, "walker": WALKERS.has(thing)}
+	var animal: AnimalMoves = AnimalMoves.of(node)
+	if animal != null:
+		animal.grazes = false
+		animal.calls = action == "say"
 	if extra.size() >= 2 and extra[0].is_valid_float() and extra[1].is_valid_float():
 		actor["end"] = Vector3(float(extra[0]), 0, float(extra[1]))
 		actor["speed"] = float(extra[2]) if extra.size() > 2 and extra[2].is_valid_float() else 1.6

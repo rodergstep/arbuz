@@ -23,6 +23,8 @@ static func load_model(model_name: String) -> Node3D:
 	if PeopleModel.stands_in(model_name):
 		return PeopleModel.make(model_name)
 	if PaintedMaterials.realistic and RealMaterials.stands_in(model_name):
+		if RealMaterials.ANIMALS.has(model_name):
+			return AnimalMoves.make(model_name, load("%s/%s.glb" % [RealMaterials.MODELS_DIR, model_name]))
 		var real: Node3D = Node3D.new()
 		real.name = model_name
 		var part: MeshInstance3D = MeshInstance3D.new()

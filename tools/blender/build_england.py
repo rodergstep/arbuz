@@ -12,6 +12,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import animal_bones  # noqa: E402
 import build_village as bv  # noqa: E402
 from build_village import fbm  # noqa: E402
 import farm_animals  # noqa: E402
@@ -28,6 +29,15 @@ def grey(k):
 
 class Builder(bv.Builder):
     """Turns round parts the right way out: the game does not draw a face from behind (previews do)."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        # Which part of an animal the points added now belong to (animal_bones.py).
+        self.tag, self.tags = "Body", []
+
+    def vert(self, *args, **more):
+        self.tags.append(self.tag)
+        return super().vert(*args, **more)
 
     def build(self, parent=None, recalc=False):
         leaves = {k for k, name in enumerate(self.slots) if name in ("leaves", "broadleaf", "stem") or name.startswith("petal")}
@@ -1368,8 +1378,11 @@ def duck():
                 u = k / 6
                 at = Vector((s * (0.172 - 0.05 * abs(u - 0.4)), 0.07 - u * 0.17, 0.315 - row * 0.030 + 0.012 * u))
                 bv.feather(b, at, Vector((0, -1, 0.10)), Vector((s, 0, 0.25)).normalized(), 0.085, 0.036, tuple(c * random.uniform(0.82, 0.98) for c in deep), 0.10, "down", 0.72)
+        b.tag = "Head"
         bv.ball(b, (s * 0.098, 0.266, 0.520), 0.0195, "eye", (1, 1, 1), (0.6, 1, 1), 14)
+        b.tag = "Body"
     # The bill: two flat spoons, the upper one a little longer.
+    b.tag = "Head"
     for z0, long, thick, tone in ((0.485, 0.155, 0.026, 1.0), (0.468, 0.135, 0.014, 0.82)):
         rows = []
         for k in range(9):
@@ -1384,6 +1397,7 @@ def duck():
                 b.face((r0[i], r1[i], r1[m], r0[m]), [(0, 0)] * 4, "beak")
         b.face(rows[-1][::-1], [(0, 0)] * 14, "beak")
     for s in (-1, 1):
+        b.tag = "LegFL" if s < 0 else "LegFR"
         foot = Vector((s * 0.075, 0.045, 0.014))
         b.tube([(s * 0.070, 0.0, 0.12), (s * 0.075, 0.0, 0.05), tuple(foot)], [0.020, 0.014, 0.014], "beak", 8)
         toes = [foot + Vector((math.sin(a) * 0.105, math.cos(a) * 0.105, -0.008)) for a in (-0.55, -0.27, 0.0, 0.27, 0.55)]
@@ -1393,7 +1407,7 @@ def duck():
         for t in (toes[0], toes[2], toes[4]):
             b.tube([foot, foot.lerp(t, 0.6) + Vector((0, 0, 0.004)), t], [0.011, 0.009, 0.004], "beak", 6)
     vc.tubes_out(b)
-    b.build()
+    animal_bones.rig(b, b.build())
 
 
 def dog():
@@ -1428,12 +1442,15 @@ def dog():
 
     coat([((0, -0.36, 0.43), 0.05, 0.06), ((0, -0.31, 0.43), 0.115, 0.125), ((0, -0.18, 0.415), 0.140, 0.150), ((0, 0.0, 0.405), 0.140, 0.150), ((0, 0.17, 0.415), 0.155, 0.175),
           ((0, 0.27, 0.455), 0.130, 0.155), ((0, 0.32, 0.535), 0.100, 0.112), ((0, 0.35, 0.60), 0.085, 0.092)], 5, 0.075, body_tint, 24)
+    b.tag = "Head"
     coat([((0, 0.255, 0.625), 0.03, 0.04), ((0, 0.285, 0.64), 0.100, 0.100), ((0, 0.35, 0.655), 0.132, 0.125), ((0, 0.42, 0.650), 0.122, 0.112), ((0, 0.465, 0.625), 0.082, 0.078),
           ((0, 0.53, 0.605), 0.062, 0.056), ((0, 0.585, 0.603), 0.050, 0.046), ((0, 0.61, 0.605), 0.028, 0.028)], 4, 0.036, lambda p, n: tuple(g + (q - g) * max(0.0, min(1.0, (p.y - 0.43) * 7 - n.z * 0.4)) for g, q in zip(gold, pale)), 20)
+    b.tag = "Tail"
     coat([((0, -0.62, 0.70), 0.012, 0.012), ((0, -0.58, 0.63), 0.032, 0.036), ((0, -0.51, 0.545), 0.042, 0.050), ((0, -0.42, 0.485), 0.040, 0.046), ((0, -0.32, 0.46), 0.036, 0.040)], 5, 0.075, body_tint, 12)
     for s in (-1, 1):
         for front in (True, False):
             x, y = s * 0.082, 0.20 if front else -0.24
+            b.tag = "Leg" + ("F" if front else "B") + ("L" if s < 0 else "R")
             knee = 0.0 if front else -0.045
             legs = [((x, y, 0.42), 0.072, 0.085), ((x, y + 0.005, 0.30), 0.066, 0.076 if front else 0.092), ((x, y + knee * 0.6, 0.19), 0.053, 0.058), ((x, y + knee, 0.10), 0.047, 0.050), ((x, y + knee * 0.8, 0.03), 0.050, 0.054)]
             # The loft starts at the foot, so that the fur hangs down.
@@ -1442,6 +1459,7 @@ def dog():
             for t in (-1, 0, 1):
                 bv.ball(b, (x + t * 0.024, y + knee * 0.6 + 0.082, 0.018), 0.019, "fur", tuple(c * 0.94 for c in pale), (0.8, 1.0, 0.85), 10)
         # Ears hang from the top of the head, a darker gold.
+        b.tag = "Head"
         coat([((s * 0.150, 0.355, 0.535), 0.020, 0.020), ((s * 0.158, 0.350, 0.575), 0.024, 0.055), ((s * 0.146, 0.345, 0.655), 0.022, 0.058), ((s * 0.100, 0.340, 0.740), 0.018, 0.036)], 6, 0.045, lambda p, n: deep, 12)
         bv.ball(b, (s * 0.054, 0.462, 0.682), 0.0205, "eye", (1, 1, 1), (1, 0.75, 1.05), 16)
         bv.ball(b, (s * 0.053, 0.452, 0.709), 0.022, "fur", deep, (1.1, 0.8, 0.4), 12)
@@ -1449,11 +1467,12 @@ def dog():
     b.tube([(0, 0.630, 0.606), (0, 0.628, 0.588), (-0.026, 0.600, 0.571), (-0.046, 0.555, 0.572)], [0.0035] * 4, "soot", 6)
     b.tube([(0, 0.628, 0.588), (0.026, 0.600, 0.571), (0.046, 0.555, 0.572)], [0.0035] * 3, "soot", 6)
     bv.ball(b, (0, 0.585, 0.558), 0.024, "comb", (1, 1, 1), (0.9, 1.3, 0.35), 12)
+    b.tag = "Body"
     ring = [Vector((math.cos(a) * 0.112, 0.325 + math.sin(a) * 0.100, 0.548 - math.sin(a) * 0.055)) for a in [math.tau * k / 24 for k in range(25)]]
     b.tube(ring, [0.014] * 25, "gloss_red", 8)
     vc.lathe(b, (0, 0.432, 0.475), (0, 1, 0), [(0.026, 0.0), (0.026, 0.006), (0.0, 0.006)], "gilt", 16)
     vc.tubes_out(b)
-    b.build()
+    animal_bones.rig(b, b.build())
 
 
 def kerb():
