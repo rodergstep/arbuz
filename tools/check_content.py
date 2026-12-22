@@ -42,9 +42,9 @@ for name in ("audio/sfx/engine_loop.ogg",):
 
 words = {w["id"] for w in csv.DictReader((ROOT / "content/words/words.csv").open(encoding="utf-8"))}
 lines = {row["key"] for row in csv.DictReader((ROOT / "content/voice/lines.csv").open(encoding="utf-8"))}
-# Only names with a line's own beginning ("line:", "ch1:") are line keys; "chapter:x" is a save key.
-beginnings = "|".join(sorted({re.escape(key.split(":")[0]) for key in lines}))
-used = re.compile(rf'"((?:{beginnings}):[a-z0-9_]+)"')
+# Any "name:name" is a line key, except what the save remembers ("chapter:bakery", "word:duck")
+# and an animated property ("position:y").
+used = re.compile(r'"(?!chapter:|word:)([a-z][a-z0-9_]*:[a-z0-9_]{2,})"')
 for path in [*(ROOT / "game").rglob("*.gd"), *(ROOT / "content/chapters").glob("*.tres")]:
     text = path.read_text(encoding="utf-8")
     for key in sorted(set(used.findall(text)) - lines):
