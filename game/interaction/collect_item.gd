@@ -20,6 +20,8 @@ var _time: float = 0.0
 
 func setup(id: StringName) -> void:
 	word_id = id
+	if Sfx.ANIMAL_KINDS.has(id):
+		add_to_group(Sfx.ANIMALS)
 	collision_layer = Blocks.LAYER_PICKABLE
 	collision_mask = 0
 	var shape: CollisionShape3D = CollisionShape3D.new()

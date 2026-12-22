@@ -43,6 +43,10 @@ func _configure() -> void:
 	land = HarbourLand.new()
 	look = SKY
 	arrive_line = "england:arrive"
+	sound_tune = "england"
+	sound_water = "waves"
+	sound_far = [&"gull", &"gull", &"gull", &"horn_ship", &"church_bell"]
+	sound_clock = _by(&"clock", Vector2(0, 1.4)) + Vector3(0, 2.5, 0)
 	var tower: Vector2 = HarbourLand.PLOTS[&"clock"][0]
 	_square = Vector3(tower.x, land.floors[&"clock"], tower.y) + Festival.BEHIND_TOWER
 	hero_start = land.on(-4.6, -29.4)
@@ -152,6 +156,10 @@ func _ready() -> void:
 	# After the finale the town stays in festival dress, with every friend on the square.
 	if festival == null and SaveSystem.has_encountered(FESTIVAL_DONE):
 		_start_festival(false)
+
+
+func surface(at: Vector3) -> StringName:
+	return &"stone" if land.from_paving(Vector2(at.x, at.z)) < 0.0 else &"grass"
 
 
 ## The first one he hasn't finished; the practice at the end is never finished.

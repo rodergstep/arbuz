@@ -80,7 +80,7 @@ func cheer() -> void:
 	confetti.position = Vector3(0, 3.0, 10)
 	confetti.emitting = true
 	confetti.finished.connect(confetti.queue_free)
-	Sfx.play(&"tune")
+	Sfx.play(&"cheer")
 
 
 func _process(delta: float) -> void:

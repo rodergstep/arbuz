@@ -5,6 +5,9 @@ extends SkeletonModifier3D
 ## on the ground stay where they are. On a slope both feet reach the ground. It lies over the clips in the
 ## model file, so somebody can point or wave while walking. In the skeleton x is its left, y up, z ahead.
 
+## A foot comes down on the ground.
+signal stepped
+
 const GRAVITY: float = 9.8
 ## Slower than this it stands.
 const STILL: float = 0.12
@@ -158,7 +161,11 @@ func _step(delta: float, lean: Vector3) -> void:
 	var stand: float = lerpf(0.62, 0.30, run)
 	var walked: float = clampf(0.4 + 1.2 * brisk, 0.45, 0.95)
 	var reach: float = hip * lerpf(walked, lerpf(0.85, 1.05, smoothstep(0.9, 1.7, brisk)), run)
+	var was: float = _phase
 	_phase = fposmod(_phase + _pace * delta / size * stand / reach, 1.0)
+	# Each foot lands when its own cycle begins; the right one is half a cycle behind.
+	if _phase < was or (was < 0.5 and _phase >= 0.5):
+		stepped.emit()
 	var t: float = _phase * TAU
 	var mid: float = 2.0 * t - TAU * stand
 	# A walker is highest over the standing foot, a runner lowest.

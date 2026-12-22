@@ -31,6 +31,7 @@ WordDB="*res://game/core/word_db.gd"
 LearningTracker="*res://game/core/learning_tracker.gd"
 VoiceListener="*res://game/core/voice_listener.gd"
 Speech="*res://game/core/speech.gd"
+SoundMix="*res://game/core/sound_mix.gd"
 Sfx="*res://game/core/sfx.gd"
 PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
 

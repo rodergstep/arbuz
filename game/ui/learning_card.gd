@@ -195,19 +195,35 @@ func _play(run: int) -> void:
 	var sentences: PackedStringArray = _entry.examples_en.duplicate()
 	if sentences.size() > MAX_SENTENCES:
 		sentences = sentences.slice(0, MAX_SENTENCES)
+	var own_sound: String = _sentence_with_sound(sentences)
 	for sentence: String in sentences:
 		if run != _run:
 			return
 		_sentence.text = sentence
 		_act_out(sentence)
 		await _line(sentence, Speech.LANG_EN, run)
-		if run == _run and _stage != null:
+		var stay: float = 1.5 if _stage != null else 0.0
+		if run == _run and sentence == own_sound:
+			var sound: StringName = Sfx.of_word(_entry.id)
+			Sfx.play(sound)
+			stay = clampf(Sfx.seconds(sound) + 0.4, 1.5, 3.2)
+		if run == _run and stay > 0.0:
 			# Let the little scene play on for a moment after the words.
-			await get_tree().create_timer(1.5, true).timeout
+			await get_tree().create_timer(stay, true).timeout
 	if run == _run:
 		await get_tree().create_timer(1.2, true).timeout
 	if run == _run:
 		close()
+
+
+## After which sentence the thing itself is heard ("The cow says moo." Moo!), "" when it makes no sound.
+func _sentence_with_sound(sentences: PackedStringArray) -> String:
+	if sentences.is_empty() or Sfx.of_word(_entry.id) == &"":
+		return ""
+	for sentence: String in sentences:
+		if sentence.contains(" says "):
+			return sentence
+	return sentences[0]
 
 
 ## Speaks one line and waits until it is done (or for a fixed time when there is no voice).

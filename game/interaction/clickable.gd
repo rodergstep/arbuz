@@ -38,6 +38,8 @@ func setup(id: StringName, uk: String, en: String, art: Node3D, pick_size: Vecto
 	word_en = en
 	visual = art
 	add_to_group(GROUP)
+	if Sfx.ANIMAL_KINDS.has(id):
+		add_to_group(Sfx.ANIMALS)
 	_size = pick_size
 	_height = pick_size.y + 0.6
 	_footprint = maxf(pick_size.x, pick_size.z) / 2.0

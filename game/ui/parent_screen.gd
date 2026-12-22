@@ -1,7 +1,7 @@
 class_name ParentScreen
 extends CanvasLayer
 ## Parent-only settings behind the ParentGate. Text is allowed here (parents read Ukrainian):
-## session length, volume, "play 15 more minutes" after the goodbye, and "start over".
+## session length, volume, music, "play 15 more minutes" after the goodbye, and "start over".
 
 signal closed
 signal extend_requested
@@ -16,6 +16,7 @@ const START_OVER_FAILED: String = "Не вдалося зберегти копі
 var _length_buttons: Array[Button] = []
 var _volume_label: Label
 var _mic_button: Button
+var _music_button: Button
 var _start_over: Button
 var _behind: WorldStill
 
@@ -64,6 +65,10 @@ func _ready() -> void:
 	var up: Button = _button("+")
 	up.pressed.connect(_change_volume.bind(0.1))
 	volume.add_child(up)
+	_music_button = _button("")
+	_music_button.toggle_mode = true
+	_music_button.toggled.connect(_set_music)
+	volume.add_child(_music_button)
 	box.add_child(_text("Мікрофон (лише гучність, нічого не записується)", UiTokens.SIZE_BODY))
 	_mic_button = _button("")
 	_mic_button.toggle_mode = true
@@ -150,6 +155,12 @@ func _set_microphone(on: bool) -> void:
 	_refresh()
 
 
+func _set_music(on: bool) -> void:
+	SaveSystem.settings["music"] = on
+	SaveSystem.save_now()
+	_refresh()
+
+
 func _refresh() -> void:
 	var current: int = int(SaveSystem.settings["session_minutes"])
 	for i: int in LENGTHS.size():
@@ -157,6 +168,9 @@ func _refresh() -> void:
 	var mic: bool = bool(SaveSystem.settings.get("microphone", true))
 	_mic_button.set_pressed_no_signal(mic)
 	_mic_button.text = "Увімкнено" if mic else "Вимкнено"
+	var music: bool = bool(SaveSystem.settings.get("music", true))
+	_music_button.set_pressed_no_signal(music)
+	_music_button.text = "Музика: так" if music else "Музика: ні"
 	_volume_label.text = "%d%%" % roundi(float(SaveSystem.settings["volume"]) * 100.0)
 
 

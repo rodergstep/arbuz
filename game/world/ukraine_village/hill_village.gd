@@ -38,6 +38,8 @@ func _shape_land() -> LandField:
 func _configure() -> void:
 	land = VillageLand.new()
 	look = SKY
+	sound_far = [&"rooster", &"rooster", &"church_bell"]
+	sound_far_night = [&"owl", &"frog"]
 	hero_start = land.on(-13, 5)
 	car_start = land.on(-20.5, 9.0)
 	car_yaw = -PI / 2.0
@@ -78,6 +80,13 @@ func _configure() -> void:
 		[&"fence", land.on(-38.6, 6.4), 3.0, Vector3(5, 3, 5)],
 		[&"fence", land.on(17, -8.6), 3.0, Vector3(5, 3, 5)],
 	]
+
+
+func surface(at: Vector3) -> StringName:
+	var p: Vector2 = Vector2(at.x, at.z)
+	if _on_bridge(p, 3.7):
+		return &"wood"
+	return &"dirt" if land.field.edge_of_road(p) < 0.0 else &"grass"
 
 
 func _first_chapter() -> ChapterData:

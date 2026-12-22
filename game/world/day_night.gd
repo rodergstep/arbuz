@@ -67,6 +67,7 @@ func _process(delta: float) -> void:
 		town.say_when_free("daynight:evening")
 	elif _phase == 1 and _clock >= NIGHT_AT:
 		_phase = 2
+		town.is_night = true
 		# Moonlight: weak, cool and soft-edged. The sky's own glow is lifted, so he still sees well.
 		_blend(
 			Color(0.62, 0.74, 1.0),
@@ -83,6 +84,7 @@ func _process(delta: float) -> void:
 			town.say_when_free("daynight:night")
 	elif _phase == 2 and _clock >= MORNING_AT:
 		_phase = 3
+		town.is_night = false
 		_restore()
 		town.say_when_free("daynight:morning")
 

@@ -48,6 +48,7 @@ func _process(delta: float) -> void:
 
 func _start() -> void:
 	_raining = true
+	town.is_raining = true
 	_next = _clock + SHOWER
 	_rain.emitting = true
 	_fade(0.55, 0.75)
@@ -59,6 +60,7 @@ func _start() -> void:
 
 func _stop() -> void:
 	_raining = false
+	town.is_raining = false
 	_next = _clock + BETWEEN
 	_rain.emitting = false
 	_fade(1.0, 1.0)

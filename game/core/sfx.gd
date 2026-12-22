@@ -1,108 +1,152 @@
 extends Node
-## Placeholder sound effects synthesized in code (soft tones, no files). Replaced by real
-## sounds in Phase 3; callers keep using play().
+## The game's short sounds: audio/sfx/<kind>_<number>.ogg. A kind has one or more takes; no take comes twice
+## in a row and each is a little higher or lower, so steps and moos never sound like a machine. The files are
+## all equally loud: how loud a kind is in the game is written here, how much of it is heard over a voice in
+## SoundMix. Where the files come from: tools/sounds/, audio/CREDITS.md.
 
-const MIX_RATE: int = 22050
-const VOICES: int = 4
-const VOLUME_DB: float = -10.0
-const CAR_HORN: AudioStream = preload("res://audio/sfx/car_horn.ogg")
+const DIR: String = "res://audio/sfx/"
+## Kind: [decibels, how much the pitch varies].
+const KINDS: Dictionary[StringName, Array] = {
+	# The screens and the game's own signs, all in one key (tools/sounds/build_music.py).
+	&"tap": [-8.0, 1.0],
+	&"pop": [-8.0, 1.06],
+	&"soft": [-6.0, 1.0],
+	&"chime": [-6.0, 1.0],
+	&"sparkle": [-5.0, 1.0],
+	&"door_song": [-5.0, 1.0],
+	&"page": [-6.0, 1.05],
+	&"clap": [-10.0, 1.1],
+	&"cheer": [-10.0, 1.0],
+	# What he does.
+	&"step_grass": [-17.0, 1.1],
+	&"step_dirt": [-16.0, 1.1],
+	&"step_stone": [-17.0, 1.1],
+	&"step_wood": [-13.0, 1.1],
+	&"ball": [-5.0, 1.12],
+	&"boing": [-6.0, 1.06],
+	&"door": [-8.0, 1.05],
+	&"car_door": [-6.0, 1.05],
+	&"engine_start": [-9.0, 1.03],
+	&"horn_car": [-19.0, 1.0],
+	&"horn_bell": [-7.0, 1.0],
+	&"horn_ship": [-7.0, 1.0],
+	# Who lives here.
+	&"cow": [-5.0, 1.05],
+	&"sheep": [-6.0, 1.05],
+	&"pig": [-5.0, 1.05],
+	&"hen": [-4.0, 1.05],
+	&"duck": [-5.0, 1.05],
+	&"dog": [-6.0, 1.05],
+	&"cat": [-6.0, 1.05],
+	&"lion": [-8.0, 1.0],
+	&"rooster": [-6.0, 1.03],
+	&"gull": [-7.0, 1.06],
+	&"owl": [-6.0, 1.0],
+	&"frog": [-6.0, 1.08],
+	&"church_bell": [-6.0, 1.0],
+	&"clock": [-6.0, 1.0],
+}
+## The sound of a word whose name is another one's.
+const OF_WORD: Dictionary[StringName, StringName] = {
+	&"car": &"horn_car",
+	&"horn": &"horn_car",
+	&"bell": &"horn_bell",
+	&"ferry": &"horn_ship",
+	&"boat": &"horn_ship",
+	&"clockmaker": &"clock",
+}
+## The group of everything in the world with an animal's voice (its word_id names it).
+const ANIMALS: StringName = &"animals"
+const ANIMAL_KINDS: Array[StringName] = [&"cow", &"sheep", &"pig", &"hen", &"duck", &"dog", &"cat", &"lion"]
+## So many can sound at once: his own, and in the world.
+const VOICES: int = 6
+const PLACES: int = 12
 
-var _streams: Dictionary[StringName, AudioStreamWAV] = {}
+var _streams: Dictionary[StringName, AudioStreamRandomizer] = {}
 var _players: Array[AudioStreamPlayer] = []
-var _next: int = 0
+var _placed: Array[AudioStreamPlayer3D] = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i: int in VOICES:
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
-		player.volume_db = VOLUME_DB
+		player.bus = SoundMix.EFFECTS
 		add_child(player)
 		_players.append(player)
-	_streams[&"tap"] = _tones([880.0], 0.07, 0.3)
-	_streams[&"horn_toy"] = _tones([392.0, 494.0], 0.18, 0.5, true)
-	# A duck's "quack" (a falling nasal buzz) and a bicycle bell (two bright rings).
-	_streams[&"horn_duck"] = _quack()
-	_streams[&"horn_bell"] = _tones([2093.0, 2637.0, 2093.0, 2637.0], 0.09, 0.35)
-	_streams[&"boing"] = _sweep(320.0, 140.0, 0.28)
-	_streams[&"chime"] = _tones([523.0, 659.0, 784.0, 1047.0], 0.11, 0.4)
-	_streams[&"soft"] = _tones([494.0, 523.0], 0.09, 0.25)
-	_streams[&"door"] = _tones([392.0, 523.0, 659.0, 784.0, 1047.0, 1319.0], 0.09, 0.4)
-	_streams[&"pop"] = _sweep(500.0, 900.0, 0.09)
-	# A short, bright party tune for the festival (an original little arpeggio).
-	_streams[&"tune"] = _tones([523.0, 659.0, 784.0, 659.0, 698.0, 880.0, 784.0, 1047.0], 0.16, 0.3)
+	for i: int in PLACES:
+		var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		place_in_world(player)
+		add_child(player)
+		_placed.append(player)
+	for kind: StringName in KINDS:
+		_streams[kind] = _takes(kind)
 
 
-## His car's horn: the one he chose at the horn stand (save setting "horn"): a real car horn
-## (CC0 recording), a duck's quack or a bicycle bell.
-func play_horn() -> void:
-	var horn: String = String(SaveSystem.settings.get("horn", "car"))
-	if horn == "car":
-		var player: AudioStreamPlayer = _players[_next]
-		_next = (_next + 1) % _players.size()
-		player.stream = CAR_HORN
-		player.play()
-		return
-	play(StringName("horn_" + horn))
+func _takes(kind: StringName) -> AudioStreamRandomizer:
+	var takes: AudioStreamRandomizer = AudioStreamRandomizer.new()
+	takes.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	takes.random_pitch = KINDS[kind][1]
+	var i: int = 1
+	while ResourceLoader.exists("%s%s_%d.ogg" % [DIR, kind, i]):
+		takes.add_stream(-1, load("%s%s_%d.ogg" % [DIR, kind, i]))
+		i += 1
+	if i == 1:
+		push_warning("Sfx: no file for %s" % kind)
+	return takes
 
 
-func _quack() -> AudioStreamWAV:
-	var count: int = int(0.28 * MIX_RATE)
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(count * 2)
-	var phase: float = 0.0
-	for i: int in count:
-		var k: float = float(i) / count
-		phase += TAU * lerpf(520.0, 330.0, k) / MIX_RATE
-		var buzz: float = clampf(sin(phase) * 2.5, -1.0, 1.0) * 0.7 + sin(phase * 3.0) * 0.3
-		var env: float = minf(1.0, i / 300.0) * (1.0 - k)
-		data.encode_s16(i * 2, int(buzz * env * 0.45 * 32767.0))
-	return _wav(data)
-
-
-func play(kind: StringName) -> void:
+## Something he did, or a sign from the game: heard from everywhere. `louder`: decibels.
+func play(kind: StringName, louder: float = 0.0) -> void:
 	if not _streams.has(kind):
 		push_warning("Sfx: unknown sound %s" % kind)
 		return
-	var player: AudioStreamPlayer = _players[_next]
-	_next = (_next + 1) % _players.size()
+	var player: AudioStreamPlayer = _players.pop_front()
+	_players.append(player)
 	player.stream = _streams[kind]
+	player.volume_db = float(KINDS[kind][0]) + louder
 	player.play()
 
 
-func _tones(freqs: Array[float], note_len: float, gain: float, square: bool = false) -> AudioStreamWAV:
-	var data: PackedByteArray = PackedByteArray()
-	var per_note: int = int(note_len * MIX_RATE)
-	data.resize(freqs.size() * per_note * 2)
-	var offset: int = 0
-	for freq: float in freqs:
-		for i: int in per_note:
-			var t: float = float(i) / MIX_RATE
-			var env: float = minf(1.0, i / 200.0) * (1.0 - float(i) / per_note)
-			var s: float = sin(TAU * freq * t)
-			if square:
-				s = clampf(s * 3.0, -1.0, 1.0) * 0.6
-			data.encode_s16(offset, int(s * env * gain * 32767.0))
-			offset += 2
-	return _wav(data)
+## Something that happens at a place in the world: from its side, and softer farther away.
+func play_at(kind: StringName, where: Vector3, louder: float = 0.0) -> void:
+	if not _streams.has(kind):
+		push_warning("Sfx: unknown sound %s" % kind)
+		return
+	var player: AudioStreamPlayer3D = _placed.pop_front()
+	_placed.append(player)
+	player.stream = _streams[kind]
+	player.volume_db = float(KINDS[kind][0]) + louder
+	player.global_position = where
+	player.play()
 
 
-func _sweep(from_hz: float, to_hz: float, length: float) -> AudioStreamWAV:
-	var count: int = int(length * MIX_RATE)
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(count * 2)
-	var phase: float = 0.0
-	for i: int in count:
-		var k: float = float(i) / count
-		phase += TAU * lerpf(from_hz, to_hz, k) / MIX_RATE
-		var env: float = minf(1.0, i / 150.0) * (1.0 - k)
-		data.encode_s16(i * 2, int(sin(phase) * env * 0.45 * 32767.0))
-	return _wav(data)
+## Lets a player sound from its place, as every sound of the world does: full within a few metres of him.
+static func place_in_world(player: AudioStreamPlayer3D) -> void:
+	player.bus = SoundMix.WORLD
+	player.unit_size = 5.0
+	player.max_db = 0.0
+	player.max_distance = 45.0
+	player.panning_strength = 0.7
+	player.attenuation_filter_db = -10.0
 
 
-func _wav(data: PackedByteArray) -> AudioStreamWAV:
-	var wav: AudioStreamWAV = AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = MIX_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
+## What the thing of a word sounds like: a cow moos, a clock ticks (&"" for a thing that makes no sound).
+func of_word(word_id: StringName) -> StringName:
+	var kind: StringName = OF_WORD.get(word_id, word_id)
+	return kind if KINDS.has(kind) else &""
+
+
+## How long a kind sounds (seconds, its longest take).
+func seconds(kind: StringName) -> float:
+	var longest: float = 0.0
+	for i: int in _streams[kind].streams_count:
+		longest = maxf(longest, _streams[kind].get_stream(i).get_length())
+	return longest
+
+
+## His car's horn: the one he chose at the horn stand (save setting "horn"): a real car horn, a duck's quack
+## or a bicycle bell.
+func play_horn() -> void:
+	var horn: String = String(SaveSystem.settings.get("horn", "car"))
+	play(&"duck" if horn == "duck" else StringName("horn_" + horn))

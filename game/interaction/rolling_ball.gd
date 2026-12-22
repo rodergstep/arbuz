@@ -19,6 +19,7 @@ var _spin: Node3D
 var _radius: float = 0.4
 var _home: Vector3
 var _pause: float = 0.0
+var _speed_was: float = 0.0
 
 
 ## Makes the clickable ball `thing` (already in its place in the town) roll.
@@ -51,6 +52,9 @@ func _ready() -> void:
 	skin.bounce = 0.45
 	skin.friction = 0.8
 	physics_material_override = skin
+	contact_monitor = true
+	max_contacts_reported = 2
+	body_entered.connect(_on_bump.unbind(1))
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var ball: SphereShape3D = SphereShape3D.new()
 	ball.radius = _radius
@@ -73,12 +77,13 @@ func kick(way: Vector3, speed: float) -> void:
 	if _pause <= 0.0:
 		_pause = KICK_PAUSE
 		apply_central_impulse(Vector3.UP * HOP * mass)
-		Sfx.play(&"pop")
+		Sfx.play_at(&"ball", global_position)
 		EventLog.log_event(&"ball_kick")
 
 
 func _physics_process(delta: float) -> void:
 	_pause = maxf(0.0, _pause - delta)
+	_speed_was = linear_velocity.length()
 	if _pause <= 0.0 and linear_velocity.length() < SLOW and _lies_gently():
 		# Grass and sand hold a slow ball: it doesn't creep down every slope by itself.
 		linear_velocity = Vector3.ZERO
@@ -90,6 +95,13 @@ func _physics_process(delta: float) -> void:
 		global_position = _home + Vector3(0, _radius, 0)
 	_thing.global_position = global_position - Vector3(0, _radius, 0)
 	_spin.basis = global_basis.orthonormalized()
+
+
+## It lands or hits a wall: the harder, the louder. The kick itself has just been heard.
+func _on_bump() -> void:
+	var hard: float = _speed_was / FASTEST
+	if hard > 0.15 and _pause <= KICK_PAUSE - 0.12:
+		Sfx.play_at(&"ball", global_position, linear_to_db(minf(hard, 1.0)) - 3.0)
 
 
 func _lies_gently() -> bool:

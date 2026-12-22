@@ -33,8 +33,18 @@ for word in csv.DictReader((ROOT / "content/words/words.csv").open(encoding="utf
         if sentence.strip() and sentence.strip() not in scenes:
             problems.append(f'card sentence without a scene ({word["id"]}): "{sentence.strip()}"')
 
-# Sounds the game loads from files (not synthesized) must exist and loop.
-for name in ("audio/sfx/engine_loop.ogg",):
+# Every sound of the game has its file: a missing one is silent and nothing reports it.
+kinds = re.findall(r'^\t&"(\w+)": \[-', (ROOT / "game/core/sfx.gd").read_text(encoding="utf-8"), re.M)
+for name in [f"sfx/{k}_1" for k in kinds] + [f"music/{t}" for t in ("village", "england", "night", "festival")]:
+    if not (ROOT / "audio" / f"{name}.ogg").exists():
+        problems.append(f"missing sound audio/{name}.ogg")
+played = "\n".join(f.read_text(encoding="utf-8") for f in (ROOT / "game").rglob("*.gd"))
+for kind in sorted(set(re.findall(r'Sfx\.play(?:_at)?(?:\.bind)?\(&"(\w+)"', played)) - set(kinds)):
+    problems.append(f'Sfx has no sound "{kind}"')
+
+# Sounds that go on and on must loop.
+loops = [f"audio/ambience/{n}.ogg" for n in ("birds", "crickets", "rain", "stream", "waves")]
+for name in ("audio/sfx/engine_loop.ogg", "audio/sfx/tractor_loop.ogg", *loops):
     f = ROOT / name
     imp = f.with_name(f.name + ".import")
     if not f.exists():

@@ -82,6 +82,8 @@ tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe
 # voices: after changing words.csv or content/voice/lines.csv (setup: audio_gen/README.md)
 audio_gen/.venv-chatterbox/bin/python audio_gen/generate_voices.py
+# sounds: after changing tools/sounds/sounds.csv or a tune (sources: audio/CREDITS.md)
+python3 tools/sounds/build_sounds.py <folder with the sources> && python3 tools/sounds/build_music.py <Meta-open-sound checkout>
 # models: rebuild the village's from their Blender script (which script makes what: assets/models/CREDITS.md)
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/build_village.py
 # regenerate the input map in project.godot

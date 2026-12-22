@@ -72,6 +72,11 @@ func available() -> bool:
 	)
 
 
+## True while the microphone is open: the game itself must be silent then (SoundMix).
+func is_listening() -> bool:
+	return _listening
+
+
 ## Listens for up to `seconds` for him to start; once he does, waits until he has finished
 ## the word (a short quiet) and returns true. False on timeout or with no microphone.
 func listen(seconds: float) -> bool:

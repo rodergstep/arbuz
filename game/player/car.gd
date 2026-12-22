@@ -49,8 +49,8 @@ const GRAVITY: float = 20.0
 ## A collision counts as a bump only against something upright, never the ground.
 const WALL_NORMAL_MAX_Y: float = 0.5
 const ENGINE_SOUND: AudioStream = preload("res://audio/sfx/engine_loop.ogg")
-const ENGINE_IDLE_DB: float = -24.0
-const ENGINE_FAST_DB: float = -17.0
+const ENGINE_IDLE_DB: float = -20.0
+const ENGINE_FAST_DB: float = -14.0
 
 var driving: bool = false
 ## Which toy car: car_hatchback, car_jeep or car_van (assets/models).
@@ -86,7 +86,7 @@ var _moving: bool = false
 var _wheels: CarWheels
 ## Its glossy coat: a coat of its own, so the car on a learning card stays red.
 var _lacquer: StandardMaterial3D
-## The engine: a real recorded petrol engine idling (CC0, see audio/sfx/CREDITS.md) while he
+## The engine: a real recorded petrol engine idling (CC0, see audio/CREDITS.md) while he
 ## sits in the car, higher and a little louder as it speeds up; always well under the voices.
 var _engine: AudioStreamPlayer
 var _turn_time: float = 0.0
@@ -122,6 +122,7 @@ func _ready() -> void:
 	# Not positional: the camera is far above, and a toddler should always hear his car.
 	_engine = AudioStreamPlayer.new()
 	_engine.stream = ENGINE_SOUND
+	_engine.bus = SoundMix.WORLD
 	_engine.volume_db = ENGINE_IDLE_DB
 	add_child(_engine)
 	if SaveSystem.settings.has("car_color"):
@@ -255,6 +256,7 @@ func _update_engine() -> void:
 		return
 	if not _engine.playing:
 		_engine.play()
+		Sfx.play(&"engine_start")
 	var k: float = clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0)
 	_engine.pitch_scale = 0.9 + 0.7 * k
 	_engine.volume_db = lerpf(ENGINE_IDLE_DB, ENGINE_FAST_DB, k)

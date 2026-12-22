@@ -75,7 +75,7 @@ func _play(row: Dictionary[String, String]) -> void:
 			npc.wave(2.5)
 		"thank":
 			npc.wave(3.0)
-			Sfx.play(&"door")
+			Sfx.play(&"chime")
 		"party":
 			for friend: StoryNpc in town.friends.values():
 				friend.wave(4.0)
