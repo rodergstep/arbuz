@@ -48,7 +48,7 @@ static func make(person: String) -> Node3D:
 	player.playback_default_blend_time = BLEND
 	player.play(&"idle")
 	model.set_meta("person", person)
-	_soften(model, 0.55 if VILLAGERS.has(person) else 0.55)
+	_soften(model, 0.55)
 	_add_head(model)
 	model.scale = Vector3.ONE * float(SIZES.get(person, GROWN_UP if VILLAGERS.has(person) else 1.0))
 	model.set_meta("walk_speed", _walk_speed(person))

@@ -13,7 +13,6 @@ signal closed(word_id: StringName, skipped: bool)
 const CARD_SIZE: Vector2 = Vector2(1160, 610)
 const PICTURE: Rect2 = Rect2(53, 53, 694, 504)
 const WORDS: Rect2 = Rect2(774, 98, 346, 414)
-const BLUR: Shader = preload("res://game/ui/blur_behind.gdshader")
 const PICTURE_WINDOW: Shader = preload("res://game/ui/picture_window.gdshader")
 const MAX_SENTENCES: int = 2
 ## Things that guide him in the world (Tygrytsa's pointer) and don't belong in the picture.
@@ -24,8 +23,7 @@ const SILENT_LINE_SECONDS: float = 2.2
 var is_open: bool = false
 
 var _panel: Control
-var _behind: ShaderMaterial
-var _still: TextureRect
+var _still: WorldStill
 var _viewport: SubViewport
 var _camera: Camera3D
 var _word_en: Label
@@ -39,11 +37,6 @@ var _run: int = 0
 var _stage: CardStage
 
 
-func _exit_tree() -> void:
-	if is_open:
-		get_viewport().disable_3d = false
-
-
 func _ready() -> void:
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -51,13 +44,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
-	_still = TextureRect.new()
-	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_behind = ShaderMaterial.new()
-	_behind.shader = BLUR
-	_still.material = _behind
-	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_still = WorldStill.new()
 	root.add_child(_still)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -123,7 +110,7 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_run += 1
 	is_open = true
 	opened.emit()
-	_freeze_world()
+	_still.freeze()
 	_skipped = false
 	_viewport.world_3d = get_viewport().world_3d
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -145,7 +132,6 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_sentence.text = ""
 	visible = true
 	_panel.scale = Vector2(0.86, 0.86)
-	_behind.set_shader_parameter(&"amount", 0.0)
 	var tween: Tween = create_tween().set_parallel()
 	(
 		tween
@@ -153,7 +139,6 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 		. set_trans(Tween.TRANS_BACK)
 		. set_ease(Tween.EASE_OUT)
 	)
-	tween.tween_property(_behind, "shader_parameter/amount", 1.0, UiTokens.MOTION_TRANSITION)
 	Sfx.play(&"chime")
 	EventLog.log_event(&"learning_moment", {"word_id": String(entry.id)})
 	LearningTracker.record_heard(entry.id)
@@ -169,25 +154,11 @@ func close() -> void:
 	VoiceListener.cancel()
 	_mic.shown = false
 	visible = false
-	get_viewport().disable_3d = false
-	_still.texture = null
+	_still.thaw()
 	_leave_stage()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	EventLog.log_event(&"learning_moment_closed", {"word_id": String(_entry.id), "skipped": _skipped})
 	closed.emit(_entry.id, _skipped)
-
-
-## Behind the card stands one small still of the world: he looks at the card, and the Mac draws one
-## world (the picture) instead of two.
-func _freeze_world() -> void:
-	var image: Image = get_viewport().get_texture().get_image()
-	if image == null or image.is_empty():
-		return
-	image.resize(640, 640 * image.get_height() / image.get_width(), Image.INTERPOLATE_BILINEAR)
-	image.convert(Image.FORMAT_RGB8)
-	image.generate_mipmaps()
-	_still.texture = ImageTexture.create_from_image(image)
-	get_viewport().disable_3d = true
 
 
 ## No skip for the child: the card finishes when he has said the word and heard the sentences.

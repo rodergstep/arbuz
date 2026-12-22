@@ -9,11 +9,16 @@ signal closed
 
 var _list: GridContainer
 var _summary: Label
+var _back: Button
 
 
 func _ready() -> void:
 	layer = 31
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if UiTokens.crafted:
+		_build_crafted()
+		visible = false
+		return
 	var bg: ColorRect = ColorRect.new()
 	bg.color = UiTokens.BG_PAPER
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -46,9 +51,38 @@ func _ready() -> void:
 	visible = false
 
 
+func _build_crafted() -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size = ParentScreen.PANEL_SIZE - Vector2(130, 110)
+	column.add_theme_constant_override("separation", 12)
+	ParentScreen.panel(self).add_child(column)
+	column.add_child(_label("Прогрес: слова", UiTokens.SIZE_SUBTITLE))
+	_summary = _label("", UiTokens.SIZE_BODY)
+	column.add_child(_summary)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	scroll.focus_mode = Control.FOCUS_ALL
+	column.add_child(scroll)
+	_list = GridContainer.new()
+	_list.columns = 5
+	_list.add_theme_constant_override("h_separation", 56)
+	_list.add_theme_constant_override("v_separation", 4)
+	scroll.add_child(_list)
+	_back = Button.new()
+	_back.theme_type_variation = &"ParentButton"
+	_back.text = "Назад"
+	_back.custom_minimum_size = Vector2(240, 68)
+	_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_back.pressed.connect(close)
+	column.add_child(_back)
+
+
 func open() -> void:
 	_fill()
 	visible = true
+	if _back != null:
+		_back.grab_focus()
 
 
 func close() -> void:
@@ -93,6 +127,15 @@ func _fill() -> void:
 func _label(text: String, size: int, colour: Color = UiTokens.INK) -> Label:
 	var l: Label = Label.new()
 	l.text = text
+	if UiTokens.crafted:
+		if size == UiTokens.SIZE_SUBTITLE:
+			l.theme_type_variation = &"ParentTitle"
+		else:
+			l.theme_type_variation = &"ParentHeading" if colour == UiTokens.ACCENT_SKY else &"ParentText"
+		if colour != UiTokens.INK and colour != UiTokens.ACCENT_SKY:
+			l.add_theme_color_override("font_color", colour.darkened(0.25))
+			l.text = "• " + text
+		return l
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", colour)
 	return l

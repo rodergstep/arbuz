@@ -3,6 +3,10 @@
 [ext_resource type="FontFile" path="res://assets/fonts/nunito/Nunito.ttf" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/learning_card.png" id="2"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/button_linen.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/button_gold.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/panel.png" id="5"]
+
 [sub_resource type="FontVariation" id="body"]
 base_font = ExtResource("1")
 variation_opentype = {
@@ -28,6 +32,83 @@ shadow_color = Color(0.08, 0.05, 0.03, 0.45)
 shadow_size = 34
 shadow_offset = Vector2(10, 18)
 
+[sub_resource type="StyleBoxTexture" id="linen"]
+content_margin_left = 22.0
+content_margin_top = 8.0
+content_margin_right = 22.0
+content_margin_bottom = 8.0
+texture = ExtResource("3")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+modulate_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="linen_hover"]
+content_margin_left = 22.0
+content_margin_top = 8.0
+content_margin_right = 22.0
+content_margin_bottom = 8.0
+texture = ExtResource("3")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+modulate_color = Color(1.18, 1.18, 1.18, 1)
+
+[sub_resource type="StyleBoxTexture" id="gold"]
+content_margin_left = 22.0
+content_margin_top = 8.0
+content_margin_right = 22.0
+content_margin_bottom = 8.0
+texture = ExtResource("4")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+modulate_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+texture = ExtResource("5")
+
+[sub_resource type="StyleBoxFlat" id="focus_small"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.231, 0.227, 0.212, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="focus_book"]
+draw_center = false
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.13, 0.3, 0.52, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+expand_margin_left = 7.0
+expand_margin_top = 7.0
+expand_margin_right = 7.0
+expand_margin_bottom = 7.0
+
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
 [sub_resource type="StyleBoxFlat" id="focus"]
@@ -52,6 +133,8 @@ BigButton/styles/focus = SubResource("focus")
 BigButton/styles/hover = SubResource("empty")
 BigButton/styles/normal = SubResource("empty")
 BigButton/styles/pressed = SubResource("empty")
+BookButton/base_type = &"BigButton"
+BookButton/styles/focus = SubResource("focus_book")
 CardPanel/base_type = &"Panel"
 CardPanel/styles/panel = SubResource("card")
 CardShadow/base_type = &"Panel"
@@ -66,3 +149,27 @@ CardWordUk/font_sizes/font_size = 38
 CardSentence/base_type = &"Label"
 CardSentence/colors/font_color = Color(0.231, 0.227, 0.212, 1)
 CardSentence/font_sizes/font_size = 30
+ParentButton/base_type = &"Button"
+ParentButton/colors/font_color = Color(1, 0.98, 0.93, 1)
+ParentButton/colors/font_focus_color = Color(1, 0.98, 0.93, 1)
+ParentButton/colors/font_hover_color = Color(1, 1, 1, 1)
+ParentButton/colors/font_hover_pressed_color = Color(0.231, 0.227, 0.212, 1)
+ParentButton/colors/font_pressed_color = Color(0.231, 0.227, 0.212, 1)
+ParentButton/font_sizes/font_size = 26
+ParentButton/styles/focus = SubResource("focus_small")
+ParentButton/styles/hover = SubResource("linen_hover")
+ParentButton/styles/hover_pressed = SubResource("gold")
+ParentButton/styles/normal = SubResource("linen")
+ParentButton/styles/pressed = SubResource("gold")
+ParentHeading/base_type = &"Label"
+ParentHeading/colors/font_color = Color(0.13, 0.30, 0.52, 1)
+ParentHeading/font_sizes/font_size = 26
+ParentPanel/base_type = &"Panel"
+ParentPanel/styles/panel = SubResource("panel")
+ParentText/base_type = &"Label"
+ParentText/colors/font_color = Color(0.231, 0.227, 0.212, 1)
+ParentText/font_sizes/font_size = 26
+ParentTitle/base_type = &"Label"
+ParentTitle/colors/font_color = Color(0.13, 0.30, 0.52, 1)
+ParentTitle/font_sizes/font_size = 44
+ParentTitle/fonts/font = SubResource("title")

@@ -146,6 +146,10 @@ func pick(card: PasswordCard) -> void:
 	Speech.say(card.word_en, Speech.LANG_EN, true)
 	if _wrong >= MAX_WRONG:
 		var answer: PasswordCard = _answer_card()
+		if UiTokens.crafted:
+			# The golden frame moves to the glowing card, so only one stands out.
+			focused_index = cards.find(answer)
+			_update_focus()
 		answer.glow()
 		Speech.line("door:glow", _answer)
 		Speech.line("door:glow_word", _answer)
@@ -207,6 +211,14 @@ func _build_picture() -> void:
 	_picture.position = Vector3(0, 3.6, 3.9)
 	_picture.texture = _picture_view.get_texture()
 	_picture.add_child(frame)
+	if UiTokens.crafted:
+		var wood: MeshInstance3D = PasswordCard.picture_board(
+			load("res://assets/ui/door_frame.png"), Vector2(2.9, 2.2)
+		)
+		wood.position.z = 0.02
+		_picture.add_child(wood)
+		# Clear of the cards below it.
+		_picture.position.y = 4.05
 	_picture.visible = false
 	add_child(_picture)
 

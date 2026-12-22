@@ -6,23 +6,31 @@ extends CanvasLayer
 signal closed
 signal extend_requested
 
+const PANEL_SIZE: Vector2 = Vector2(1180, 660)
 const LENGTHS: Array[int] = [10, 15, 20, 30]
 
 var _length_buttons: Array[Button] = []
 var _volume_label: Label
 var _mic_button: Button
+var _behind: WorldStill
 
 
 func _ready() -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var bg: ColorRect = ColorRect.new()
-	bg.color = UiTokens.BG_SKY
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	var center: CenterContainer
+	if UiTokens.crafted:
+		_behind = WorldStill.new()
+		add_child(_behind)
+		center = panel(self)
+	else:
+		var bg: ColorRect = ColorRect.new()
+		bg.color = UiTokens.BG_SKY
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(bg)
+		center = CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(center)
 	# Two columns so everything fits on one screen: settings on the left, actions on the right.
 	var page: VBoxContainer = VBoxContainer.new()
 	page.add_theme_constant_override("separation", 20)
@@ -92,13 +100,34 @@ func _ready() -> void:
 	visible = false
 
 
+## The wooden frame with paper that the parents' screens stand on; returns the place for the contents.
+static func panel(screen: CanvasLayer) -> CenterContainer:
+	var middle: CenterContainer = CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(middle)
+	var board: Panel = Panel.new()
+	board.theme_type_variation = &"ParentPanel"
+	board.custom_minimum_size = PANEL_SIZE
+	board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	middle.add_child(board)
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board.add_child(center)
+	return center
+
+
 func open() -> void:
 	_refresh()
 	visible = true
+	if _behind != null:
+		_behind.freeze()
+		_length_buttons[maxi(0, LENGTHS.find(int(SaveSystem.settings["session_minutes"])))].grab_focus()
 
 
 func close() -> void:
 	visible = false
+	if _behind != null:
+		_behind.thaw()
 	closed.emit()
 
 
@@ -137,6 +166,11 @@ func _refresh() -> void:
 func _text(text: String, size: int) -> Label:
 	var l: Label = Label.new()
 	l.text = text
+	if UiTokens.crafted:
+		l.theme_type_variation = &"ParentTitle" if size == UiTokens.SIZE_SUBTITLE else &"ParentText"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		return l
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", UiTokens.INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -147,5 +181,8 @@ func _button(text: String) -> Button:
 	var b: Button = Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(120, 72)
+	if UiTokens.crafted:
+		b.theme_type_variation = &"ParentButton"
+		return b
 	b.add_theme_font_size_override("font_size", UiTokens.SIZE_BODY)
 	return b

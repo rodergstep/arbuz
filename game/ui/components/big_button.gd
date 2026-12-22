@@ -12,21 +12,27 @@ var _picture: TextureRect
 var _tween: Tween
 
 
-static func make(picture: Texture2D) -> BigButton:
+static func make(picture: Texture2D, side: float = TARGET.x) -> BigButton:
 	var button: BigButton = BigButton.new()
 	button.theme_type_variation = &"BigButton"
-	button.custom_minimum_size = TARGET
-	button.size = TARGET
+	button.custom_minimum_size = Vector2.ONE * side
+	button.size = Vector2.ONE * side
 	button._picture = TextureRect.new()
 	button._picture.texture = picture
 	button._picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	button._picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	button._picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	button._picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button._picture.size = TARGET
-	button._picture.pivot_offset = TARGET / 2.0
+	button._picture.size = Vector2.ONE * side
+	button._picture.pivot_offset = Vector2.ONE * side / 2.0
 	button.add_child(button._picture)
 	return button
+
+
+## Puts a live picture behind the button's own (a frame that is open in the middle); it moves with it.
+func put_behind(thing: Control) -> void:
+	thing.show_behind_parent = true
+	_picture.add_child(thing)
 
 
 func _ready() -> void:

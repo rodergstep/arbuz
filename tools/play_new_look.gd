@@ -21,6 +21,7 @@ func _initialize() -> void:
 	# Loaded here, not by name: that would compile them before the autoloads exist.
 	(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 	(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
+	(load("res://game/ui/ui_tokens.gd") as GDScript).set("crafted", true)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/new_look_%s" % town)
 	save.call("load_profile")

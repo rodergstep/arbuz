@@ -1,7 +1,8 @@
-"""Renders the interface's crafted pieces to assets/ui: learning card, album book, microphone.
+"""Renders the interface's crafted pieces to assets/ui: learning card, album book, microphone, the open
+album, panel, picture frames, round buttons, country hoops, star sticker, door card and cloth buttons.
 
 Run tools/paint_ui_cloth.py first, then:
-Blender --background --factory-startup --python tools/blender/render_ui.py -- [card book mic]
+Blender --background --factory-startup --python tools/blender/render_ui.py -- [card book mic album panel ...]
 One light for all: the sun from the upper left. 1 unit = 100 screen pixels, rendered at 2x.
 """
 import math
@@ -223,7 +224,191 @@ def mic():
     render("microphone")
 
 
-names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["card", "book", "mic"]
+def cloth(name, bump=0.4):
+    return material(name, rough=0.88, image=os.path.join(ART, name + ".png"), height=os.path.join(ART, name + "_height.png"), bump=bump)
+
+
+def flat(width, height, fill=0.6, sun=2.1, samples=40, zoom=2):
+    """A camera straight above: 1 unit = 100 screen pixels, the picture at 2x, the middle at 0, 0."""
+    cam = setup(int(width * zoom), int(height * zoom), fill, sun, samples)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", max(width, height) / 100
+    cam.location = (0, 0, 10)
+
+
+def grid(name, columns, rows, at, mat, uv):
+    """A smooth sheet through at(s, t)."""
+    verts = [at(i / columns, j / rows) for j in range(rows + 1) for i in range(columns + 1)]
+    n = columns + 1
+    obj = solid(name, verts, [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(rows) for i in range(columns)], mat, 0, uv)
+    return obj
+
+
+def album():
+    """The open album, 1040 x 640: linen covers, a block of pages each side, falling into the spine."""
+    flat(1040, 640, 0.62, 2.0)
+    pages = material("pages", (0.86, 0.76, 0.58), 0.9)
+    paper = cloth("page", 0.25)
+    box("cover", (-5.12, -3.10, -0.10), (5.12, 3.10, 0.0), cloth("linen"), 0.05, lambda c: (c.x * 0.4, c.y * 0.4))
+    for side in (-1, 1):
+        for k in range(5):
+            x = 4.98 - k * 0.018
+            a, b = sorted((0, side * x))
+            box("block", (a, -2.95 + k * 0.012, 0.03 * k), (b, 2.95 - k * 0.012, 0.03 * k + 0.022), pages, 0.006)
+
+        def at(s, t, side=side):
+            x = 4.88 * s
+            z = 0.16 + 0.24 * (1 - math.exp(-x / 0.35)) * (1 - 0.45 * s)
+            return (side * x, (t - 0.5) * 5.82, z)
+
+        sheet = grid("page", 60, 4, at if side > 0 else (lambda s, t, at=at: at(1 - s, t)), paper, lambda c, side=side: ((c.x / 4.88 if side > 0 else 1 + c.x / 4.88), 0.5 + c.y / 5.82))
+        sheet.modifiers.clear()
+    box("ribbon", (-0.05, -3.18, 0.30), (0.05, 2.88, 0.305), material("ribbon", (0.55, 0.02, 0.03), 0.55))
+    render("album_open")
+
+
+def panel():
+    """The parents' panel, 1180 x 660: the learning card's frame and paper, no window."""
+    flat(1180, 660, 0.62, 2.1)
+    paper = material("paper", rough=0.9, image=os.path.join(ART, "page.png"), height=os.path.join(ART, "page_height.png"), bump=0.25)
+    box("paper", (-5.8, -3.2, -0.1), (5.8, 3.2, 0.0), paper, 0, lambda c: (0.02 + 0.96 * (c.x / 11.6 + 0.5), 0.2 + 0.7 * (c.y / 6.4 + 0.5)))
+    frame(-5.88, -3.28, 5.88, 3.28, 0.32, 0, 0.30, wood(), 0.07)
+    brass_pins(5.72, 3.12, 0.30)
+    render("panel")
+
+
+def brass_pins(x, y, z, r=0.075):
+    brass = material("brass", (0.80, 0.55, 0.20), 0.28, 1.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(sx * x, sy * y, z), segments=32, ring_count=16)
+            bpy.context.object.scale.z = 0.5
+            bpy.context.object.data.materials.append(brass)
+            bpy.ops.object.shade_smooth()
+
+
+def tile():
+    """A slim picture frame, 160 x 160, open in the middle."""
+    flat(160, 160)
+    frame(-0.78, -0.78, 0.78, 0.78, 0.10, 0, 0.14, wood((0.86, 0.66, 0.47)), 0.035)
+    render("tile_frame")
+
+
+def pocket():
+    """What he hasn't found yet, 160 x 160: a linen patch sewn on the page, with a question mark."""
+    flat(160, 160)
+    box("patch", (-0.72, -0.72, 0), (0.72, 0.72, 0.05), cloth("cream"), 0.03, lambda c: (c.x * 0.4, c.y * 0.4))
+    red = material("thread", (0.42, 0.02, 0.03), 0.7)
+    for k in range(11):
+        at = -0.6 + 0.12 * k
+        for x, y, along in ((at, 0.62, True), (at, -0.62, True), (0.62, at, False), (-0.62, at, False)):
+            a, b = (0.036, 0.011) if along else (0.011, 0.036)
+            box("stitch", (x - a, y - b, 0.045), (x + a, y + b, 0.066), red, 0.008)
+    bpy.ops.object.text_add(location=(0, 0, 0.05))
+    text = bpy.context.object
+    text.data.body, text.data.size = "?", 1.05
+    text.data.font = bpy.data.fonts.load(os.path.join(ROOT, "assets", "fonts", "nunito", "Nunito.ttf"))
+    text.data.align_x, text.data.align_y = "CENTER", "CENTER"
+    text.data.extrude, text.data.bevel_depth, text.data.offset = 0.012, 0.012, 0.022
+    text.data.materials.append(material("felt", (0.20, 0.14, 0.08), 0.95))
+    render("tile_unknown")
+
+
+def disc(radius, z0, z1, mat, bevel, uv=None, n=96):
+    return prism("disc", [(math.cos(math.tau * i / n) * radius, math.sin(math.tau * i / n) * radius) for i in range(n)], z0, z1, mat, bevel, uv or (lambda c: (c.y * 0.3, c.x * 0.2)))
+
+
+def ring(inner, outer, z0, z1, mat, bevel, n=96):
+    verts, faces = [], []
+    for i in range(n):
+        c, s = math.cos(math.tau * i / n), math.sin(math.tau * i / n)
+        verts += [(c * inner, s * inner, z0), (c * outer, s * outer, z0), (c * outer, s * outer, z1), (c * inner, s * inner, z1)]
+    for i in range(n):
+        a, b = i * 4, (i + 1) % n * 4
+        faces += [(a + k, a + (k + 1) % 4, b + (k + 1) % 4, b + k)[::-1] for k in range(4)]
+    return solid("ring", verts, faces, mat, bevel, lambda c: (math.atan2(c.y, c.x) * 0.7, math.hypot(c.x, c.y) * 0.4))
+
+
+def round_button(name, size, sign, mat):
+    """A turned wooden button with a sign standing out of a linen middle."""
+    flat(size, size, 0.6, 2.3)
+    r = size / 200 * 0.93
+    ring(r * 0.80, r, 0, 0.20, wood(), 0.06)
+    disc(r * 0.82, 0, 0.05, cloth("linen"), 0.0, lambda c: (c.x * 0.4, c.y * 0.4))
+    for k, outline in enumerate(sign(r)):
+        prism("sign%d" % k, outline, 0.05, 0.15 + 0.004 * k, mat, 0.045)
+    render(name)
+
+
+def close():
+    def sign(r):
+        a, w = r * 0.46, r * 0.10
+        bar = [(-a, -w), (a, -w), (a, w), (-a, w)]
+        return [[((x - y * s) * 0.7071, (x * s + y) * 0.7071) for x, y in bar] for s in (1, -1)]
+
+    round_button("button_close", 136, sign, material("bone", (0.93, 0.84, 0.66), 0.45))
+
+
+def play():
+    round_button("button_play", 260, lambda r: [[(-r * 0.30, -r * 0.48), (r * 0.54, 0), (-r * 0.30, r * 0.48)]], material("gold", (1.0, 0.62, 0.10), 0.3, 0.55))
+
+
+def hoop(name):
+    """A country sewn in a wooden embroidery hoop, 136 x 136."""
+    flat(136, 136, 0.6, 2.2)
+    disc(0.58, 0, 0.03, cloth(name), 0.0, lambda c: (0.5 + c.x / 1.2, 0.5 + c.y / 1.2))
+    ring(0.545, 0.62, 0, 0.13, wood((1.0, 0.80, 0.56)), 0.03)
+    brass = material("brass", (0.80, 0.55, 0.20), 0.28, 1.0)
+    box("screw", (-0.07, 0.585, 0.02), (0.07, 0.665, 0.13), brass, 0.02)
+    render("place_" + name)
+
+
+def sticker():
+    """A gold star with a white sticker edge, 96 x 96."""
+    flat(96, 96, 0.6, 2.2)
+    prism("edge", star(5, 0.46, 0.25), 0, 0.02, material("edge", (0.95, 0.93, 0.88), 0.4), 0.012)
+    prism("star", star(5, 0.38, 0.19), 0.02, 0.09, material("gold", (1.0, 0.62, 0.10), 0.28, 0.5), 0.035)
+    render("sticker_star")
+
+
+def door_card():
+    """The face of a door card, 380 x 460, for a 1.9 x 2.3 m card in the world."""
+    flat(380, 460, 0.7, 1.9)
+    box("cloth", (-1.85, -2.25, -0.1), (1.85, 2.25, 0.0), cloth("question"), 0, lambda c: (0.5 + c.x / 3.8, 0.5 + c.y / 4.6))
+    frame(-1.89, -2.29, 1.89, 2.29, 0.20, 0, 0.18, wood(), 0.05)
+    render("door_card")
+
+
+def door_frame():
+    """The frame of the door's picture, 580 x 440, open in the middle (520 x 390)."""
+    flat(580, 440)
+    frame(-2.88, -2.18, 2.88, 2.18, 0.30, 0, 0.26, wood(), 0.07)
+    brass_pins(2.73, 2.03, 0.26, 0.065)
+    render("door_frame")
+
+
+def button(colour, thread):
+    """A cloth button for the parents, 160 x 80, stitched round the edge; stretched as a nine-patch."""
+    # At 1x: a nine-patch draws its corners pixel for pixel.
+    flat(160, 80, 0.62, 2.0, 96, 1)
+    box("pad", (-0.77, -0.37, 0), (0.77, 0.37, 0.09), cloth(colour), 0.05, lambda c: (c.x * 0.4, c.y * 0.4))
+    line = material("thread", thread, 0.7)
+    for k in range(15):
+        x = -0.63 + 0.09 * k
+        for y in (-0.29, 0.29):
+            box("stitch", (x - 0.028, y - 0.009, 0.085), (x + 0.028, y + 0.009, 0.103), line, 0.006)
+    for k in range(6):
+        y = -0.225 + 0.09 * k
+        for x in (-0.69, 0.69):
+            box("stitch", (x - 0.009, y - 0.028, 0.085), (x + 0.009, y + 0.028, 0.103), line, 0.006)
+    render("button_" + colour)
+
+
+PIECES = {
+    "card": card, "book": book, "mic": mic, "album": album, "panel": panel, "tile": tile, "pocket": pocket, "close": close, "play": play,
+    "ukraine": lambda: hoop("ukraine"), "england": lambda: hoop("england"), "sticker": sticker, "door_card": door_card, "door_frame": door_frame,
+    "linen": lambda: button("linen", (0.88, 0.80, 0.62)), "gold": lambda: button("gold", (0.45, 0.03, 0.04)),
+}
+names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PIECES)
 for one in names:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    {"card": card, "book": book, "mic": mic}[one]()
+    PIECES[one]()

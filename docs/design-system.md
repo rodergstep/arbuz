@@ -155,16 +155,31 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 | 2026-11-27 | `Album` | roadmap step 20 (rewards) | no existing component shows collected things; cards are single-word moments | built under roderg's standing approval ("don't ask me for approving"); confirmed by merging the PR |
 | 2026-11-26 | `BigButton`, `PictureCard`, `ChoiceRow`, `HintHand`, `DialogueBubble`, `ProgressStars`, `ParentGate`, `SessionTimerOverlay` | `/design-system` setup | starter inventory; the canon was empty, and each maps to a feature the game spec names (title, password doors, hint ladder, Dialogic dialogue, parent lock, gentle session end) | approved as `planned` under roderg's standing approval for setup work |
 
+## Proposed, waiting for the parent's yes
+
+Not built. Each needs a row in the approvals log first.
+
+| Component | What | Why nothing existing fits |
+|---|---|---|
+| `TitleScreen` | the living village behind, one big wooden Play button, Tygrytsa waves | the game has no title screen; it starts straight in the world. `BigButton` alone has no screen to stand on |
+| `AlbumPages` | the book's pages turn: friends, treasures, words | one spread holds about 65 stars, and the stars get small (24 px) after about 50 words |
+
 ## Theme sync
 
 <!-- pending token changes for game/ui/theme/main_theme.tres, implemented by an implement task -->
 
 `game/ui/theme/main_theme.tres` is the project theme (`gui/theme/custom`): Nunito everywhere, and the type
 variations `CardPanel`, `CardShadow`, `CardWord`, `CardWordUk`, `CardSentence`, `BigButton`. Converted so far:
-the learning card, its microphone and the album button. The album pages, door cards, pause and parent screens
-still build their own flat styles; move each into the Theme when it is restyled.
+the learning card, its microphone and the album button. The album, door cards, pause, parent and progress screens
+have a second, crafted look behind `UiTokens.crafted` (off until the parent's yes; on in "Play new look.command"):
+an open linen book with framed live pictures, sewn patches for what isn't found, countries in embroidery hoops and
+gold stars; linen cards with a stitched "?"; a turned wooden play button; a wooden frame with paper and stitched
+cloth buttons (`ParentButton`, `ParentPanel`, `ParentTitle`, `ParentHeading`, `ParentText`, `BookButton`). When it
+becomes the default, remove the flat branches. Pictures and checks: `tools/capture_ui.gd` (`--ui=new`, `--check`).
 
 **Material language** (from the learning card): oiled wood mouldings with brass pins, warm paper, red and black
 cross-stitch, blue linen, gold. Light always comes from the upper left. The pieces are rendered in Blender, not
-drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py`, write `assets/ui/*.png` at 2x.
-Behind a card stands one blurred still of the world, and the live world isn't drawn meanwhile.
+drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py`, write `assets/ui/*.png` at 2x (the cloth buttons at 1x:
+a nine-patch draws its corners pixel for pixel).
+Behind a card, the album, pause and the parents' screens stands one blurred still of the world (`WorldStill`), and
+the live world isn't drawn meanwhile.
