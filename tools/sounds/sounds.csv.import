@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://vcyq1n6jujsm"
+
+[deps]
+
+files=["res://tools/sounds/sounds.source.translation", "res://tools/sounds/sounds.start.translation", "res://tools/sounds/sounds.seconds.translation", "res://tools/sounds/sounds.lufs.translation", "res://tools/sounds/sounds.low.translation", "res://tools/sounds/sounds.loop.translation", "res://tools/sounds/sounds.title.translation", "res://tools/sounds/sounds.author.translation", "res://tools/sounds/sounds.page.translation"]
+
+source_file="res://tools/sounds/sounds.csv"
+dest_files=["res://tools/sounds/sounds.source.translation", "res://tools/sounds/sounds.start.translation", "res://tools/sounds/sounds.seconds.translation", "res://tools/sounds/sounds.lufs.translation", "res://tools/sounds/sounds.low.translation", "res://tools/sounds/sounds.loop.translation", "res://tools/sounds/sounds.title.translation", "res://tools/sounds/sounds.author.translation", "res://tools/sounds/sounds.page.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
