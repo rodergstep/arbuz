@@ -54,6 +54,7 @@ func _thing(model: StringName, word: StringName, at: Vector3, lift: float = 0.0)
 	c.setup(word, entry.uk if entry != null else "", String(word), art, Vector3(1.6, 2.0, 1.6))
 	add_child(c)
 	c.global_position = Land.place(at)
+	Solids.attach(c, String(model))
 	return c
 
 

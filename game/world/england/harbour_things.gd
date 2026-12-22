@@ -180,37 +180,33 @@ func _free(at: Vector2, apart: float) -> bool:
 func solids(town: HarbourTown) -> void:
 	for tree: Array in trees:
 		if land.inside(tree[1]):
-			_block(town, tree[1], Vector3(0.6, 2.2, 0.6))
+			solid(tree[0], tree[1], tree[3], tree[2])
 	for lamp: Vector2 in lamps:
-		_block(town, lamp, Vector3(0.2, 3.2, 0.2))
+		solid("lamp", lamp)
 		_prop("lamp", lamp)
 	for row: Array in FURNITURE:
-		_block(town, row[1], row[3], row[2])
+		solid(row[0], row[1], row[2])
 		_prop(row[0], row[1], row[2])
 	var ring: PackedVector2Array = PackedVector2Array()
 	for k: int in 14:
 		ring.append(HarbourLand.POND + Vector2.from_angle(TAU * k / 14.0) * 2.4)
 	for k: int in ring.size():
-		LandBuild.wall(town._nav, land.field, ring[k], ring[(k + 1) % ring.size()], 0.6, 0.3)
+		LandBuild.fence(town._nav, land.field, ring[k], ring[(k + 1) % ring.size()], 0.6, 0.3)
 	LandBuild.no_way(town._nav, ring, land.pond_level - 1.0, 3.0)
-	for row: Array in OUTCROPS:
-		_block(town, row[1], Vector3(1.7, 1.0, 1.2) * float(row[2]))
 	for bed: Vector3 in _beds:
-		_block(town, Vector2(bed.x, bed.y), Vector3(1.9, 0.9, 0.6), bed.z)
+		solid("border", Vector2(bed.x, bed.y), bed.z)
 	for bed: Vector3 in VEG:
-		_block(town, Vector2(bed.x, bed.y), Vector3(2.1, 0.6, 1.1), bed.z)
+		solid("veg_bed", Vector2(bed.x, bed.y), bed.z)
 	for row: Array in HUTS:
 		_block(town, row[1], Vector3(2.0, 2.2, 1.8), row[2])
 		SeeThrough.watch(_prop(row[0], row[1], 180.0 + float(row[2])))
-	for i: int in _top_wall.size() - 2:
-		if i % 2 == 0 and not _gate((_top_wall[i] + _top_wall[i + 2]) / 2.0):
-			LandBuild.wall(town._nav, land.field, _top_wall[i], _top_wall[i + 2], 0.9, 0.5)
 	for bush: Vector3 in HarbourCoast.GORSE:
-		_block(town, Vector2(bush.x, bush.y), Vector3(1.2, 1.0, 1.2) * bush.z)
-	for row: Array in HEDGES + WALLS:
-		var line: PackedVector2Array = PackedVector2Array(row)
-		for i: int in line.size() - 1:
-			LandBuild.wall(town._nav, land.field, line[i], line[i + 1], 1.0, 0.8)
+		solid("gorse", Vector2(bush.x, bush.y), 0.0, bush.z)
+
+
+## The solid shape of a model that stands here (Solids).
+func solid(model: String, at: Vector2, yaw: float = 0.0, size: float = 1.0) -> void:
+	Solids.fill(self, model, [Scenery.at(land.on(at.x, at.y), yaw, size)])
 
 
 func _block(town: HarbourTown, at: Vector2, size: Vector3, yaw: float = 0.0) -> void:
@@ -279,6 +275,7 @@ func _quay() -> void:
 		bollard.mesh = RealMaterials.mesh("bollard")
 		bollard.position = Vector3(at, 0.1, HarbourLand.SEA_Z + 0.1)
 		add_child(bollard)
+		Solids.attach(bollard, "bollard")
 
 
 ## The headland's bones show through the turf.
@@ -291,6 +288,7 @@ func _rock(at: Vector2, size: float, model: String) -> void:
 	var rock: MeshInstance3D = MeshInstance3D.new()
 	rock.mesh = RealMaterials.mesh(model)
 	rock.transform = Scenery.at(land.on(at.x, at.y), _rng.randf() * 360.0, size)
+	Solids.fill(self, model, [rock.transform])
 	var up: Vector3 = land.field.normal(at)
 	var axis: Vector3 = Vector3.UP.cross(up)
 	if axis.length() > 0.01:
@@ -411,6 +409,7 @@ func _gardens() -> void:
 		)
 	stones.append_array(_evenly(_top_wall, 2.0, _gate))
 	scatter(self, RealMaterials.mesh("garden_wall"), stones, 0.0, 0.0)
+	Solids.fill(self, "garden_wall", stones)
 	var veg: Array[Transform3D] = []
 	for bed: Vector3 in VEG:
 		veg.append(_leaning(bed))

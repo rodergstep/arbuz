@@ -57,6 +57,7 @@ func _ready() -> void:
 		var model: Node3D = ModelPainter.load_model(animal)
 		add_child(model)
 		model.position = ANIMALS[animal]
+		Solids.attach(model, animal)
 		model.rotation.y = PI + randf_range(-0.4, 0.4)
 
 
@@ -131,6 +132,8 @@ func _put(model: String, at: Vector3) -> void:
 	thing.mesh = RealMaterials.mesh(model)
 	thing.position = at
 	add_child(thing)
+	if at.y == 0.0:
+		Solids.attach(thing, model)
 
 
 ## All cloth flags in one draw, and the string they hang on in another.

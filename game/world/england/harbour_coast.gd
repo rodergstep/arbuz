@@ -105,6 +105,11 @@ func _crags() -> void:
 		var foot: float = maxf(land.field.height(at), HarbourLand.WATER)
 		foot = minf(foot, HarbourLand.WATER + 1.6)
 		_place(row[0], Vector3(at.x, foot - 0.3, at.y), row[2], row[3])
+		if land.inside(at):
+			var body: StaticBody3D = Blocks.hidden_solid(
+				self, land.on(at.x, at.y, 1.0), Vector3(3.6, 3.0, 2.0) * float(row[3])
+			)
+			body.rotation_degrees.y = row[2]
 
 
 func _bushes() -> void:

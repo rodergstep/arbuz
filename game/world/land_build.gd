@@ -4,7 +4,9 @@ extends RefCounted
 
 
 ## An unseen wall between two spots, standing on the ground.
-static func wall(nav: Node3D, field: LandField, a: Vector2, b: Vector2, high: float, thick: float) -> void:
+static func wall(
+	nav: Node3D, field: LandField, a: Vector2, b: Vector2, high: float, thick: float
+) -> StaticBody3D:
 	var low: float = minf(field.height(a), field.height(b)) - 1.0
 	var top: float = maxf(field.height(a), field.height(b)) + high
 	var middle: Vector2 = (a + b) / 2.0
@@ -12,6 +14,12 @@ static func wall(nav: Node3D, field: LandField, a: Vector2, b: Vector2, high: fl
 		nav, Vector3(middle.x, (low + top) / 2.0, middle.y), Vector3(a.distance_to(b) + 0.4, top - low, thick)
 	)
 	body.rotation.y = -(b - a).angle()
+	return body
+
+
+## The same for a fence or a kerb of stones: it stops him, never a click or a card's camera.
+static func fence(nav: Node3D, field: LandField, a: Vector2, b: Vector2, high: float, thick: float) -> void:
+	wall(nav, field, a, b, high, thick).collision_layer = Blocks.LAYER_SMALL
 
 
 ## Nobody leaves: unseen walls along the ring he may walk in.
@@ -33,19 +41,6 @@ static func no_way(nav: Node3D, outline: PackedVector2Array, low: float, high: f
 	gap.position.y = low
 	gap.height = high
 	nav.add_child(gap)
-
-
-static func bake(nav: NavigationRegion3D) -> void:
-	var mesh: NavigationMesh = NavigationMesh.new()
-	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	mesh.agent_radius = 0.5
-	mesh.agent_height = 1.5
-	mesh.agent_max_climb = 0.25
-	mesh.agent_max_slope = 40.0
-	# Only the ground inside the ring matters, not the far corners.
-	mesh.filter_baking_aabb = AABB(Vector3(-52, -4, -52), Vector3(104, 30, 104))
-	nav.navigation_mesh = mesh
-	nav.bake_navigation_mesh(false)
 
 
 ## A piece `long` metres long, laid from a to b: it leans along the slope, its posts stay upright.

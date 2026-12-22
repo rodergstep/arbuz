@@ -108,6 +108,11 @@ func wall(a: Vector2, b: Vector2, high: float, thick: float) -> void:
 	LandBuild.wall(_nav, land.field, a, b, high, thick)
 
 
+## A fence between two spots: it stops him, never a click.
+func fence(a: Vector2, b: Vector2, high: float, thick: float) -> void:
+	LandBuild.fence(_nav, land.field, a, b, high, thick)
+
+
 func _build_road() -> void:
 	for i: int in land.bridges.size():
 		var deck: Vector3 = land.bridges[i]
@@ -233,10 +238,6 @@ func no_way(outline: PackedVector2Array, low: float, high: float) -> void:
 	LandBuild.no_way(_nav, outline, low, high)
 
 
-func _bake_navigation() -> void:
-	LandBuild.bake(_nav)
-
-
 # --- Houses ----------------------------------------------------------------------------
 
 
@@ -338,7 +339,6 @@ func _build_actors() -> void:
 	car.global_position = car_start
 	car.rotation.y = -PI / 2.0
 	companion.global_position = Land.place(Vector3(hero_start.x, 0, hero_start.z) + Companion.FOLLOW_OFFSET)
-	companion.way = land.way
 
 
 ## The ferry lies with its open bow (-z) at the bank and its ramp on the lane.

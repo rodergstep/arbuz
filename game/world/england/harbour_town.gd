@@ -186,17 +186,13 @@ func _build_scenery() -> void:
 	add_child(things)
 	things.solids(self)
 	var bus: Vector3 = land.on(PARKED_BUS.x, PARKED_BUS.y)
-	Blocks.hidden_solid(_nav, bus + Vector3(0, 1.6, 0), Vector3(7.8, 4, 2.6))
+	Solids.fill(_nav, "double_decker", [Scenery.at(bus, 90.0)])
 	_add_building("double_decker", bus, 90.0)
 
 
 func _build_grass() -> void:
 	things.grow()
 	add_child(PerfMonitor.new())
-
-
-func _bake_navigation() -> void:
-	LandBuild.bake(_nav)
 
 
 func _populate(life: TownLife) -> void:

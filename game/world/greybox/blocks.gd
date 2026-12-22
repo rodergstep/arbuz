@@ -6,6 +6,17 @@ const LAYER_WORLD: int = 1
 const LAYER_HERO: int = 2
 const LAYER_CAR: int = 4
 const LAYER_PICKABLE: int = 8
+## Things he walks round but that never stop a click or a card's camera: bushes, trunks, fences, pots.
+const LAYER_SMALL: int = 16
+## Whoever moves about by himself: villagers, animals, the bus.
+const LAYER_FRIEND: int = 32
+## Things that roll away when he runs into them.
+const LAYER_BALL: int = 64
+## Tygrytsa: she makes way for him, so she never stops anybody.
+const LAYER_BUDDY: int = 128
+## What stands still (navigation is baked from these), and what a walker cannot pass.
+const STILL: int = LAYER_WORLD | LAYER_SMALL
+const SOLID: int = STILL | LAYER_CAR | LAYER_FRIEND | LAYER_BALL
 
 
 static func material(color: Color, emission: float = 0.0) -> StandardMaterial3D:

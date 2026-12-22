@@ -5,10 +5,9 @@ extends RefCounted
 ## (--old-look, see Looks).
 
 const DIR: String = "res://assets/models/people"
-## Speed the walk is made for (metres a second, model size 1), so the feet don't slide.
-const WALK_SPEED: float = 1.70
 const LOOPS: Array[StringName] = [&"idle", &"walk", &"sit", &"wave"]
 const BLEND: float = 0.18
+const GAIT: StringName = &"gait"
 ## Drawn to one scale; she is a little shorter than the boy (whom Hero scales himself).
 const SIZES: Dictionary[String, float] = {"tygrytsa": 1.2, "girl": 1.2}
 const GROWN_UP: float = 1.34
@@ -25,9 +24,6 @@ const VILLAGERS: Dictionary[String, String] = {
 	"woman": "",
 	"king": "",  # Only on his card.
 }
-## Speed the villagers' calmer walk is made for (size 1).
-const STROLL_SPEED: float = 0.78
-const GIRL_SPEED: float = 0.58
 ## Render layer only people are on, for their own soft light.
 const LAYER: int = 1 << 11
 const SKIN: Shader = preload("res://game/art/people.gdshader")
@@ -54,7 +50,7 @@ static func make(person: String) -> Node3D:
 	_soften(model, 0.55)
 	_add_head(model)
 	model.scale = Vector3.ONE * float(SIZES.get(person, GROWN_UP if VILLAGERS.has(person) else 1.0))
-	model.set_meta("walk_speed", _walk_speed(person))
+	model.set_meta(GAIT, PeopleGait.add_to(model, player))
 	var face: PeopleFace = PeopleFace.new()
 	face.speaker = VILLAGERS.get(person, "")
 	face.speaks = person == "tygrytsa" or face.speaker != ""
@@ -65,12 +61,6 @@ static func make(person: String) -> Node3D:
 ## True when this person stands in for the old model of that name.
 static func stands_in(person: String) -> bool:
 	return fresh and VILLAGERS.has(person)
-
-
-static func _walk_speed(person: String) -> float:
-	if not VILLAGERS.has(person):
-		return WALK_SPEED
-	return GIRL_SPEED if person == "girl" else STROLL_SPEED
 
 
 ## Waves (or stops waving) with the right hand; only the villagers have this movement.
@@ -87,12 +77,15 @@ static func player_of(model: Node3D) -> AnimationPlayer:
 	return model.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 
 
-## Walks at `speed` (metres a second, 0 = stand). A one-time movement plays to its end first.
-static func move(model: Node3D, speed: float) -> void:
+## Goes at `speed` (metres a second, 0 = stands); PeopleGait makes the steps. `ground`: which way the
+## ground under its feet faces. A one-time movement of the arms (pointing) plays to its end meanwhile.
+static func move(model: Node3D, speed: float, ground: Vector3 = Vector3.UP) -> void:
+	var gait: PeopleGait = model.get_meta(GAIT, null)
+	if gait != null:
+		gait.speed = speed
+		gait.ground = ground
 	var player: AnimationPlayer = player_of(model)
-	if speed > 0.1:
-		player.play(&"walk", -1.0, speed / (float(model.get_meta("walk_speed")) * model.scale.x))
-	elif not player.is_playing() or player.current_animation == &"walk":
+	if not player.is_playing():
 		player.play(&"idle")
 
 

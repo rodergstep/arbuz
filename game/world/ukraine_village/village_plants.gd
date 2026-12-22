@@ -229,26 +229,30 @@ func solids(town: HillVillage) -> void:
 	for tree: Array in trees:
 		var at: Vector2 = tree[1]
 		if land.inside(at):
-			town.block(at, Vector2(0.6, 0.6), 2.2)
+			solid(tree[0], at, tree[3], tree[2])
 	for at: Vector2 in HAYSTACKS:
-		town.block(at, Vector2(2.1, 2.1), 2.0)
+		solid("haystack", at)
 		_prop("haystack", at, _rng.randf() * 360.0)
 	for row: Array in BOULDERS:
-		town.block(row[0], Vector2(1.1, 0.9) * float(row[1]), 0.7)
-		_rock(row[2], row[0], _rng.randf() * 360.0, row[1])
+		var turn: float = _rng.randf() * 360.0
+		solid(row[2], row[0], turn, row[1])
+		_rock(row[2], row[0], turn, row[1])
 	for row: Array in OUTCROPS:
-		town.block(row[0], Vector2(2.0, 1.3) * float(row[1]), 1.0)
+		solid(row[3], row[0], row[2], row[1])
 		_rock(row[3], row[0], row[2], row[1])
 	for row: Array in YARD_THINGS:
 		var at: Vector2 = land.by_house(row[1], row[2])
 		var yaw: float = float(VillageLand.HOUSES[row[1]][1]) + float(row[3])
-		town.block(at, row[4], 1.8, yaw)
+		if Solids.has(row[0]):
+			solid(row[0], at, yaw)
+		else:
+			town.block(at, row[4], 1.8, yaw)
 		_prop(row[0], at, yaw)
-	town.block(WELL, Vector2(1.7, 1.7), 1.2)
+	solid("well", WELL, 25.0)
 	_prop("well", WELL, 25.0)
-	town.block(ZHURAVEL, Vector2(1.4, 1.4), 1.0)
+	solid("zhuravel", ZHURAVEL, 200.0)
 	_prop("zhuravel", ZHURAVEL, 200.0)
-	town.block(STORKS, Vector2(0.4, 0.4), 5.0)
+	solid("stork_nest", STORKS, 160.0)
 	_prop("stork_nest", STORKS, 160.0)
 	for key: StringName in YARDS:
 		for side: Array in YARD:
@@ -259,14 +263,18 @@ func solids(town: HillVillage) -> void:
 	for key: StringName in GATES:
 		var at: Vector2 = land.by_house(key, Vector2(0, 4.7))
 		_prop("gate", at, VillageLand.HOUSES[key][1])
-		for side: float in [-1.25, 1.25]:
-			town.block(land.by_house(key, Vector2(side, 4.7)), Vector2(0.4, 0.4), 1.5)
+		solid("gate", at, VillageLand.HOUSES[key][1])
 	for field: PackedVector2Array in [_wheat, _sunny]:
 		var ring: PackedVector2Array = field.duplicate()
 		ring.append(field[0])
 		_fence(town, ring, "rail_fence", 2.5)
 		town.no_way(field, -2.0, 24.0)
 	_rim_fence()
+
+
+## The solid shape of a model that stands here (Solids).
+func solid(model: String, at: Vector2, yaw: float = 0.0, size: float = 1.0) -> void:
+	Solids.fill(self, model, [Scenery.at(land.on(at.x, at.y), yaw, size)])
 
 
 ## A fence that follows the ground: each piece leans along the slope, its posts stay upright. It leaves
@@ -284,7 +292,7 @@ func _fence(
 			var part: MeshInstance3D = _panel(a, b, model, piece)
 			if group != &"":
 				part.add_to_group(group)
-			town.wall(a, b, 1.0, 0.2)
+			town.fence(a, b, 1.0, 0.2)
 
 
 func _crossed(a: Vector2, b: Vector2) -> bool:
@@ -339,12 +347,11 @@ func grow() -> void:
 	_fields()
 	_far_woods()
 	for spot: Transform3D in Scenery.field(PUMPKINS, 1.25, 31, 0.3):
-		_prop(
-			"pumpkin",
-			Vector2(spot.origin.x, spot.origin.z),
-			_rng.randf() * 360.0,
-			_rng.randf_range(0.8, 1.15)
-		)
+		var at: Vector2 = Vector2(spot.origin.x, spot.origin.z)
+		_prop("pumpkin", at, _rng.randf() * 360.0, _rng.randf_range(0.8, 1.15))
+		solid("pumpkin", at)
+	solid("wooden_bucket", WELL + Vector2(1.25, 0.75))
+	solid("wicker_basket", land.by_house(&"green", Vector2(1.3, 3.1)))
 	_scan("wooden_bucket", WELL + Vector2(1.25, 0.75), 25.0)
 	_scan("wicker_basket", land.by_house(&"green", Vector2(1.3, 3.1)), 70.0)
 

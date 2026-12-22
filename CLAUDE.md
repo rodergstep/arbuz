@@ -71,6 +71,8 @@ gdlint game tests tools && gdformat -l 110 --check game tests tools
 python3 tools/check_content.py
 # sight check: nothing ever hides him or his car from the play camera (no window; --town=ukraine|england)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
+# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball)
+/Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/check_movement.gd -- --town=ukraine --case=tour
 # builds (macOS: always via the script; it keeps only the latest app at build/macos/, old builds go to the Trash)
 tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe

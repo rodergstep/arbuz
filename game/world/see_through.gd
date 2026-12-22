@@ -23,7 +23,12 @@ static func watch(thing: MeshInstance3D, also: Array[MeshInstance3D] = []) -> vo
 
 func _ready() -> void:
 	_thing = get_parent()
-	_box = _thing.get_aabb().grow(0.3)
+	# Of all its parts together: a bus is a body, windows and wheels.
+	_box = _thing.get_aabb()
+	var back: Transform3D = _thing.global_transform.affine_inverse()
+	for part: MeshInstance3D in _parts:
+		_box = _box.merge(back * part.global_transform * part.get_aabb())
+	_box = _box.grow(0.3)
 
 
 func _process(delta: float) -> void:

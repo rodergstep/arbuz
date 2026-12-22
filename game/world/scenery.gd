@@ -48,6 +48,7 @@ static func scatter(
 		if OCCLUDERS.has(model_name):
 			inst.set_instance_shader_parameter(&"occlude", 1.0)
 		root.add_child(inst)
+		Solids.fill(root, model_name, Array(here, TYPE_TRANSFORM3D, &"", null))
 	return root
 
 
@@ -104,7 +105,8 @@ static func fence_ring(edge: float, river_x: float) -> Node3D:
 	return scatter("fence", spots)
 
 
-## A model placed with an invisible collision box (trunk, wall) in the navigation region.
+## A model placed with its collision: its own shape from Solids, or else a box (trunk, wall). The box is
+## measured on the model and turns with it.
 static func solid(
 	nav: Node3D,
 	parent: Node3D,
@@ -115,7 +117,10 @@ static func solid(
 	scale_by: float = 1.0,
 	sway_colors: Array[Color] = []
 ) -> void:
-	Blocks.hidden_solid(nav, pos + Vector3(0, box.y / 2.0, 0), box)
+	if Solids.has(model_name):
+		Solids.fill(nav, model_name, [at(pos, yaw_deg, scale_by)])
+	else:
+		Blocks.hidden_solid(nav, pos + Vector3(0, box.y / 2.0, 0), box).rotation_degrees.y = yaw_deg
 	parent.add_child(Blocks.prop(model_name, pos, yaw_deg, Vector3.ONE * scale_by, sway_colors))
 
 
@@ -167,7 +172,8 @@ static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> v
 	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
 
 
-## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them).
+## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them). He and his
+## car go round it: they are taller than he is.
 static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
@@ -186,4 +192,6 @@ static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
 			)
 			z += step
 		x += step
-	return scatter("sunflower", spots, colors)
+	var field: Node3D = scatter("sunflower", spots, colors)
+	Solids.block(field, area, 1.6)
+	return field

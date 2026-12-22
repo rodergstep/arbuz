@@ -10,6 +10,8 @@ uniform float dryness = 0.16;
 uniform float through = 0.5;
 uniform float bend = 0.07;
 uniform float rough = 0.62;
+// Him or his car, at the height of his chest (PlayCamera).
+global uniform vec3 view_focus;
 
 varying float v_broad;
 varying vec2 v_air; // Where the town says so (MultiMesh custom data): how dry, how lush.
@@ -35,6 +37,12 @@ void vertex() {
 	float gust = noise(world.xz * 0.22 - vec2(TIME * 0.55, TIME * 0.2)) - 0.35;
 	float shake = sin(TIME * 3.1 + COLOR.g * 40.0 + world.x * 2.0) * 0.18;
 	vec3 push = vec3(0.9, 0.0, 0.35) * (gust + shake) * bend * COLOR.r * COLOR.r;
+	// Grass, flowers and wheat part round his feet: away from him, and a little down.
+	vec2 away = world.xz - view_focus.xz;
+	float near = 1.0 - smoothstep(0.15, 0.75, length(away));
+	near *= 1.0 - smoothstep(1.0, 2.5, abs(world.y - view_focus.y));
+	push += vec3(normalize(away + 0.001), 0.0).xzy * vec3(0.38, 0.0, 0.38) * near * COLOR.r;
+	push.y -= 0.30 * near * COLOR.r * max(0.0, VERTEX.y);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(push, 0.0)).xyz;
 }
 
