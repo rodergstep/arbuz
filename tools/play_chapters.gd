@@ -9,7 +9,9 @@ extends SceneTree
 const CHAPTERS: Array[String] = [
 	"chapter1_bakery", "chapter2_balloons", "chapter3_animals", "chapter4_clock", "chapter5_festival"
 ]
-const SCREEN: Rect2 = Rect2(90, 90, 1100, 560)
+const SCREEN: Rect2 = Rect2(60, 60, 1160, 650)
+## The album book in the corner.
+const ALBUM: Rect2 = Rect2(1040, 0, 240, 200)
 ## A step that takes longer than this has failed (seconds of game time).
 const STEP_LIMIT: float = 240.0
 const TALK_LIMIT_MS: int = 150000
@@ -20,7 +22,7 @@ var _quest: Node
 var _clicks: int = 0
 var _astray: int = 0
 var _dodge: int = 0
-var _heard: Area3D
+var _heard: Variant
 var _fails: int = 0
 var _pictures: bool = false
 var _time: float = 0.0
@@ -183,21 +185,31 @@ func _act(step: Resource) -> void:
 		return
 	var aim: Vector3 = goal.global_position + Vector3(0, 0.6 if goal is Area3D else 0.05, 0)
 	var spot: Vector2 = _on_screen(aim)
-	if SCREEN.grow(70).has_point(spot):
+	var near: bool = goal.global_position.distance_to(_who().global_position) < 14.0
+	if near and _dodge == 0 and SCREEN.has_point(spot) and not ALBUM.has_point(spot) and _in_sight(aim):
 		await _click(spot)
 		await _wait(0.1)
 		if _heard == goal or (_heard == null and not goal is Area3D and step.get("kind") != 0):
+			# Behind a house the click only leads to its wall: next time along the way.
+			_dodge = 1
 			return
-		if _heard != null and step.get("kind") == 0 and _heard.has_meta(&"car"):
+		if _heard != null and is_instance_valid(_heard) and step.get("kind") == 0 and _heard.has_meta(&"car"):
 			return
 		_astray += 1
+		_dodge = 1
+		if _busy():
+			return
 	# Not in sight, or something else is in front of it: go along the way there.
 	_heard = null
-	await _click(_ahead(goal.global_position))
+	var at: Vector2 = _ahead(goal.global_position)
+	await _click(at)
 	await _wait(0.1)
+	if OS.get_cmdline_user_args().has("--verbose"):
+		print("  at %s to %s click %s heard %s" % [_who().global_position, goal.global_position, at, _heard])
 	# A taxi or a dog stood there: next time a bit nearer.
-	_dodge = _dodge + 1 if _heard != null else 0
-	_astray += int(_heard != null)
+	var other: bool = _heard != null or _busy()
+	_dodge = _dodge + 1 if other else maxi(_dodge - 1, 0)
+	_astray += int(other)
 
 
 ## The furthest point of the way to the goal that is on the screen.
@@ -225,14 +237,31 @@ func _ahead(goal: Vector3) -> Vector2:
 			if walked > 14.0:
 				break
 	var seen: Array[Vector2] = []
-	for p: Vector3 in way:
-		var spot: Vector2 = _on_screen(p + Vector3(0, 0.05, 0))
-		if SCREEN.has_point(spot) and p.distance_to(from) > 1.5:
-			seen.append(spot)
+	var behind: Array[Vector2] = []
+	var ground: GDScript = load("res://game/world/land.gd")
+	for flat: Vector3 in way:
+		var p: Vector3 = ground.call("place", Vector3(flat.x, 0.05, flat.z))
+		var spot: Vector2 = _on_screen(p)
+		if SCREEN.has_point(spot) and not ALBUM.has_point(spot) and p.distance_to(from) > 0.7:
+			(seen if _in_sight(p) else behind).append(spot)
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]
+	if not behind.is_empty():
+		# Round a corner: that way.
+		return behind[mini(_dodge, behind.size() - 1)]
+	if way.is_empty():
+		way.append(goal)
 	# Behind the camera: the bottom of the screen, on the side it lies.
 	return Vector2(clampf(640.0 + (way[mini(8, way.size() - 1)].x - from.x) * 80.0, 60.0, 1220.0), 700.0)
+
+
+## No house and no hill stands before it.
+func _in_sight(at: Vector3) -> bool:
+	var eye: Vector3 = root.get_camera_3d().global_position
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		eye, at.move_toward(eye, 0.4), 1
+	)
+	return _town.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 func _on_screen(at: Vector3) -> Vector2:

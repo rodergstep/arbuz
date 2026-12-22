@@ -82,7 +82,7 @@ func _place_story() -> void:
 		&"apple_3": land.on(-23.6, 31.0),
 		&"egg_1": land.on(29.4, 28.6),
 		&"egg_2": land.on(41.6, 28.4),
-		&"milk": _by(&"cafe", Vector2(0.6, 4.2)),
+		&"milk": land.on(7.2, -5.0),
 		&"flour": land.on(15.8, 6.4),
 		&"balloon_red": land.on(-36.0, 23.0),
 		&"balloon_blue": land.on(15.4, -30.0),
@@ -177,7 +177,11 @@ func _build_houses() -> void:
 		Blocks.hidden_solid(_nav, at + Vector3(0, size.y / 2.0, 0), size).rotation_degrees.y = row[1]
 		_add_building(kind[0], at, 180.0 + float(row[1]))
 	var stop: Vector3 = land.on(BUS_STOP.x, BUS_STOP.y)
-	Blocks.hidden_solid(_nav, stop + Vector3(0, 1.2, -0.2), Vector3(2.8, 2.4, 0.4))
+	# Of glass: a click goes through.
+	var shelter: StaticBody3D = Blocks.hidden_solid(
+		_nav, stop + Vector3(0, 1.2, -0.2), Vector3(2.8, 2.4, 0.4)
+	)
+	shelter.collision_layer = Blocks.LAYER_SMALL
 	_add_building("bus_stop", stop, 180.0)
 	_make_door()
 
@@ -226,7 +230,7 @@ func _clickable_things() -> Array[Dictionary]:
 		{"id": &"ball", "uk": "м'яч", "en": "ball", "pos": land.on(-33.4, -21.6)},
 		{"id": &"dog", "uk": "собака", "en": "dog", "pos": land.on(-12.8, 13.4)},
 		{"id": &"house", "uk": "будинок", "en": "house", "pos": _by(&"garden", Vector2.ZERO)},
-		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(12.6, 8.8)},
+		{"id": &"flower", "uk": "квітка", "en": "flower", "pos": land.on(8.8, 12.6)},
 	]
 
 

@@ -110,7 +110,8 @@ func _pick(screen_pos: Vector2) -> Area3D:
 			break
 		passed.append(hit["rid"])
 		var area: Area3D = hit["collider"] as Area3D
-		if area == null or _hidden(screen_pos, hit["position"]):
+		# (The cards of an open door are still there, unseen.)
+		if area == null or not area.is_visible_in_tree() or _hidden(screen_pos, hit["position"]):
 			continue
 		var score: float = _off_centre(screen_pos, area)
 		if score < best_score:

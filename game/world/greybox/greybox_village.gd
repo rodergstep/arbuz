@@ -168,6 +168,7 @@ func _ready() -> void:
 	add_child(car_words)
 	car_words.setup(car, learning)
 	pointer = PointerInput.new()
+	pointer.walk_area = pointer.walk_area.grow(0.0 if Land.field == null else 14.0)
 	add_child(pointer)
 	pointer.ground_clicked.connect(_on_ground_clicked)
 	pointer.ground_held.connect(_on_ground_held)
