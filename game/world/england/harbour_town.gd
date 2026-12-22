@@ -202,13 +202,6 @@ func _build_grass() -> void:
 func _populate(life: TownLife) -> void:
 	life.add_vehicle("double_decker", &"bus", land.loop.stops(2), 3.0, 40)
 	life.add_vehicle("taxi", &"taxi", land.loop.stops(2), 4.0, 75)
-	# A bus that passes between the camera and him fades like a house.
-	for thing: Node in life.get_children():
-		var parts: Array[MeshInstance3D] = []
-		for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
-			parts.append(part)
-		if not parts.is_empty():
-			SeeThrough.watch(parts[0], parts.slice(1))
 	life.add_wanderer("dog", &"dog", land.on(6.0, 30.4), 1.4)
 	life.add_wanderer("man", &"man", land.on(-15.6, -29.6), 1.6)
 	life.add_wanderer("woman", &"woman", land.on(2.4, -2.6), 1.8)

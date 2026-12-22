@@ -49,6 +49,11 @@ func setup(the_town: GreyboxVillage) -> void:
 func add_vehicle(model: String, word: StringName, path: Array[Vector3], speed: float, start: int = 0) -> void:
 	var thing: Clickable = _clickable(model, word, Vector3(2.4, 2.4, 4.0))
 	thing.global_position = path[start]
+	# It fades like a house when it hides him, and when it lets his car through.
+	var parts: Array[MeshInstance3D] = []
+	for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
+		parts.append(part)
+	SeeThrough.watch(parts[0], parts.slice(1))
 	_movers.append(
 		{"node": thing, "path": path, "next": (start + 1) % path.size(), "speed": speed, "wait": 0.0}
 	)
