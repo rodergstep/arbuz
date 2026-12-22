@@ -105,11 +105,6 @@ func corners(from: Vector3, home: Vector3) -> PackedVector3Array:
 	return out
 
 
-## The corner it heads for.
-func corner() -> Vector3:
-	return _points[_next] if _next < _points.size() else end()
-
-
 func end() -> Vector3:
 	return _points[_points.size() - 1] if not _points.is_empty() else Vector3.ZERO
 

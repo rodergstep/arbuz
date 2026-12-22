@@ -234,6 +234,9 @@ func _place_beside_him() -> Vector3:
 	if absf(off) > 0.5:
 		_hand = signf(off)
 	var him: Array[RID] = [get_rid(), (follow as CollisionObject3D).get_rid()]
+	# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z).
+	if absf(right.z) > 0.6:
+		_hand = -signf(right.z)
 	for side: float in [_hand, -_hand]:
 		var spot: Vector3 = follow.global_position + right * side * BESIDE - _leader_way * BEHIND
 		# Not on the far side of a fence: she would run all the way round it.

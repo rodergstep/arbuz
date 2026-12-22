@@ -15,9 +15,14 @@ signal honked
 const MAX_SPEED: float = 7.0
 const ACCEL: float = 8.5
 const BRAKE: float = 10.0
-const TURN_RATE: float = 1.9
-## The tightest circle it drives (metres).
-const TURN_RADIUS: float = 1.7
+## The tightest turning (radians a second), at walking pace and at top speed.
+const TURN_RATE: float = 2.4
+const TURN_RATE_FAST: float = 1.7
+## Turning right round it slows down to this part of its speed.
+const SLOWEST: float = 0.27
+## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
+## circles round one for ever.
+const TURN_RADIUS: float = 0.8
 ## After a head-on bump it goes back this long, turning to where he wants to go.
 const BACK_TIME: float = 0.75
 const BACK_SPEED: float = 2.4
@@ -59,6 +64,8 @@ var _tried_at: Vector3 = Vector3.INF
 var _jam: float = 0.0
 var _jam_at: Vector3 = Vector3.INF
 var _help: float = 0.0
+## Helped out so many times without getting away.
+var _helped: int = 0
 ## Body and collision tilt together with the ground.
 var _tilt: Node3D
 var _shape: CollisionShape3D
@@ -241,8 +248,6 @@ func _physics_process(delta: float) -> void:
 				_has_target = false
 			else:
 				want = _path.way(global_position)
-				if _back_timer <= 0.0 and _is_inside_turn(_path.corner()):
-					_back_timer = BACK_TIME
 	_back_timer = maxf(0.0, _back_timer - delta)
 	_watch_jam(delta)
 	if _help > 0.0 and _has_target and want != Vector3.ZERO:
@@ -301,19 +306,26 @@ func _watch_motion(delta: float) -> void:
 ## Wheels turn it only while it rolls: the slower, the smaller the turn.
 func _steer(want: Vector3, delta: float) -> void:
 	var target_yaw: float = atan2(-want.x, -want.z)
-	var rate: float = minf(TURN_RATE, maxf(absf(_speed), 0.4) / TURN_RADIUS)
+	var limit: float = lerpf(TURN_RATE, TURN_RATE_FAST, clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0))
+	var rate: float = minf(limit, maxf(absf(_speed), 1.4) / TURN_RADIUS)
 	_turn(rotate_toward(rotation.y, target_yaw, rate * delta))
+	var facing: float = (-transform.basis.z).dot(want)
+	if facing > 0.94 and _back_timer < BACK_TIME - 0.25:
+		# Room enough and the way ahead: no need to go back any farther.
+		_back_timer = 0.0
 	if _back_timer > 0.0:
-		_speed = move_toward(_speed, -BACK_SPEED, ACCEL * delta)
+		_speed = move_toward(_speed, -BACK_SPEED, 2.0 * ACCEL * delta)
 		return
-	var alignment: float = clampf((-transform.basis.z).dot(want), 0.45, 1.0)
-	_speed = move_toward(_speed, MAX_SPEED * alignment, ACCEL * delta)
+	var push: float = ACCEL if _speed >= 0.0 else 2.0 * ACCEL
+	_speed = move_toward(_speed, MAX_SPEED * clampf(facing, SLOWEST, 1.0), push * delta)
 
 
 ## Sent somewhere and wedged in between things: after a second it gets help.
 func _watch_jam(delta: float) -> void:
 	_help = maxf(0.0, _help - delta)
 	if not _has_target or global_position.distance_to(_jam_at) > 0.8:
+		if _has_target and _help <= 0.0 and absf(_speed) > 2.0:
+			_helped = 0
 		_jam = 0.0
 		_jam_at = global_position
 		return
@@ -321,6 +333,7 @@ func _watch_jam(delta: float) -> void:
 	if _jam > JAMMED:
 		_jam = 0.0
 		_help = HELP_TIME
+		_helped += 1
 
 
 ## It rolls sideways out to where there is room (the way for cars has that everywhere) and turns there.
@@ -329,17 +342,18 @@ func _help_out(want: Vector3, delta: float) -> void:
 	_back_timer = 0.0
 	var room: Vector3 = NavigationServer3D.map_get_closest_point(paths, global_position) - global_position
 	room.y = 0.0
-	move_and_collide(room.limit_length(HELP_SPEED * delta))
+	var step: Vector3 = room.limit_length(HELP_SPEED * delta)
 	var target_yaw: float = atan2(-want.x, -want.z)
-	_turn(rotate_toward(rotation.y, target_yaw, HELP_TURN * delta))
+	var yaw: float = rotate_toward(rotation.y, target_yaw, HELP_TURN * delta)
+	if _helped < 6:
+		move_and_collide(step)
+		_turn(yaw)
+	else:
+		# Really wedged: better to brush through a twig than to stand here for ever.
+		global_position += step
+		rotation.y = yaw
 	if room.length() < 0.1 and absf(angle_difference(rotation.y, target_yaw)) < 0.1:
 		_help = 0.0
-
-
-## A corner so close beside it that the tightest circle goes round it for ever: it backs off first.
-func _is_inside_turn(corner: Vector3) -> bool:
-	var to: Vector3 = global_basis.inverse() * (corner - global_position)
-	return Vector2(absf(to.x) - TURN_RADIUS, to.z).length() < TURN_RADIUS - _path.reach + 0.1
 
 
 ## Turns to `yaw`. Where a corner of the car would swing into a house or a tree, the car gives way as much
@@ -384,6 +398,10 @@ func _meet_walls(forward: Vector3) -> void:
 		if _speed < 0.0:
 			_back_timer = 0.0
 			_speed = 0.0
+			if _has_target and _help <= 0.0:
+				# Something behind as well as in front.
+				_help = HELP_TIME
+				_helped += 1
 		elif _speed > 2.0 and _bump_timer <= 0.0:
 			_bounce()
 		else:

@@ -172,7 +172,8 @@ static func dress_meadow(parent: Node3D, meadow: Rect2, clear_of: Callable) -> v
 	parent.add_child(scatter("hedge", loose(meadow, 14, clear_of, 48)))
 
 
-## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them).
+## A field of sunflowers swaying in the wind: one MultiMesh (a few draw calls for all of them). He and his
+## car go round it: they are taller than he is.
 static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
@@ -191,4 +192,6 @@ static func sunflowers(area: Rect2, colors: Array[Color]) -> Node3D:
 			)
 			z += step
 		x += step
-	return scatter("sunflower", spots, colors)
+	var field: Node3D = scatter("sunflower", spots, colors)
+	Solids.block(field, area, 1.6)
+	return field

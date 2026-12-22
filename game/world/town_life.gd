@@ -250,7 +250,9 @@ func _step_aside(m: Dictionary, from: Vector3, way: Vector3) -> void:
 			best = to
 	m["hop_aside"] = 1.8
 	m["wait"] = 0.0
-	m["target"] = node.global_position + best * 3.0 * _free_way(node, best * 3.0)
+	var free: float = _free_way(node, best * 3.0)
+	# Wedged in beside a bush: home, where there was room.
+	m["target"] = node.global_position + best * 3.0 * free if free > 0.1 else m["center"]
 
 
 ## A random place near its home that it can walk to straight, without going through anything.
@@ -260,7 +262,7 @@ func _next_spot(m: Dictionary) -> Vector3:
 		var a: float = randf() * TAU
 		var far: float = randf_range(1.0, float(m["radius"]))
 		var spot: Vector3 = (m["center"] as Vector3) + Vector3(cos(a), 0, sin(a)) * far
-		if _free_way(node, spot - node.global_position) > 0.99:
+		if _free_way(node, (spot - node.global_position) * 1.15) > 0.99:
 			return spot
 	return node.global_position
 
@@ -272,7 +274,7 @@ func _free_way(node: Node3D, motion: Vector3) -> float:
 	for body: Node in node.find_children("*", "StaticBody3D", false, false):
 		skip.append((body as StaticBody3D).get_rid())
 	return Solids.free_way(
-		get_world_3d(), node.global_position + Vector3(0, 1.0, 0), motion, 0.6, Blocks.SOLID, skip
+		get_world_3d(), node.global_position + Vector3(0, 0.6, 0), motion, 0.35, Blocks.SOLID, skip
 	)
 
 

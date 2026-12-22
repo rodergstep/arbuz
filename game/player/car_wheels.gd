@@ -8,7 +8,7 @@ const TRACK: float = 0.735
 ## Where the axles are (front, back; the car faces -z).
 const AXLES: Array[float] = [-1.05, 1.02]
 const HALF_WIDTH: float = 0.13
-const MAX_STEER: float = 0.55
+const MAX_STEER: float = 0.42
 
 var _wheels: Array[MeshInstance3D] = []
 var _steer: float = 0.0

@@ -100,6 +100,21 @@ static func fill(parent: Node3D, model: String, spots: Array[Transform3D]) -> vo
 	parent.add_child(body)
 
 
+## A whole field is one solid box.
+static func block(parent: Node3D, area: Rect2, high: float) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = Blocks.LAYER_SMALL
+	body.collision_mask = 0
+	var node: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(area.size.x, high, area.size.y)
+	node.shape = box
+	var middle: Vector2 = area.get_center()
+	node.position = Land.place(Vector3(middle.x, high / 2.0, middle.y))
+	body.add_child(node)
+	parent.add_child(body)
+
+
 static func _add_shapes(body: StaticBody3D, model: String, spot: Transform3D) -> void:
 	# Physics shapes don't like a scaled node: the size goes into the shape, the turn into the node.
 	var size: Vector3 = spot.basis.get_scale()

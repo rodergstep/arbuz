@@ -18,6 +18,8 @@ const FAR_CLICK: float = 14.0
 ## A thing this much further away than the wall in front of it is hidden, so it isn't picked.
 const HIDDEN_BEHIND: float = 1.5
 const MAX_OVERLAP: int = 6
+## A wall this much nearer to the camera than he is stands between them (metres).
+const IN_FRONT: float = 1.5
 
 ## Where he may be sent (x/z), a little inside the fence.
 var walk_area: Rect2 = Rect2(-38.0, -38.0, 76.0, 76.0)
@@ -76,7 +78,7 @@ func _click(screen_pos: Vector2) -> void:
 ## Where a click sends him. Every click answers: past the edge of the village or in the sky it
 ## means "that way", kept inside walk_area.
 func _ground_point(screen_pos: Vector2) -> Vector3:
-	var hit: Dictionary = _raycast(screen_pos, Blocks.LAYER_WORLD, false)
+	var hit: Dictionary = _wall(screen_pos)
 	var point: Vector3 = Vector3.ZERO
 	if not hit.is_empty():
 		point = hit["position"]
@@ -133,12 +135,30 @@ func _off_centre(screen_pos: Vector2, area: Area3D) -> float:
 
 ## True when a wall stands well in front of the picked thing.
 func _hidden(screen_pos: Vector2, thing: Vector3) -> bool:
-	var wall: Dictionary = _raycast(screen_pos, Blocks.LAYER_WORLD, false)
+	var wall: Dictionary = _wall(screen_pos)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if wall.is_empty() or camera == null:
 		return false
 	var from: Vector3 = camera.global_position
 	return from.distance_to(wall["position"]) + HIDDEN_BEHIND < from.distance_to(thing)
+
+
+## The ground or the wall he points at. A roof or a wall between the camera and him doesn't count: he
+## looks past it (the camera may hang just over a house), and a click there would send him behind himself.
+func _wall(screen_pos: Vector2) -> Dictionary:
+	var passed: Array[RID] = []
+	var hit: Dictionary = {}
+	for i: int in MAX_OVERLAP:
+		hit = _raycast(screen_pos, Blocks.LAYER_WORLD, false, passed)
+		if hit.is_empty():
+			break
+		var at: Vector3 = hit["position"]
+		var above: float = at.y - Land.height(Vector2(at.x, at.z))
+		# The camera looks along -z, so whatever has the bigger z is nearer to it.
+		if above < 0.6 or at.z < PlayCamera.focus.z + IN_FRONT:
+			break
+		passed.append(hit["rid"])
+	return hit
 
 
 func _hover(screen_pos: Vector2) -> void:
