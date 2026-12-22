@@ -22,6 +22,7 @@ var _quest: Node
 var _clicks: int = 0
 var _astray: int = 0
 var _dodge: int = 0
+var _dodged_at: Vector3 = Vector3.INF
 var _heard: Variant
 var _fails: int = 0
 var _pictures: bool = false
@@ -220,7 +221,11 @@ func _act(step: Resource) -> void:
 		print("  at %s to %s click %s heard %s" % [_who().global_position, where, at, _heard])
 	# A taxi or a dog stood there: next time a bit nearer.
 	var other: bool = is_instance_valid(_heard) or _busy()
-	_dodge = _dodge + 1 if other else maxi(_dodge - 1, 0)
+	if other:
+		_dodge += 1
+		_dodged_at = _who().global_position
+	elif _who().global_position.distance_to(_dodged_at) > 1.5:
+		_dodge = maxi(_dodge - 1, 0)
 	_astray += int(other)
 
 
