@@ -59,6 +59,7 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 
 - `car_color` (string, HTML colour): the paint he chose for his car.
 - `music` (bool, default true; added 2026-12-22): whether music plays.
+- `camera_behind` (bool, default false; added 2026-12-23): the camera follows behind him.
 - `hat` (string: `cap`, `sun_hat`, `crown`): the hat the boy wears.
 
 - `words.<id>.said` (int, optional, default 0): times the microphone heard him say the word when
