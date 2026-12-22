@@ -15,7 +15,19 @@ const PAVED: Array[Vector4] = [
 	Vector4(0, -2.4, 1.8, 4.2),
 	Vector4(0, 5.6, 6.5, 6.4),
 	Vector4(0, -29.0, 45.0, 4.4),
+	# Garden paths and front steps: the toy shop, three houses, the bus stop, the terraces.
+	Vector4(-30.4, 10.3, 4.1, 1.9),
+	Vector4(-31.0, -10.7, 0.7, 1.2),
+	Vector4(-29.3, -10.1, 2.4, 0.6),
+	Vector4(31.0, -10.7, 0.7, 1.2),
+	Vector4(29.3, -10.1, 2.4, 0.6),
+	Vector4(16.0, 15.4, 0.7, 3.4),
+	Vector4(28.3, -2.0, 1.2, 2.2),
+	Vector4(-1.25, 29.3, 0.8, 4.9),
+	Vector4(-1.25, 33.55, 13.9, 0.5),
 ]
+## The terraces' gate in the hedge along the south street (x).
+const TERRACE_GATE: float = -1.25
 ## Street trees: old model name (RealMaterials.REPLACES), place, turn, size.
 const TREES: Array[Array] = [
 	["oak", Vector3(-17.2, 0, -12.0), 30.0, 1.0],
@@ -135,7 +147,24 @@ static func _box(p: Vector2, area: Vector4) -> float:
 	return maxf(absf(p.x - area.x) - area.z, absf(p.y - area.y) - area.w)
 
 
-## A shop that steps aside (fades) whenever it stands between the camera and him.
+## A clipped hedge along the town's west, east and south edges, lower in the south, where the camera
+## looks over it.
+static func hedge_ring() -> Node3D:
+	var spots: Array[Transform3D] = []
+	var at: float = SEA_Z + 1.5
+	while at < 39.5:
+		for side: float in [-39.5, 39.5]:
+			spots.append(Scenery.at(Vector3(side, 0, at), 90.0 if side > 0.0 else 270.0))
+		at += 2.0
+	at = -38.5
+	while at < 39.0:
+		var low: Transform3D = Scenery.at(Vector3(at, 0, 39.6), 0.0 if int(at) % 4 == 0 else 180.0)
+		spots.append(low.scaled_local(Vector3(1, 0.72, 1)))
+		at += 2.0
+	return Scenery.scatter("box_hedge", spots)
+
+
+## A building that steps aside (fades) whenever it stands between the camera and him.
 static func step_aside(shop: MeshInstance3D) -> void:
 	var clear: ShopClear = ShopClear.new()
 	shop.add_child(clear)

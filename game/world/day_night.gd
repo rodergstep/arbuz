@@ -186,11 +186,11 @@ func _set_moonlight(k: float) -> void:
 		lit.emission = Color(1.0, 0.62, 0.24)
 		lit.emission_energy_multiplier = k * (1.5 if lit == panes else 1.1)
 	# The English town's street lamps, its phone box signs and the walls inside its shops.
-	for lit: String in ["lantern", "lamp_sign"]:
+	for lit: String in ["lantern", "lamp_sign", "clock_face"]:
 		var flame: StandardMaterial3D = RealMaterials.get_material(lit) as StandardMaterial3D
 		flame.emission_enabled = k > 0.0
 		flame.emission = Color(1.0, 0.72, 0.36)
-		flame.emission_energy_multiplier = k * 3.0
+		flame.emission_energy_multiplier = k * (0.9 if lit == "clock_face" else 3.0)
 	var indoors: StandardMaterial3D = RealMaterials.get_material("indoors") as StandardMaterial3D
 	indoors.emission_energy_multiplier = lerpf(RealMaterials.SHOP_LIGHT, 1.3, k)
 

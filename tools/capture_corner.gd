@@ -6,8 +6,8 @@ extends SceneTree
 ## --time=evening|night runs the day forward first.
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
 ## --town=england goes to the other town (shots bakery, cafe, street, behind, harbour,
-## square, toys, farm, terrace);
-## --real shows it in the realistic look (EnglandTown.real).
+## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog);
+## --real shows it in the realistic look (RealMaterials.english).
 ## --drive drives his car down the village road past the corner and times every frame.
 ## --people=new shows the new boy and Tygrytsa; the shot "close" looks at them from near.
 ## --moves then films the two of them from near: walking (4 pictures), pointing, and each hat.
@@ -31,6 +31,13 @@ const SHOTS: Dictionary[String, Array] = {
 	"square": [Vector3(-3, 0, 10.5), 160.0],
 	"toys": [Vector3(-25, 0, 9), -60.0],
 	"farm": [Vector3(24.5, 0, 27.5), 60.0],
+	"west": [Vector3(-30.5, 0, -8.5), 170.0],
+	"east": [Vector3(30.0, 0, -8.5), 190.0],
+	"stop": [Vector3(26.8, 0, 3.0), 170.0],
+	"park": [Vector3(14.5, 0, 17.0), 170.0],
+	"ferry": [Vector3(-5.5, 0, -28.6), 170.0],
+	"pond": [Vector3(12.4, 0, 1.6), 170.0],
+	"dog": [Vector3(10.6, 0, 18.2), 170.0],
 	"terrace": [Vector3(-3, 0, 37), 170.0],
 }
 const SETTLE: int = 110
@@ -66,7 +73,7 @@ func _initialize() -> void:
 		elif arg == "--town=england":
 			_scene = "res://game/world/england/england_town.tscn"
 		elif arg == "--real":
-			(load("res://game/world/england/england_town.gd") as GDScript).set("real", true)
+			(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
 		elif arg == "--drive":
 			_drives = true
 		elif arg == "--people=new":

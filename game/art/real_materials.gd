@@ -25,6 +25,9 @@ const REPLACES: Dictionary[String, String] = {
 	"tractor": "tractor",
 	"car_own": "car",
 	"sunflower": "sunflower",
+}
+## The English town's models: they wait together for the parent's yes (`english`).
+const ENGLISH: Dictionary[String, String] = {
 	"bakery": "bakery",
 	"cafe": "cafe",
 	"phone_box": "phone_box",
@@ -33,20 +36,24 @@ const REPLACES: Dictionary[String, String] = {
 	"planter": "planter",
 	"cafe_table": "cafe_table",
 	"double_decker": "bus",
+	"english_house": "english_house",
+	"terrace": "terrace",
+	"toy_shop": "toy_shop",
+	"clock_tower": "clock_tower",
+	"bus_stop": "bus_stop",
+	"barn": "barn",
+	"ferry": "ferry",
+	"taxi": "taxi",
+	"bench": "bench",
+	"iron_fence": "iron_fence",
+	"box_hedge": "box_hedge",
+	"flower_bed": "flower_bed",
+	"duck": "duck",
+	"dog": "dog",
 }
 ## Those that also stand alone or move about (one mesh, no joints).
 const THINGS: Array[String] = [
-	"hata",
-	"tree",
-	"fence",
-	"hen",
-	"well",
-	"tractor",
-	"car_own",
-	"sunflower",
-	"bush",
-	"haystack",
-	"double_decker"
+	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
 ]
 ## New models that wait, with the new characters (PeopleModel.fresh), for the parent's yes.
 const WAITING: Array[String] = ["car_own"]
@@ -88,6 +95,9 @@ const COATS: Dictionary[String, Array] = {
 	"gloss_green": [Color(0.03, 0.17, 0.09), 0.34, 0.0, 0.6],
 	"gloss_white": [Color(0.86, 0.85, 0.80), 0.4, 0.0, 0.3],
 	"gloss_cream": [Color(0.88, 0.79, 0.58), 0.4, 0.0, 0.3],
+	"gloss_yellow": [Color(0.90, 0.58, 0.03), 0.34, 0.0, 0.6],
+	"taxi_yellow": [Color(0.96, 0.72, 0.01), 0.32, 0.0, 1.0],
+	"hedge_heart": [Color(0.050, 0.105, 0.022), 1.0, 0.0, 0.0],
 	"iron_black": [Color(0.022, 0.024, 0.026), 0.4, 0.0, 0.4],
 	"brass": [Color(0.92, 0.66, 0.28), 0.24, 1.0, 0.0],
 	"gilt": [Color(1.0, 0.74, 0.32), 0.3, 1.0, 0.0],
@@ -115,6 +125,11 @@ const SURFACES: Dictionary[String, Array] = {
 	"ashlar": ["ashlar", Color(1.0, 0.98, 0.94), 2.2, 1.4],
 	"sandstone": ["whitewash", Color(0.76, 0.68, 0.54), 0.9, 1.3],
 	"granite": ["whitewash", Color(0.60, 0.60, 0.59), 0.5, 1.5],
+	"brick_dark": ["brick", Color(0.74, 0.72, 0.74), 1.15, 1.3],
+	"stucco": ["whitewash", Color(0.93, 0.86, 0.70), 1.6, 1.0],
+	"boards_red": ["wood", Color(0.86, 0.20, 0.13), 1.1, 1.0],
+	"teddy": ["cloth", Color(0.58, 0.36, 0.17), 0.05, 1.5],
+	"awning_blue": ["cloth", Color(0.05, 0.16, 0.42), 0.12, 0.5],
 	"soil": ["road_dust", Color(0.42, 0.36, 0.30), 1.0, 1.4],
 	"awning_yellow": ["cloth", Color(0.86, 0.50, 0.05), 0.12, 0.5],
 	"awning_green": ["cloth", Color(0.05, 0.32, 0.15), 0.12, 0.5],
@@ -143,6 +158,8 @@ const SHOP_LIGHT: float = 0.35
 ## His own car, until he paints it another colour.
 const CAR_RED: Color = Color(0.70, 0.035, 0.03)
 
+## The realistic English town, off until the parent has said yes to it.
+static var english: bool = false
 static var _cache: Dictionary[String, Material] = {}
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 
@@ -282,7 +299,15 @@ static func _plain(surface: String) -> StandardMaterial3D:
 			mat.emission_enabled = true
 			mat.emission = Color(1.0, 0.62, 0.30)
 			mat.emission_energy_multiplier = SHOP_LIGHT
-		"lantern", "lamp_sign":
+		"down":
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 1.0
+		"fur":
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 0.9
+		"lantern", "lamp_sign", "clock_face":
 			mat.albedo_color = Color(0.92, 0.90, 0.82)
 			mat.roughness = 0.25
 		"lamp_red", "lamp_amber":
@@ -329,7 +354,16 @@ static func _trunk() -> Material:
 
 ## True when the realistic look has its own model for this thing, and shows it.
 static func stands_in(model_name: String) -> bool:
+	if ENGLISH.has(model_name):
+		return english
 	return THINGS.has(model_name) and (PeopleModel.fresh or not WAITING.has(model_name))
+
+
+## The realistic model that takes an older one's place ("" when there is none).
+static func replacement(model_name: String) -> String:
+	if ENGLISH.has(model_name):
+		return ENGLISH[model_name] if english else ""
+	return REPLACES.get(model_name, "")
 
 
 static func has_model(model_name: String) -> bool:

@@ -32,7 +32,7 @@ func _initialize() -> void:
 			# Loaded here, not by name: that would compile it before the autoloads exist.
 			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
 		elif arg == "--real":
-			(load("res://game/world/england/england_town.gd") as GDScript).set("real", true)
+			(load("res://game/art/real_materials.gd") as GDScript).set("english", true)
 		elif arg.begins_with("--town="):
 			_town = arg.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

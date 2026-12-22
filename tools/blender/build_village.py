@@ -789,10 +789,15 @@ def cornflower(b, top, facing):
 
 def loft(b, sections, material, around=24, wobble=0.0):
     """Skin over oval cross-sections: (centre, axis towards the next one, half width, half height, tint)."""
-    rings = []
+    rings, last = [], None
     for centre, axis, wide, high, tint in sections:
         axis = Vector(axis).normalized()
-        side = axis.cross(Vector((0, 0, 1))).normalized()
+        side = axis.cross(Vector((0, 0, 1)))
+        # An upright part (a leg) has no side of its own: keep the one below it, and never twist.
+        side = side.normalized() if side.length > 1e-3 else last or Vector((1, 0, 0))
+        if last and side.dot(last) < 0:
+            side = -side
+        last = side
         up = side.cross(axis)
         ring = []
         for k in range(around):
@@ -824,7 +829,7 @@ def ball(b, centre, radius, material, tint=WHITE, squash=(1, 1, 1), sides=12):
             b.face((r0[k], r1[k], r1[n], r0[n]), [(0, 0)] * 4, material)
 
 
-def feather(b, at, back, normal, length, width, tint, lift=0.25):
+def feather(b, at, back, normal, length, width, tint, lift=0.25, material="feather", root=0.52):
     """One feather lying on the body: a rounded blade with a raised quill line and a paler edge."""
     back = (back - normal * back.dot(normal)).normalized()
     across = back.cross(normal).normalized()
@@ -833,13 +838,13 @@ def feather(b, at, back, normal, length, width, tint, lift=0.25):
     for u, w in ((0.0, 0.55), (0.45, 1.0), (0.82, 0.82), (1.0, 0.25)):
         line = []
         for s in (-1, 0, 1):
-            shade = (0.52 + 0.50 * min(1.0, u * 1.6)) * (1.0 if s else 0.86)
+            shade = (root + (1.02 - root) * min(1.0, u * 1.6)) * (1.0 if s else 0.5 + 0.69 * root)
             q = at + tip * length * u + across * s * w * width / 2 + normal * (0.10 * width * (s == 0) - 0.12 * length * u * u)
             line.append(b.vert(q, tuple(c * shade for c in tint), normal + tip * 0.35 + across * s * 0.3))
         rows.append(line)
     for r0, r1 in zip(rows, rows[1:]):
         for i in range(2):
-            b.face((r0[i], r0[i + 1], r1[i + 1], r1[i]), [(0, 0)] * 4, "feather")
+            b.face((r0[i], r0[i + 1], r1[i + 1], r1[i]), [(0, 0)] * 4, material)
 
 
 def hen():

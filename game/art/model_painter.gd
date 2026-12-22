@@ -26,7 +26,7 @@ static func load_model(model_name: String) -> Node3D:
 		var real: Node3D = Node3D.new()
 		real.name = model_name
 		var part: MeshInstance3D = MeshInstance3D.new()
-		part.mesh = RealMaterials.mesh(RealMaterials.REPLACES[model_name])
+		part.mesh = RealMaterials.mesh(RealMaterials.replacement(model_name))
 		real.add_child(part)
 		return real
 	var scene: PackedScene = load("%s/%s.glb" % [MODELS_DIR, model_name])
@@ -99,8 +99,8 @@ static func has_own_maps(mat: BaseMaterial3D) -> bool:
 static func merged_mesh(
 	model_name: String, sway_colors: Array[Color] = [], sway: float = 0.06, exclude: Array[String] = []
 ) -> ArrayMesh:
-	if PaintedMaterials.realistic and RealMaterials.REPLACES.has(model_name):
-		return RealMaterials.mesh(RealMaterials.REPLACES[model_name], exclude)
+	if PaintedMaterials.realistic and RealMaterials.replacement(model_name) != "":
+		return RealMaterials.mesh(RealMaterials.replacement(model_name), exclude)
 	var key: String = "%s|%s|%s|%s|%s" % [model_name, sway_colors, sway, exclude, PaintedMaterials.realistic]
 	if _merged.has(key):
 		return _merged[key]
