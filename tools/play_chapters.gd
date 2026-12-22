@@ -288,7 +288,9 @@ func _ahead(goal: Vector3) -> Vector2:
 		_short -= 1
 		for flat: Vector3 in way:
 			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
-			if from.distance_to(flat) > 2.5 and SCREEN.has_point(step_on):
+			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on):
+				continue
+			if (_town.get("pointer") as Node).call("_pick", step_on) == null:
 				return step_on
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]

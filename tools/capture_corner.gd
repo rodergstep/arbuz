@@ -215,7 +215,7 @@ func _film_folk() -> void:
 	]
 	var row: Array[Node3D] = []
 	for i: int in names.size():
-		var person: Node3D = load("res://game/art/model_painter.gd").load_model(names[i])
+		var person: Node3D = Models.make(names[i])
 		_town.add_child(person)
 		person.global_position = Vector3(-13.6 + i * 1.15, 0, 21.0)
 		person.rotation.y = PI
