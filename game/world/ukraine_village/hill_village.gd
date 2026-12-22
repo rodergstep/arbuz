@@ -98,30 +98,14 @@ func _build_ground() -> void:
 	_nav.add_child(land.field.body())
 	add_child(land.field.mesh(LandLook.ground(land.field)))
 	var far: MeshInstance3D = land.far_mesh()
-	far.material_override = LandLook.fields(VillageLand.REACH)
+	far.material_override = LandLook.fields(TownLand.REACH)
 	add_child(far)
-	_build_rim()
-
-
-## Nobody leaves: unseen walls along the woods, the banks and the field fence.
-func _build_rim() -> void:
-	var rim: LandPath = land.rim
-	const STRIDE: int = 3
-	for i: int in range(0, rim.size(), STRIDE):
-		wall(rim.flat(i), rim.flat((i + STRIDE) % rim.size()), WALL_HIGH, 0.4)
+	LandBuild.rim(_nav, land, WALL_HIGH)
 
 
 ## An unseen wall between two spots, standing on the ground.
 func wall(a: Vector2, b: Vector2, high: float, thick: float) -> void:
-	var low: float = minf(land.field.height(a), land.field.height(b)) - 1.0
-	var top: float = maxf(land.field.height(a), land.field.height(b)) + high
-	var middle: Vector2 = (a + b) / 2.0
-	var body: StaticBody3D = Blocks.hidden_solid(
-		_nav,
-		Vector3(middle.x, (low + top) / 2.0, middle.y),
-		Vector3(a.distance_to(b) + 0.4, top - low, thick)
-	)
-	body.rotation.y = -(b - a).angle()
+	LandBuild.wall(_nav, land.field, a, b, high, thick)
 
 
 func _build_road() -> void:
@@ -246,29 +230,11 @@ func may_stand(at: Vector3) -> bool:
 
 ## Cuts a piece out of the walkable ground.
 func no_way(outline: PackedVector2Array, low: float, high: float) -> void:
-	var gap: NavigationObstacle3D = NavigationObstacle3D.new()
-	gap.affect_navigation_mesh = true
-	gap.carve_navigation_mesh = true
-	var ring: PackedVector3Array = PackedVector3Array()
-	for p: Vector2 in outline:
-		ring.append(Vector3(p.x, 0, p.y))
-	gap.vertices = ring
-	gap.position.y = low
-	gap.height = high
-	_nav.add_child(gap)
+	LandBuild.no_way(_nav, outline, low, high)
 
 
 func _bake_navigation() -> void:
-	var mesh: NavigationMesh = NavigationMesh.new()
-	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	mesh.agent_radius = 0.5
-	mesh.agent_height = 1.5
-	mesh.agent_max_climb = 0.25
-	mesh.agent_max_slope = 40.0
-	# Only the ground inside the ring matters, not the far corners.
-	mesh.filter_baking_aabb = AABB(Vector3(-52, -4, -52), Vector3(104, 30, 104))
-	_nav.navigation_mesh = mesh
-	_nav.bake_navigation_mesh(false)
+	LandBuild.bake(_nav)
 
 
 # --- Houses ----------------------------------------------------------------------------
