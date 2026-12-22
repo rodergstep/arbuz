@@ -32,7 +32,7 @@ flowchart TB
         Autoloads --> Data["data/ — Resources + word DB"]
         Autoloads --> Saves[("user://saves")]
     end
-    Addons["addons/ — GUT · Dialogic 2 · Phantom Camera · Beehave"] -.-> Game
+    Addons["addons/ — GUT · Phantom Camera"] -.-> Game
     Tools["tools/ — Python voice script (Piper) · Blender scripts · build scripts"] -.->|generate| Assets["audio/ · models/"]
     Assets --> Game
 ```
