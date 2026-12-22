@@ -28,6 +28,7 @@ const CHUNK: float = 6.0
 ## The land beyond the edge: a square grid this wide.
 const FAR_SIZE: float = 460.0
 const FAR_CELLS: int = 92
+const FAR_SECTORS: int = 16
 ## Rich grass up to here (metres from the camera), broad-bladed grass beyond.
 const GRASS_NEAR: float = 15.0
 
@@ -99,19 +100,29 @@ static func backdrop() -> Node3D:
 	# Tree lines and copses: trees gather where the slow noise says so.
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 8
-	var spots: Array[Transform3D] = []
-	while spots.size() < 330:
+	# One batch for each direction, so the trees behind the camera cost nothing.
+	var sectors: Array[Array] = []
+	for i: int in FAR_SECTORS:
+		sectors.append([] as Array[Transform3D])
+	var planted: int = 0
+	while planted < 330:
 		var a: float = rng.randf() * TAU
 		var r: float = rng.randf_range(58.0, 190.0)
 		var p: Vector2 = Vector2(cos(a), sin(a)) * r
 		if maxf(absf(p.x), absf(p.y)) < 50.0 or noise.get_noise_2d(p.x * 3.1 + 90.0, p.y * 3.1) < 0.12:
 			continue
 		var y: float = _far_height(noise, p.x, p.y) - 0.3
-		spots.append(Scenery.at(Vector3(p.x, y, p.y), rng.randf() * 360.0, rng.randf_range(0.8, 1.5)))
-	var trees: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	trees.multimesh = many(RealMaterials.mesh("tree_far"), spots, Vector3.ZERO)
-	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root_node.add_child(trees)
+		var tree: Transform3D = Scenery.at(
+			Vector3(p.x, y, p.y), rng.randf() * 360.0, rng.randf_range(0.8, 1.5)
+		)
+		sectors[int(a / TAU * FAR_SECTORS) % FAR_SECTORS].append(tree)
+		planted += 1
+	for sector: Array[Transform3D] in sectors:
+		var trees: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		trees.multimesh = many(RealMaterials.mesh("tree_far"), sector, Vector3.ZERO)
+		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		trees.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		root_node.add_child(trees)
 	return root_node
 
 

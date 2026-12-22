@@ -29,6 +29,8 @@ var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
 var _folk: bool = false
+var _without: PackedStringArray = []
+var _drive_log: PackedStringArray = []
 var _moves: bool = false
 var _car: bool = false
 var _drives: bool = false
@@ -52,6 +54,8 @@ func _initialize() -> void:
 		elif arg == "--people=new":
 			# Loaded here, not by name: that would compile it before the autoloads exist.
 			(load("res://game/art/people_model.gd") as GDScript).set("fresh", true)
+		elif arg.begins_with("--without="):
+			_without = arg.substr(10).split(",")
 		elif arg == "--folk":
 			_folk = true
 		elif arg == "--car":
@@ -148,6 +152,7 @@ func _run() -> void:
 	if _moves:
 		await _film(hero, friend)
 	if _drives:
+		_try_without()
 		await _drive()
 	if _cost:
 		await _show_costs()
@@ -317,6 +322,13 @@ func _drive() -> void:
 			root.get_texture().get_image().save_png(
 				ProjectSettings.globalize_path("res://build/look/%s_drive.png" % _tag)
 			)
+			times.pop_back()  # Saving the picture is what took so long, in this frame and the next.
+			await process_frame
+			continue
+		_note_frame(times[-1], car.global_position.z)
+	var log_file: FileAccess = FileAccess.open("res://build/look/%s_drive.csv" % _tag, FileAccess.WRITE)
+	log_file.store_string("\n".join(_drive_log))
+	log_file.close()
 	var total: float = 0.0
 	for ms: float in times:
 		total += ms
@@ -379,6 +391,79 @@ func _show_card(at: Vector3) -> void:
 		await _frame()
 	root.get_texture().get_image().save_png(
 		ProjectSettings.globalize_path("res://build/look/%s_closed.png" % _tag)
+	)
+
+
+## --without=gi,shadow,...: drives with something switched off, to see what it costs.
+func _try_without() -> void:
+	var holders: Array[Node] = _town.find_children("*", "WorldEnvironment", false, false)
+	var env: Environment = (holders[0] as WorldEnvironment).environment
+	var sun: DirectionalLight3D = _town.find_children("*", "DirectionalLight3D", false, false)[0]
+	for what: String in _without:
+		_hide_mesh(what)
+		match what:
+			"gi":
+				env.sdfgi_enabled = false
+			"ssao":
+				env.ssao_enabled = false
+			"shadow":
+				sun.shadow_enabled = false
+			"splits":
+				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			"msaa":
+				root.msaa_3d = Viewport.MSAA_2X
+			"scatter_gi", "grass", "all_gi":
+				for thing: Node in _town.find_children("*", "GeometryInstance3D", true, false):
+					var shape: GeometryInstance3D = thing as GeometryInstance3D
+					if what == "all_gi":
+						shape.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+					elif shape is MultiMeshInstance3D and what == "grass":
+						shape.visible = false
+					elif shape is MultiMeshInstance3D:
+						shape.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+
+## --without=mesh:<triangles> hides every scattered copy of the mesh with so many triangles;
+## mesh:? lists what there is.
+func _hide_mesh(what: String) -> void:
+	if not what.begins_with("mesh:"):
+		return
+	var sums: Dictionary[int, Array] = {}
+	for thing: Node in _town.find_children("*", "MultiMeshInstance3D", true, false):
+		var inst: MultiMeshInstance3D = thing as MultiMeshInstance3D
+		var triangles: int = 0
+		for i: int in inst.multimesh.mesh.get_surface_count():
+			var index: PackedInt32Array = inst.multimesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX]
+			triangles += index.size() / 3
+		var row: Array = sums.get_or_add(
+			triangles, [0, 0, inst.cast_shadow, inst.gi_mode, inst.visibility_range_end]
+		)
+		row[0] += 1
+		row[1] += inst.multimesh.instance_count
+		if what.substr(5) == str(triangles):
+			inst.visible = false
+	if what == "mesh:?":
+		for triangles: int in sums:
+			print("SHOT mesh triangles=", triangles, " nodes, copies, shadow, gi, end: ", sums[triangles])
+
+
+## One line per frame of the drive, for finding out which part of it is slow: build/look/<tag>_drive.csv.
+func _note_frame(ms: float, z: float) -> void:
+	(
+		_drive_log
+		. append(
+			(
+				"%.2f,%.2f,%.2f,%.2f,%d,%d"
+				% [
+					z,
+					ms,
+					Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+					RenderingServer.get_frame_setup_time_cpu(),
+					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+					Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+				]
+			)
+		)
 	)
 
 

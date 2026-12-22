@@ -41,6 +41,8 @@ static func scatter(
 			mm.set_instance_transform(i, here[i])
 		var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		inst.multimesh = mm
+		# Too small or too loose to bounce light: in the light grid they only cost time.
+		inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if NO_SHADOW.has(model_name):
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if OCCLUDERS.has(model_name):

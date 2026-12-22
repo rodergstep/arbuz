@@ -32,8 +32,10 @@ static func build(town: Node3D, look: Dictionary) -> void:
 	env.ssao_power = 1.4
 	env.ssao_light_affect = 0.08
 	env.sdfgi_enabled = true
-	env.sdfgi_cascades = 3
-	env.sdfgi_min_cell_size = 0.3
+	# Each time the camera has moved four cells, one frame pays about 4 ms to redraw a layer of the light
+	# grid: two layers with larger cells look the same here and do it less often.
+	env.sdfgi_cascades = 2
+	env.sdfgi_min_cell_size = 0.4
 	env.sdfgi_energy = 1.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL

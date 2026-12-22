@@ -524,7 +524,11 @@ def tree(name, seed, height, cards, card_size, far=False):
         climb = random.uniform(0.35, 0.85) if k < limbs - 1 else 2.5
         out = Vector((math.cos(a), math.sin(a), climb))
         grow(wood, path[i], out, height * random.uniform(0.30, 0.38), radii[i] * 0.66, 1, tips, 0.12)
-    wood.build(root)
+    trunk = wood.build(root)
+    if far:  # Nobody sees how round a twig is from sixty metres.
+        o = trunk or next(o for o in bpy.data.objects if o.type == "MESH")
+        fewer = o.modifiers.new("Fewer", "DECIMATE")
+        fewer.ratio = 0.22
     leaves = Builder("Leaves")
     crown = sum((t[0] for t in tips), Vector()) / len(tips)
     lowest = min(t[0].z for t in tips)
