@@ -74,13 +74,13 @@ func set_paused(paused: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The P of the parents' Ctrl + Shift + P neither pauses nor resumes: that is the ParentGate's.
+	if event is InputEventKey and event.ctrl_pressed and event.shift_pressed:
+		return
 	if not visible:
 		if event.is_action_pressed(&"pause"):
 			get_viewport().set_input_as_handled()
 			set_paused(true)
-		return
-	# The P of the parents' Ctrl + Shift + P doesn't resume: this screen stays until theirs opens.
-	if event is InputEventKey and event.ctrl_pressed and event.shift_pressed:
 		return
 	var resume: bool = event.is_action_pressed(&"use") or event.is_action_pressed(&"pause")
 	resume = resume or (event is InputEventMouseButton and event.pressed)

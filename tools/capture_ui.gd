@@ -176,6 +176,19 @@ func _play_start_over() -> void:
 	await _hold_parent_keys(3.4)
 	_judge("parents: opens from play too", bool(parent.get("visible")) and not pause.get("visible"))
 	await _click(_find_text(parent, "Почати гру спочатку"))
+	await _click(_find_text(parent, "Закрити"))
+	await _play_card_and_parents(parent)
+	await _click(_find_text(parent, "Почати гру спочатку"))
+	# A folder in the place of the temporary file: the new save can't be written.
+	var blocked: String = String(save.call("path")) + ".tmp"
+	DirAccess.make_dir_absolute(blocked)
+	await _click(_find_text(parent, "Точно? Натисніть ще раз"))
+	_judge("start over: a failed save says so", _find_text(parent, "Не вдалося зберегти копію") != null)
+	_judge("start over: and clears nothing", (save.get("words") as Dictionary).has("teddy"))
+	DirAccess.remove_absolute(blocked)
+	await _wait(1.0)  # Backups are named by the second.
+	await _click(_find_text(parent, "Не вдалося зберегти копію"))
+	backups = Array(DirAccess.get_files_at(folder)).filter(is_backup).size()
 	_judge("start over: asks again", bool(save.call("has_encountered", "chapter:prologue")))
 	await _click(_find_text(parent, "Точно? Натисніть ще раз"))
 	_judge("start over: progress is cleared", not bool(save.call("has_encountered", "chapter:prologue")))
@@ -183,6 +196,22 @@ func _play_start_over() -> void:
 	_judge("start over: the old save is kept", now == backups + 1)
 	await _wait(3.0)
 	_judge("start over: the village opens", _scene_path().contains("ukraine_village"))
+
+
+## Over a card the parents' keys close only the card; from the pause screen they open their screen.
+func _play_card_and_parents(parent: Node) -> void:
+	var card: Node = _town.get("learning").get("card")
+	var duck: RefCounted = root.get_node("WordDB").call("get_word", &"duck")
+	for from_pause: bool in [false, true]:
+		paused = true  # As LearningDirector does.
+		card.call("open", duck, Vector3.ZERO, Vector3(0, 3, 6))
+		await _wait(0.5)
+		if from_pause:
+			await _key(&"pause")
+		await _hold_parent_keys(3.4)
+		_judge("card: the parents' keys close it", not bool(card.get("is_open")))
+		var opens: bool = bool(parent.get("visible"))
+		_judge("card: from pause %s their screen %s" % [from_pause, opens], opens == from_pause)
 
 
 func _scene_path() -> String:
