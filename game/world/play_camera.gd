@@ -17,6 +17,10 @@ const ABOVE_GROUND: float = 1.5
 
 ## What the play camera looks at: him or his car (kept by ViewClear).
 static var focus: Vector3 = Vector3.ZERO
+## True: the camera follows behind him and turns with him (TurningCamera); false: it always looks north.
+static var turning: bool = OS.get_cmdline_user_args().has("--camera=behind")
+## Where the camera looks: 0 is north, turning to the left counts up (radians).
+static var yaw: float = 0.0
 
 
 static func name_in_use() -> String:
@@ -30,6 +34,11 @@ static func walk_offset() -> Vector3:
 
 static func drive_offset() -> Vector3:
 	return PRESETS[name_in_use()]["drive"]
+
+
+## The way the camera looks over the ground.
+static func ahead() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
 
 ## Downward tilt of the camera, in degrees.
@@ -97,13 +106,14 @@ class ViewClear:
 	## Over a bank behind him the camera rises and looks down a little more: he stays where he is in the
 	## picture.
 	func _rise(cam: PhantomCamera3D, target: Node3D, offset: Vector3, delta: float) -> void:
-		var wish: float = PlayCamera.lift(target.global_position, offset)
+		var turned: Vector3 = offset.rotated(Vector3.UP, PlayCamera.yaw)
+		var wish: float = PlayCamera.lift(target.global_position, turned)
 		var now: float = cam.follow_offset.y - offset.y
 		now = lerpf(now, wish, 1.0 - exp(-delta * (6.0 if wish > now else 1.5)))
-		cam.follow_offset = offset + Vector3(0, now, 0)
+		cam.follow_offset = turned + Vector3(0, now, 0)
 		var before: float = atan2(offset.y - 0.9, offset.z)
 		var tilt: float = atan2(offset.y + now - 0.9, offset.z) - before
-		cam.rotation.x = -deg_to_rad(PlayCamera.pitch_deg()) - tilt
+		cam.rotation = Vector3(-deg_to_rad(PlayCamera.pitch_deg()) - tilt, PlayCamera.yaw, 0.0)
 
 	func _process(delta: float) -> void:
 		var camera: Camera3D = get_viewport().get_camera_3d()

@@ -22,4 +22,4 @@ echo "Getting ready..."
 "$GODOT" --headless --audio-driver Dummy --path . --import --quit >/dev/null 2>&1
 echo "The game is opening. Close its window to stop."
 # NEW_LOOK_AUDIO=Dummy mutes a test run.
-exec "$GODOT" ${NEW_LOOK_AUDIO:+--audio-driver "$NEW_LOOK_AUDIO"} --path . --script res://tools/play_new_look.gd -- --town=$TOWN "$@"
+exec "$GODOT" ${NEW_LOOK_AUDIO:+--audio-driver "$NEW_LOOK_AUDIO"} --path . --script res://tools/play_new_look.gd -- --town=$TOWN ${NEW_LOOK_ARGS:-} "$@"

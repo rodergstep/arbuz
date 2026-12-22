@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays the project as it is now, without building the app. Started by "Play new look.command" in the
 ## project folder. Its progress is kept in its own folder (user://dev_saves/new_look_<town>), so the real
 ## save and his first meetings are never touched. --town=england starts after the prologue.
+## --save=<name> keeps another folder than new_look. --camera=behind: see TurningCamera.
 ## --check=<seconds> takes a picture (build/look/new_look.png), prints what is on and closes the game.
 
 const BOOT: String = "res://game/boot.tscn"
@@ -12,13 +13,16 @@ var _check: float = 0.0
 
 func _initialize() -> void:
 	var town: String = "ukraine"
+	var folder: String = "new_look"
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--town=england":
 			town = "england"
+		elif arg.begins_with("--save="):
+			folder = arg.substr(7).validate_filename()
 		elif arg.begins_with("--check="):
 			_check = float(arg.substr(8))
 	var save: Node = root.get_node("SaveSystem")
-	save.set("save_dir", "user://dev_saves/new_look_%s" % town)
+	save.set("save_dir", "user://dev_saves/%s_%s" % [folder, town])
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	if town == "england":

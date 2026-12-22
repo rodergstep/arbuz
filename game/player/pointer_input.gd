@@ -20,6 +20,12 @@ const HIDDEN_BEHIND: float = 1.5
 const MAX_OVERLAP: int = 6
 ## A wall this much nearer to the camera than he is stands between them (metres).
 const IN_FRONT: float = 1.5
+## The pointer rests on a thing he can click: so long after it last moved he may still be aiming (seconds).
+const AIMING: float = 1.0
+## Held on a place behind him, he goes that way, so far (metres), until the pointer moves this much (pixels).
+const TURN_BACK: float = 10.0
+const HELD_AHEAD: float = 9.0
+const POINTER_MOVED: float = 40.0
 
 ## Where he may be sent (x/z), a little inside the fence.
 var walk_area: Rect2 = Rect2(-52.0, -52.0, 104.0, 104.0)
@@ -30,11 +36,19 @@ var _repeat: float = 0.0
 var _hovered: PasswordCard
 ## Where the pointer was last seen by an event (mouse or touch): holding follows this.
 var _at: Vector2
+## Seconds since the pointer moved, and whether it is on a thing.
+var _rested: float = INF
+var _on_thing: bool = false
+## Held behind him: the place he was sent to, and where the pointer was then.
+var _back: Vector3 = Vector3.INF
+var _back_at: Vector2
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_at = (event as InputEventMouse).position
+		if event is InputEventMouseMotion:
+			_rested = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -42,6 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		any_input.emit()
 		_pressed = event.pressed
 		_press_time = 0.0
+		_back = Vector3.INF
 		if event.pressed:
 			_click(event.position)
 	elif event is InputEventMouseMotion:
@@ -52,6 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_rested += delta
 	if not _pressed:
 		return
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -61,7 +77,36 @@ func _process(delta: float) -> void:
 	_repeat -= delta
 	if _press_time >= HOLD_DELAY and _repeat <= 0.0:
 		_repeat = HOLD_REPEAT
-		ground_held.emit(_ground_point(_at))
+		ground_held.emit(_held_point())
+
+
+## He points at a thing: the turning camera holds still, so that it doesn't slide away from him.
+func is_aiming() -> bool:
+	return _on_thing and not _pressed and _rested < AIMING
+
+
+## Where holding sends him. The camera turns with him, so a place behind him would stay behind him for ever:
+## he is sent that way once, until the pointer moves.
+func _held_point() -> Vector3:
+	if not PlayCamera.turning:
+		return _ground_point(_at)
+	if _back != Vector3.INF and _back_at.distance_to(_at) < POINTER_MOVED:
+		return _back
+	var point: Vector3 = _ground_point(_at)
+	var way: Vector3 = point - PlayCamera.focus
+	way.y = 0.0
+	_back = Vector3.INF
+	if way.length() > 0.8 and way.normalized().dot(PlayCamera.ahead()) < -0.3:
+		var far: Vector3 = PlayCamera.focus + way.normalized() * TURN_BACK
+		far.x = clampf(far.x, walk_area.position.x, walk_area.end.x)
+		far.z = clampf(far.z, walk_area.position.y, walk_area.end.y)
+		_back = Land.place(far)
+		_back_at = _at
+		return _back
+	if way.length() > HELD_AHEAD:
+		# Only a little way ahead: to a far place the planned way might first lead somewhere else.
+		return Land.place(PlayCamera.focus + way.normalized() * HELD_AHEAD)
+	return point
 
 
 func _click(screen_pos: Vector2) -> void:
@@ -155,15 +200,16 @@ func _wall(screen_pos: Vector2) -> Dictionary:
 			break
 		var at: Vector3 = hit["position"]
 		var above: float = at.y - Land.height(Vector2(at.x, at.z))
-		# The camera looks along -z, so whatever has the bigger z is nearer to it.
-		if above < 0.6 or at.z < PlayCamera.focus.z + IN_FRONT:
+		if above < 0.6 or (at - PlayCamera.focus).dot(PlayCamera.ahead()) > -IN_FRONT:
 			break
 		passed.append(hit["rid"])
 	return hit
 
 
 func _hover(screen_pos: Vector2) -> void:
-	var card: PasswordCard = _pick(screen_pos) as PasswordCard
+	var thing: Area3D = _pick(screen_pos)
+	_on_thing = thing != null
+	var card: PasswordCard = thing as PasswordCard
 	if card != _hovered:
 		_hovered = card
 		if card != null:

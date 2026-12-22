@@ -12,6 +12,11 @@ const THERE: float = 0.25
 ## No nearer to the goal for this long: something is in the way, he tries another way round, a few times.
 const PATIENCE: float = 0.5
 const TRIES: int = 4
+## Steering with the camera behind him: how fast a side arrow turns his way (radians a second), how far he
+## sets off to that side from standing, and how long he may let go of the keys and still go on his way.
+const STEER: float = 1.25
+const STEER_START: float = 0.8
+const KEEP_WAY: float = 0.35
 
 ## When false, the move actions don't steer the hero (for example while choosing a card).
 var keyboard_enabled: bool = true
@@ -22,6 +27,10 @@ var _hat: Node3D
 var _nearest: float = INF
 var _stuck: float = 0.0
 var _tries: int = 0
+## Where the arrows lead him (radians, like PlayCamera.yaw), and how long ago they last did.
+var _way_yaw: float = 0.0
+var _let_go: float = INF
+var _turned_back: bool = false
 
 
 func _ready() -> void:
@@ -66,11 +75,34 @@ func _physics_process(delta: float) -> void:
 	var wish: Vector3 = Vector3.ZERO
 	if input.length() > 0.1:
 		_has_target = false
-		wish = Vector3(input.x, 0.0, input.y) * RUN
+		wish = (_steered(input, delta) if PlayCamera.turning else Vector3(input.x, 0.0, input.y)) * RUN
 	elif _has_target:
 		wish = _along_path(delta)
+	_let_go = 0.0 if input.length() > 0.1 else _let_go + delta
 	_go(delta, wish)
 	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
+
+
+## Which way he looks (radians, like PlayCamera.yaw).
+func heading() -> float:
+	return _body.rotation.y
+
+
+## The camera is behind him: up is forward, left and right walk a curve, down turns him round once.
+func _steered(input: Vector2, delta: float) -> Vector3:
+	var back: bool = input.y > 0.5
+	if _let_go > KEEP_WAY:
+		# He sets off as the picture shows it: up is into the picture.
+		_way_yaw = PlayCamera.yaw - signf(input.x) * STEER_START * float(absf(input.x) > 0.3)
+		if back:
+			_way_yaw = PlayCamera.yaw + PI
+	elif back and not _turned_back:
+		_way_yaw += PI
+	else:
+		_way_yaw -= input.x * STEER * delta
+	_turned_back = back
+	# Tygrytsa runs behind him: turning back he goes round her, not into her.
+	return _round(Vector3.FORWARD.rotated(Vector3.UP, _way_yaw), LOOK) * minf(input.length(), 1.0)
 
 
 func _along_path(delta: float) -> Vector3:
