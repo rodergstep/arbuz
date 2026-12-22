@@ -6,7 +6,7 @@ import random
 import build_village as bv
 import village_car as vc
 from build_village import fbm
-from mathutils import Vector
+from mathutils import Vector, noise
 
 WHITE = (0.90, 0.87, 0.81)
 
@@ -57,6 +57,46 @@ def hide(b, spine, tint, steps=5, around=36, material="hide", hairs=0, length=0.
     for ring, turn in ((rings[0], 1), (rings[-1], -1)):
         b.face(ring[::turn], [(0, 0)] * around, material)
     return rings
+
+
+def fleece(b, spine, steps, around, wool, size=1.0):
+    """A woolly coat: locks packed side by side, each a soft lump with a dark crease round it and fine
+    curls on top; short wisps break the outline."""
+    rows = [[*r[:3], max(r[3], 0.002), max(r[4], 0.002)] for r in curve(spine, steps)]
+    mids = [Vector(r[:3]) for r in rows]
+    rings, last = [], Vector((1, 0, 0))
+    for i, r in enumerate(rows):
+        axis = (mids[min(i + 1, len(rows) - 1)] - mids[max(i - 1, 0)]).normalized()
+        side = (last - axis * last.dot(axis)).normalized()
+        last, up = side, side.cross(axis)
+        ring = []
+        for k in range(around):
+            a = math.tau * k / around
+            out = side * math.cos(a) * r[3] + up * math.sin(a) * r[4]
+            at = mids[i] + out
+            way = out.normalized()
+            bend = Vector((fbm(at * 9), fbm(at * 9 + Vector((7, 0, 0))), fbm(at * 9 + Vector((0, 7, 0))))) * 0.02
+            near = noise.voronoi((at + bend) * 21)[0]
+            lock = min(1.0, (near[1] - near[0]) * 2.4)
+            curl = 0.5 + 0.5 * math.sin(near[0] * 26 + 5 * fbm(at * 30))
+            full = min(1.0, min(r[3], r[4]) / 0.06) * size
+            p = at + way * (0.034 * lock ** 0.6 + 0.007 * curl * lock + 0.02 * fbm(at * 5)) * full
+            low = 0.80 + 0.20 * min(1.0, max(0.0, (p.z - 0.42) / 0.35))
+            tone = (0.50 + 0.44 * lock ** 0.5 + 0.10 * curl) * low * (0.96 + 0.08 * fbm(at * 14))
+            ring.append((b.vert(p, tuple(c * tone for c in wool)), p, way, lock))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(around):
+            m = (k + 1) % around
+            ids = (r0[k], r1[k], r1[m], r0[m])
+            normal = (ids[2][1] - ids[0][1]).cross(ids[3][1] - ids[1][1])
+            if normal.dot(ids[0][2] + ids[2][2]) < 0:
+                ids = ids[::-1]
+            b.face([v[0] for v in ids], [(0, 0)] * 4, "fleece")
+            if random.random() < 0.10 and r0[k][3] > 0.5:
+                _, at, way, _ = r0[k]
+                turn = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(-0.4, 1))).normalized()
+                bv.feather(b, at - way * 0.004, turn, way, 0.028 * size, 0.010, tuple(c * random.uniform(0.94, 1.05) for c in wool), 0.30, "fur", 0.85)
 
 
 def eyes(b, x, y, z, r, lid):
@@ -128,33 +168,16 @@ def sheep(Builder):
     b = Builder("Sheep")
     wool, skin = (0.86, 0.82, 0.74), (0.72, 0.56, 0.44)
     shape = [(0, -0.62, 0.72, 0.05, 0.06), (0, -0.57, 0.70, 0.20, 0.21), (0, -0.40, 0.68, 0.285, 0.275), (0, -0.05, 0.67, 0.315, 0.295), (0, 0.26, 0.69, 0.280, 0.280), (0, 0.44, 0.76, 0.205, 0.225), (0, 0.55, 0.86, 0.155, 0.165), (0, 0.61, 0.95, 0.08, 0.09)]
-    rings = hide(b, shape, lambda p: tuple(c * 0.62 for c in wool), 4, 30, "fleece", lump=0.10)
-
-    def curls(points, count, size):
-        """Locks of wool: small lumps, each with its own turn of light and shade."""
-        for _ in range(count):
-            at, out = random.choice(points)
-            at = at + Vector([random.gauss(0, 0.018) for _ in range(3)])
-            r = size * random.uniform(0.7, 1.25)
-            tone = random.uniform(0.84, 1.04) * (0.80 + 0.20 * min(1.0, max(0.0, (at.z - 0.42) / 0.4)))
-            bv.ball(b, at + out * r * 0.25, r, "fleece", tuple(c * tone for c in wool), (random.uniform(0.8, 1.2), random.uniform(0.8, 1.2), random.uniform(0.7, 1.0)), 8)
-
-    points = []
-    for ring in rings:
-        c = sum((Vector(b.verts[v]) for v in ring), Vector()) / len(ring)
-        points += [(Vector(b.verts[v]), (Vector(b.verts[v]) - c).normalized()) for v in ring if (Vector(b.verts[v]) - c).length > 0.09]
-    curls(points, 760, 0.046)
+    fleece(b, shape, 14, 170, wool)
     hide(b, [(0, 0.575, 1.015, 0.05, 0.05), (0, 0.61, 1.015, 0.098, 0.100), (0, 0.69, 0.985, 0.106, 0.108), (0, 0.79, 0.925, 0.082, 0.088), (0, 0.875, 0.870, 0.060, 0.062), (0, 0.915, 0.845, 0.046, 0.044), (0, 0.930, 0.838, 0.018, 0.018)], lambda p: tuple(c * (1.0 if p.y < 0.88 else 0.86) for c in skin), 5, 28, hairs=1, length=0.022)
-    top = [(Vector((math.cos(a) * 0.085 * r, 0.615 + math.sin(a) * 0.075 * r, 1.085 + 0.035 * (1 - r))), Vector((0, 0, 1))) for r in (0.2, 0.6, 1.0) for a in [math.tau * k / 10 for k in range(10)]]
-    curls(top, 60, 0.038)
+    fleece(b, [(0, 0.545, 1.06, 0.03, 0.02), (0, 0.565, 1.075, 0.082, 0.045), (0, 0.615, 1.092, 0.095, 0.050), (0, 0.665, 1.082, 0.070, 0.036), (0, 0.690, 1.066, 0.02, 0.012)], 9, 60, wool, 0.55)
     for s in (-1, 1):
         hide(b, [(s * 0.080, 0.630, 1.030, 0.018, 0.022), (s * 0.135, 0.625, 1.025, 0.045, 0.018), (s * 0.195, 0.625, 0.990, 0.040, 0.013), (s * 0.235, 0.630, 0.955, 0.010, 0.007)], lambda p: skin, 5, 14, hairs=1, length=0.02)
         b.tube([(s * 0.012, 0.931, 0.862), (s * 0.026, 0.922, 0.872)], [0.006, 0.004], "soot", 8)
     eyes(b, 0.094, 0.735, 0.992, 0.027, skin)
     b.tube([(-0.036, 0.895, 0.822), (0, 0.928, 0.815), (0.036, 0.895, 0.822)], [0.003] * 3, "soot", 6)
     legs(b, [(s * 0.145, 0.27, True) for s in (-1, 1)] + [(s * 0.150, -0.38, False) for s in (-1, 1)], 0.50, 0.27, 0.042, lambda p: skin, 0.065)
-    tail = [(Vector((0, -0.63 - 0.03 * k, 0.72 - 0.045 * k)), Vector((0, -1, 0))) for k in range(5)]
-    curls(tail, 26, 0.040)
+    fleece(b, [(0, -0.60, 0.76, 0.03, 0.03), (0, -0.655, 0.735, 0.052, 0.050), (0, -0.69, 0.66, 0.050, 0.048), (0, -0.70, 0.57, 0.036, 0.036), (0, -0.70, 0.52, 0.006, 0.006)], 9, 44, wool, 0.6)
     vc.tubes_out(b)
     b.build()
 

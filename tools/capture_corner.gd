@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --audio-driver Dummy --path . --script res://tools/capture_corner.gd -- --tag=x [--shots=play,yard]
 ## --card=hen also opens that word's learning card (at each --wait second) in the last shot's place.
 ## --time=evening|night runs the day forward first.
+## --festival dresses the square in England (shots party, cake, animals).
 ## The shot "goal" stands in front of the goal marker, wherever the quest put it.
 ## --town=england goes to the other town (shots bakery, cafe, street, behind, harbour,
 ## ferry, square, toys, farm, terrace, west, east, stop, park, pond, dog);
@@ -42,6 +43,10 @@ const SHOTS: Dictionary[String, Array] = {
 	"stop": [Vector3(26.8, 0, 3.0), 170.0],
 	"park": [Vector3(14.5, 0, 17.0), 170.0],
 	"ferry": [Vector3(-5.5, 0, -28.6), 170.0],
+	# --town=england --festival
+	"party": [Vector3(0.4, 0, 14.5), 170.0],
+	"cake": [Vector3(-5.2, 0, 14.6), 170.0],
+	"animals": [Vector3(6.0, 0, 16.6), 170.0],
 	"pond": [Vector3(12.4, 0, 1.6), 170.0],
 	"dog": [Vector3(10.6, 0, 18.2), 170.0],
 	"terrace": [Vector3(-3, 0, 37), 170.0],
@@ -57,6 +62,7 @@ var _shots: PackedStringArray = PackedStringArray(["play", "yard", "road", "star
 var _card: String = ""
 var _waits: PackedStringArray = PackedStringArray(["2.0"])
 var _cost: bool = false
+var _festival: bool = false
 var _folk: bool = false
 var _without: PackedStringArray = []
 var _drive_log: PackedStringArray = []
@@ -90,6 +96,8 @@ func _initialize() -> void:
 			_car = true
 		elif arg == "--moves":
 			_moves = true
+		elif arg == "--festival":
+			_festival = true
 		elif arg == "--cost":
 			_cost = true
 		elif arg.begins_with("--card="):
@@ -103,6 +111,10 @@ func _initialize() -> void:
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/look_%s" % _tag)
 	save.call("load_profile")
+	if _festival:
+		# As after the finale: every chapter is done.
+		for done: String in ["prologue", "bakery", "balloons", "animals", "clock", "festival"]:
+			save.call("mark_encountered", "chapter:" + done)
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	var began: int = Time.get_ticks_msec()
 	_town = (load(_scene) as PackedScene).instantiate()

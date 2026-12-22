@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_village as bv  # noqa: E402
 from build_village import fbm  # noqa: E402
 import farm_animals  # noqa: E402
+import party  # noqa: E402
 import village_car as vc  # noqa: E402
 
 ONE = (1.0, 1.0, 1.0)
@@ -1503,6 +1504,14 @@ MODELS = {
     "sheep": lambda: farm_animals.sheep(Builder),
     "pig": lambda: farm_animals.pig(Builder),
     "bread": lambda: farm_animals.bread(Builder),
+    "balloon_red": lambda: party.balloon(Builder, "red", party.RED),
+    "balloon_blue": lambda: party.balloon(Builder, "blue", party.BLUE),
+    "balloon_yellow": lambda: party.balloon(Builder, "yellow", party.YELLOW),
+    "balloon_green": lambda: party.balloon(Builder, "green", party.GREEN),
+    "cake": lambda: party.cake(Builder),
+    "cake_table": lambda: party.cake_table(Builder),
+    "flag": lambda: party.flag(Builder),
+    "party_pole": lambda: party.party_pole(Builder),
     "bus": bus,
     "cafe_table": cafe_table,
     "kerb": kerb,

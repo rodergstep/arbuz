@@ -75,6 +75,11 @@ const PROPS: Array[String] = [
 	"paint_pot_yellow",
 	"paint_pot_green",
 	"bread",
+	"cake",
+	"balloon_red",
+	"balloon_blue",
+	"balloon_yellow",
+	"balloon_green",
 ]
 ## Smooth coloured surfaces: [colour, roughness, metal, lacquer].
 const COATS: Dictionary[String, Array] = {
@@ -315,6 +320,36 @@ static func _plain(surface: String) -> StandardMaterial3D:
 		"fleece", "bread":
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = 0.95 if surface == "fleece" else 0.62
+		"balloon":
+			# Tight rubber: a sharp mirror of the sky, a little light through it.
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.28
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.7
+			mat.clearcoat_roughness = 0.08
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.16, 0.14, 0.12)
+		"string":
+			mat.albedo_color = Color(0.86, 0.83, 0.76)
+			mat.roughness = 0.9
+		"icing", "glaze", "china", "berry":
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = {"icing": 0.6, "glaze": 0.22, "china": 0.15, "berry": 0.12}[surface]
+		"flame":
+			mat.albedo_color = Color(1.0, 0.74, 0.30)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.62, 0.20)
+			mat.emission_energy_multiplier = 2.0
+		"party_cloth":
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 0.9
+			mat.normal_enabled = true
+			mat.normal_texture = texture("cloth", "normal.jpg")
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3.ONE * 7.0
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.2, 0.19, 0.17)
 		"horn":
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = 0.4

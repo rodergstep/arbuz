@@ -38,6 +38,10 @@ static func make(thing: StringName) -> Node3D:
 		return ModelPainter.load_model(ALIASES.get(String(thing), String(thing)))
 	var root: Node3D = Node3D.new()
 	root.name = String(thing)
+	if BALLOON_COLORS.has(thing):
+		thing = StringName("balloon_%s" % thing)
+	elif thing == &"balloon":
+		thing = &"balloon_red"
 	if PaintedMaterials.realistic and PeopleModel.fresh and RealMaterials.PROPS.has(String(thing)):
 		var real: MeshInstance3D = MeshInstance3D.new()
 		real.mesh = RealMaterials.mesh(String(thing))
