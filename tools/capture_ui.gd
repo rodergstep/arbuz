@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev helper: pictures of the screens over the real game (album, door cards, pause, parent, progress). Run:
 ## godot --audio-driver Dummy --path . --resolution 1280x720 --script res://tools/capture_ui.gd --
-## --tag=x [--old-look] [--shots=album,door] [--start] (an almost empty album)
+## --tag=x [--shots=album,door] [--start] (an almost empty album)
 ## --check plays every screen with real mouse and key events instead and prints what failed.
 ## Shots land in build/look/ui_<tag>_<shot>.png. Uses its own save folder.
 
@@ -30,14 +30,13 @@ func _initialize() -> void:
 		elif arg == "--start":
 			_start = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
-	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/ui_%s" % _tag)
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	_fill_save(save)
-	_town = (load("res://game/world/england/england_town.tscn") as PackedScene).instantiate()
+	_town = (load("res://game/world/england/harbour_town.tscn") as PackedScene).instantiate()
 	root.add_child(_town)
 	(save.get("settings") as Dictionary)["microphone"] = false
 	_run.call_deferred()
@@ -122,7 +121,7 @@ func _play_all() -> void:
 	_judge("keys: the arrows reach the cross", root.gui_get_focus_owner() == cross)
 	await _key(&"ui_accept")
 	_judge("keys: space closes the album", not bool(album.get("is_open")))
-	var pause: Node = _town.get("pause_overlay")
+	var pause: Node = _town.get("screens").get("pause")
 	await _key(&"pause")
 	_judge("the pause key pauses", bool(pause.get("visible")) and paused)
 	await _click_at(Vector2(200, 200))
@@ -153,10 +152,10 @@ func _play_all() -> void:
 
 
 func _play_door() -> void:
-	var door: Node3D = _town.get("door")
+	var door: Node3D = _town.get("questions").get("door")
 	(_town.get("hero") as Node3D).global_position = door.global_transform * Vector3(0, 0, 6.4)
 	await _wait(1.5)
-	_town.call("_ask_door", &"car")
+	_town.get("questions").call("ask", &"car")
 	await _wait(1.0)
 	var cards: Array = door.get("cards")
 	_judge("the door asks with 3 cards", cards.size() == 3 and bool(door.call("is_active")))
@@ -225,7 +224,7 @@ func _take(shot: String) -> void:
 		"door":
 			await _door(shot)
 		"pause":
-			var pause: Node = _town.get("pause_overlay")
+			var pause: Node = _town.get("screens").get("pause")
 			pause.call("set_paused", true)
 			await _wait(1.0)
 			await _save(shot)
@@ -247,12 +246,12 @@ func _take(shot: String) -> void:
 
 
 func _door(shot: String) -> void:
-	var door: Node3D = _town.get("door")
+	var door: Node3D = _town.get("questions").get("door")
 	var hero: Node3D = _town.get("hero")
 	if not bool(door.call("is_active")):
 		hero.global_position = door.global_transform * Vector3(0, 0, 6.4)
 		await _wait(1.5)
-		_town.call("_ask_door", &"car")
+		_town.get("questions").call("ask", &"car")
 		await _wait(1.5)
 	var cards: Array = door.get("cards")
 	if shot != "door":

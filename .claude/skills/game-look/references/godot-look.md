@@ -22,7 +22,7 @@ The horizon is on screen only when the downward pitch is under half the vertical
 
 - Real surfaces use `ORMMaterial3D` or `StandardMaterial3D`: albedo, normal
   (`normal_enabled = true`, or it is silently ignored), ORM. Metallic is 0 or 1.
-- Keep imported materials. `ModelPainter.paint()` must skip a surface that brings its own maps.
+- Keep imported materials: `RealMaterials` binds the scanned sets by material name.
 - "Looks like plastic" means uniform roughness: vary it, and check highlights at a grazing angle.
 - Ground: one shader blending 3–4 tiling sets (grass, soil, path, leaf litter) by mask and
   height; break tiling with two scales and slow macro colour variation. World-space triplanar for

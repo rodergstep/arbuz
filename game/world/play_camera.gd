@@ -2,7 +2,7 @@ class_name PlayCamera
 extends RefCounted
 ## Follow-camera presets for the village. `ACTIVE` is the one the game uses; the others are kept so
 ## the old high view is easy to restore. Dev runs can pick one with the ARBUZ_CAM environment
-## variable (for example ARBUZ_CAM=low), which tools/capture_look.gd uses to compare them.
+## variable (for example ARBUZ_CAM=low), which tools/capture_corner.gd uses to compare them.
 
 ## name -> {walk: offset from the hero, drive: offset from the car, fov}
 const PRESETS: Dictionary = {

@@ -13,7 +13,7 @@ const NIGHT_GLOW: float = 5.6
 const NIGHT_COLOUR: float = 0.8
 const MORNING_AT: float = 590.0
 
-var town: GreyboxVillage
+var town: Town
 var _sun: DirectionalLight3D
 var _env: Environment
 var _sky: ShaderMaterial
@@ -21,12 +21,11 @@ var _clock: float = 0.0
 var _phase: int = 0
 var _day: Dictionary = {}
 var _lights: Array[OmniLight3D] = []
-var _moon: Node3D
 var _bright_target: float = 1.0
 
 
 ## lights: where warm lights come on at night (lamps, windows).
-func setup(the_town: GreyboxVillage, lights: Array[Vector3]) -> void:
+func setup(the_town: Town, lights: Array[Vector3]) -> void:
 	town = the_town
 	for node: Node in town.find_children("*", "DirectionalLight3D", false, false):
 		_sun = node
@@ -35,9 +34,8 @@ func setup(the_town: GreyboxVillage, lights: Array[Vector3]) -> void:
 	if _env != null and _env.sky != null:
 		_sky = _env.sky.sky_material as ShaderMaterial
 	_day = _read()
-	if PaintedMaterials.realistic:
-		# The window materials are shared and outlive a town: start with the lamps out.
-		_set_moonlight(0.0)
+	# The window materials are shared and outlive a town: start with the lamps out.
+	_set_moonlight(0.0)
 	for spot: Vector3 in lights:
 		var light: OmniLight3D = OmniLight3D.new()
 		light.light_color = Color(1.0, 0.8, 0.5)
@@ -57,59 +55,35 @@ func _process(delta: float) -> void:
 		_env.adjustment_brightness = move_toward(_env.adjustment_brightness, _bright_target, delta * 0.06)
 	if _phase == 0 and _clock >= EVENING_AT:
 		_phase = 1
-		if PaintedMaterials.realistic:
-			_blend(
-				Color(1.0, 0.70, 0.44),
-				0.95,
-				Color(0.62, 0.52, 0.72),
-				Color(0.96, 0.76, 0.62),
-				Color(0.62, 0.66, 0.88),
-				0.0,
-				1.08
-			)
-		else:
-			_blend(
-				Color(1.0, 0.62, 0.38),
-				0.75,
-				Color(0.62, 0.52, 0.72),
-				Color(0.95, 0.55, 0.35),
-				Color(0.42, 0.45, 0.78),
-				0.0,
-				0.86
-			)
+		_blend(
+			Color(1.0, 0.70, 0.44),
+			0.95,
+			Color(0.62, 0.52, 0.72),
+			Color(0.96, 0.76, 0.62),
+			Color(0.62, 0.66, 0.88),
+			0.0,
+			1.08
+		)
 		town.say_when_free("daynight:evening")
 	elif _phase == 1 and _clock >= NIGHT_AT:
 		_phase = 2
-		if PaintedMaterials.realistic:
-			# Moonlight: weak, cool and soft-edged. The sky's own glow is lifted, so he still sees well.
-			_blend(
-				Color(0.62, 0.74, 1.0),
-				0.30,
-				Color(0.42, 0.48, 0.8),
-				Color(0.13, 0.19, 0.34),
-				Color(0.15, 0.22, 0.50),
-				2.6,
-				1.0
-			)
-			_moonlight(1.0)
-		else:
-			_blend(
-				Color(0.62, 0.7, 1.0),
-				0.35,
-				Color(0.42, 0.48, 0.8),
-				Color(0.35, 0.38, 0.62),
-				Color(0.14, 0.2, 0.45),
-				1.6,
-				0.6
-			)
-		_show_moon(true)
+		# Moonlight: weak, cool and soft-edged. The sky's own glow is lifted, so he still sees well.
+		_blend(
+			Color(0.62, 0.74, 1.0),
+			0.30,
+			Color(0.42, 0.48, 0.8),
+			Color(0.13, 0.19, 0.34),
+			Color(0.15, 0.22, 0.50),
+			2.6,
+			1.0
+		)
+		_moonlight(1.0)
 		var pos: Vector3 = town.hero.global_position
 		if not town.learning.offer(&"night", pos, pos + Vector3(3, 3, 4)):
 			town.say_when_free("daynight:night")
 	elif _phase == 2 and _clock >= MORNING_AT:
 		_phase = 3
 		_restore()
-		_show_moon(false)
 		town.say_when_free("daynight:morning")
 
 
@@ -137,7 +111,7 @@ func _blend(
 	if _env != null:
 		tween.tween_property(_env, "ambient_light_color", ambient, 8.0)
 		tween.tween_property(_env, "fog_light_color", horizon, 8.0)
-		# The whole picture dims a little (the painted look keeps its colours): never truly dark.
+		# The whole picture dims a little: never truly dark.
 		_env.adjustment_enabled = true
 		_bright_target = bright
 	if _sky != null:
@@ -156,8 +130,7 @@ func _blend(
 
 
 func _restore() -> void:
-	if PaintedMaterials.realistic:
-		_moonlight(0.0)
+	_moonlight(0.0)
 	_blend(_day["sun_color"], 1.0, _day["ambient"], _day["horizon"], _day["top"], 0.0, 1.0)
 
 
@@ -194,15 +167,3 @@ func _set_moonlight(k: float) -> void:
 		flame.emission_energy_multiplier = k * (0.9 if lit == "clock_face" else 3.0)
 	var indoors: StandardMaterial3D = RealMaterials.get_material("indoors") as StandardMaterial3D
 	indoors.emission_energy_multiplier = lerpf(RealMaterials.SHOP_LIGHT, 1.3, k)
-
-
-func _show_moon(on: bool) -> void:
-	if PaintedMaterials.realistic:
-		return
-	if on and _moon == null:
-		_moon = Props.make(&"moon")
-		_moon.scale = Vector3.ONE * 4.0
-		town.add_child(_moon)
-	if _moon != null:
-		_moon.visible = on
-		_moon.global_position = town.hero.global_position + Vector3(-14, 18, -30)

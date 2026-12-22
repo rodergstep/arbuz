@@ -8,7 +8,7 @@ const FIRST_SHOWER: float = 100.0
 const BETWEEN: float = 240.0
 const SHOWER: float = 35.0
 
-var town: GreyboxVillage
+var town: Town
 var _sun: DirectionalLight3D
 var _env: Environment
 var _rain: CPUParticles3D
@@ -19,7 +19,7 @@ var _sun_energy: float = 1.0
 var _ambient: float = 0.42
 
 
-func setup(the_town: GreyboxVillage) -> void:
+func setup(the_town: Town) -> void:
 	town = the_town
 	for node: Node in town.find_children("*", "DirectionalLight3D", false, false):
 		_sun = node
@@ -31,10 +31,6 @@ func setup(the_town: GreyboxVillage) -> void:
 		_ambient = _env.ambient_light_energy
 	_rain = _make_rain()
 	add_child(_rain)
-
-
-func is_raining() -> bool:
-	return _raining
 
 
 func _process(delta: float) -> void:

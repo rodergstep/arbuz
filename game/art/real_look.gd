@@ -1,6 +1,6 @@
 class_name RealLook
 extends RefCounted
-## Light and air for the realistic look (ADR-0005): a photographed sky lights and reflects in everything,
+## Light and air (ADR-0005): a photographed sky lights and reflects in everything,
 ## one warm sun from the side, bounced light, soft contact shadows, a little haze. AgX keeps highlights
 ## from burning out. Nothing here is a colour filter: if the picture looks wrong, fix the material first.
 

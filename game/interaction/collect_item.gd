@@ -61,10 +61,7 @@ func collect() -> void:
 		# Animals go back home and stay there.
 		_ring.visible = false
 		collision_layer = 0
-		var walk: Tween = _walk_home()
-		# Animals with a walk animation really walk home, then stand and graze.
-		if ModelPainter.play(_art, "Walk"):
-			walk.tween_callback(func() -> void: ModelPainter.play(_art, "Idle"))
+		_walk_home()
 		return
 	var tween: Tween = create_tween()
 	tween.tween_property(_art, "position:y", 2.2, 0.5).set_ease(Tween.EASE_OUT)

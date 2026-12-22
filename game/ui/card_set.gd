@@ -6,6 +6,9 @@ extends RefCounted
 
 const DAY: Dictionary = {"sky_horizon": Color.WHITE, "sky_top": Color.WHITE}
 const SIZE: float = 60.0
+## The river: its middle (x), half the water's width and how deep its bed lies; how high the water stands.
+const RIVER_BED: Vector3 = Vector3(0.0, 1.55, 0.85)
+const RIVER_LEVEL: float = -0.34
 ## Grounds of these kinds are open country with trees at the back.
 const COUNTRY: Array[String] = ["grass", "farm", "night", "road", "river", "rain", "lawn", "town"]
 
@@ -27,16 +30,32 @@ static func build(stage: Node3D, kind: String) -> void:
 			if kind == "road":
 				paths = [[Vector4(-40, 0, 40, 0), 1.7]]
 			elif kind == "river":
-				paths = [[Vector4(0, -40, 0, 40), RealRiver.CARD_BED.y + 0.25]]
-			var bed: Vector3 = RealRiver.CARD_BED if kind == "river" else Vector3.ZERO
-			stage.add_child(RealVillage.ground_mesh(SIZE, paths, bed))
+				paths = [[Vector4(0, -40, 0, 40), RIVER_BED.y + 0.25]]
+			var bed: Vector3 = RIVER_BED if kind == "river" else Vector3.ZERO
+			stage.add_child(GroundLook.ground_mesh(SIZE, paths, bed))
 			if kind == "river":
-				var level: Vector3 = Vector3(0, RealRiver.CARD_LEVEL, 0)
-				stage.add_child(RealRiver.water(Vector2(5.0, SIZE), level, bed))
+				var level: Vector3 = Vector3(0, RIVER_LEVEL, 0)
+				stage.add_child(_river(Vector2(5.0, SIZE), level, bed))
 				_bank(stage)
 			_grass(stage, paths, kind)
 	if COUNTRY.has(kind):
 		_trees(stage)
+
+
+static func _river(size: Vector2, at: Vector3, bed: Vector3) -> MeshInstance3D:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = size
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/river.gdshader")
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
+	mat.set_shader_parameter(&"river_x", bed.x)
+	plane.material = mat
+	var inst: MeshInstance3D = MeshInstance3D.new()
+	inst.mesh = plane
+	inst.position = at
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	return inst
 
 
 static func _light(stage: Node3D, kind: String) -> void:
@@ -144,7 +163,7 @@ static func _sea() -> MeshInstance3D:
 	plane.size = Vector2(SIZE * 4.0, 90.0)
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = preload("res://game/art/sea.gdshader")
-	mat.set_shader_parameter(&"dice", RealVillage.dice_image())
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
 	mat.set_shader_parameter(&"shore", 2.5)
 	mat.set_shader_parameter(&"deep", Color(0.05, 0.30, 0.58))
 	mat.set_shader_parameter(&"shallow", Color(0.20, 0.55, 0.70))
@@ -162,15 +181,15 @@ static func _grass(stage: Node3D, paths: Array[Array], kind: String) -> void:
 	var spots: Array[Transform3D] = []
 	for i: int in 5200:
 		var p: Vector2 = Vector2(rng.randf_range(-11, 11), rng.randf_range(-12, 4.5))
-		if not paths.is_empty() and RealVillage.turf(p, paths) < 0.5:
+		if not paths.is_empty() and GroundLook.turf(p, paths) < 0.5:
 			continue
-		if kind == "river" and absf(p.x) < RealRiver.CARD_BED.y + 0.45:
+		if kind == "river" and absf(p.x) < RIVER_BED.y + 0.45:
 			continue
 		var back: float = 1.0 if kind == "lawn" else smoothstep(1.2, 4.0, -p.y)
 		var height: float = lerpf(0.42, 1.1, back) * rng.randf_range(0.8, 1.2)
 		spots.append(Scenery.at(Vector3(p.x, 0, p.y), rng.randf() * 360.0, height))
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = RealVillage.many(RealMaterials.mesh("grass_near"), spots, Vector3.ZERO)
+	inst.multimesh = GroundLook.many(RealMaterials.mesh("grass_near"), spots, Vector3.ZERO)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(inst)
 
@@ -200,6 +219,6 @@ static func _trees(stage: Node3D) -> void:
 		)
 		spots.append(Scenery.at(at, rng.randf() * 360.0, rng.randf_range(0.7, 1.15)))
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = RealVillage.many(RealMaterials.mesh("tree_far"), spots, Vector3.ZERO)
+	inst.multimesh = GroundLook.many(RealMaterials.mesh("tree_far"), spots, Vector3.ZERO)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(inst)

@@ -2,7 +2,7 @@ class_name PointerInput
 extends Node
 ## Mouse and touch (touch arrives as an emulated mouse). Raycasts what is under the pointer and
 ## reports it: a click on the ground, a held button following the cursor, a click on a pickable
-## thing, and hovering over a password card. It decides nothing; GreyboxVillage does.
+## thing, and hovering over a password card. It decides nothing; Town does.
 
 signal ground_clicked(point: Vector3)
 signal ground_held(point: Vector3)
@@ -22,7 +22,7 @@ const MAX_OVERLAP: int = 6
 const IN_FRONT: float = 1.5
 
 ## Where he may be sent (x/z), a little inside the fence.
-var walk_area: Rect2 = Rect2(-38.0, -38.0, 76.0, 76.0)
+var walk_area: Rect2 = Rect2(-52.0, -52.0, 104.0, 104.0)
 
 var _pressed: bool = false
 var _press_time: float = 0.0

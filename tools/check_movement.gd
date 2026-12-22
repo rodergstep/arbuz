@@ -3,14 +3,12 @@ extends SceneTree
 ## speed. No window needed. The boy runs a tour of random clicks through the town; every physics step the
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_movement.gd -- --town=ukraine|hills|england|harbour \
+##   --script res://tools/check_movement.gd -- --town=ukraine|england \
 ##   --case=things|tour|drive|ball|together
 
 const TOWNS: Dictionary[String, String] = {
-	"ukraine": "res://game/world/greybox/greybox_village.tscn",
-	"hills": "res://game/world/ukraine_village/hill_village.tscn",
-	"england": "res://game/world/england/england_town.tscn",
-	"harbour": "res://game/world/england/harbour_town.tscn",
+	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
+	"england": "res://game/world/england/harbour_town.tscn",
 }
 const STILL: int = 1 | 16
 const EVERYBODY: int = 1 | 16 | 4 | 32
@@ -33,7 +31,6 @@ func _initialize() -> void:
 			_case = arg.substr(7)
 		elif arg.begins_with("--town="):
 			_town_name = arg.substr(7)
-	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/movement_%s_%s" % [_town_name, _case])
 	save.call("load_profile")
@@ -167,7 +164,7 @@ func _tour() -> void:
 
 
 func _drive() -> void:
-	_town.call("_enter_car")
+	_town.call("enter_car")
 	var deepest: float = 0.0
 	var inside: int = 0
 	var arrived: int = 0
@@ -209,7 +206,7 @@ func _drive() -> void:
 	print("  %d steps where a corner only grazed something" % grazes)
 	_car.call("stop")
 	await _steps(90)
-	_town.call("_exit_car")
+	_town.call("exit_car")
 	await _steps(5)
 	_judge(
 		"he and Tygrytsa stand free beside the car",

@@ -383,7 +383,7 @@ func scatter(
 	for spot: Transform3D in spots:
 		centre += spot.origin / spots.size()
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	inst.multimesh = RealVillage.many(mesh, spots, centre)
+	inst.multimesh = GroundLook.many(mesh, spots, centre)
 	inst.position = centre
 	if not shadow:
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -511,10 +511,47 @@ func _bed(at: Vector2, yaw: float) -> void:
 
 
 func _pond() -> Node3D:
-	var pond: Node3D = RealEngland.pond(Vector3(HarbourLand.POND.x, land.pond_level, HarbourLand.POND.y))
+	var pond: Node3D = _pond_water(Vector3(HarbourLand.POND.x, land.pond_level, HarbourLand.POND.y))
 	for off: Vector3 in [Vector3(-0.8, -0.08, 0.4), Vector3(0.9, -0.08, -0.5)]:
-		var duck: Node3D = ModelPainter.load_model("duck")
+		var duck: Node3D = Models.make("duck")
 		duck.position = off
 		duck.rotation.y = off.x * 2.0
 		pond.add_child(duck)
 	return pond
+
+
+## A still pond in a ring of rounded stones.
+static func _pond_water(at: Vector3) -> Node3D:
+	const RADIUS: float = 2.5
+	const STONES: int = 18
+	var root: Node3D = Node3D.new()
+	root.position = at
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = RADIUS
+	disc.bottom_radius = RADIUS
+	disc.height = 0.05
+	disc.radial_segments = 40
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://game/art/sea.gdshader")
+	mat.set_shader_parameter(&"dice", GroundLook.dice_image())
+	mat.set_shader_parameter(&"pond", Vector4(at.x, at.z, RADIUS, 0))
+	mat.set_shader_parameter(&"deep", Color(0.27, 0.40, 0.36))
+	mat.set_shader_parameter(&"shallow", Color(0.48, 0.56, 0.42))
+	disc.material = mat
+	var water: MeshInstance3D = MeshInstance3D.new()
+	water.mesh = disc
+	water.position.y = 0.04
+	root.add_child(water)
+	var spots: Array[Transform3D] = []
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 6
+	for i: int in STONES:
+		var turn: float = TAU * i / STONES
+		var spot: Transform3D = Transform3D(Basis(Vector3.UP, PI / 2.0 - turn), Vector3.ZERO)
+		spot.origin = Vector3(cos(turn), 0, sin(turn)) * (RADIUS + rng.randf_range(0.02, 0.07))
+		spots.append(spot.scaled_local(Vector3(1.02, rng.randf_range(2.6, 3.2), 2.5)))
+	var ring: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	ring.multimesh = GroundLook.many(RealMaterials.mesh("kerb"), spots, Vector3.ZERO)
+	ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	root.add_child(ring)
+	return root

@@ -19,7 +19,7 @@ inspector.
 | `loop` | bool | start again after the last step (practice loop) |
 | `loop_line` | String | line key said when it starts again |
 | `loop_delay` | float | seconds before it starts again |
-| `next_chapter` | String | `res://` path played after this one (prologue → practice loop) |
+| `next_chapter` | String | `res://` path played after this one (`chapter1_bakery` → `chapter2_balloons`) |
 | `done_key` | String | remembered in the save when finished (e.g. `chapter:prologue`) |
 
 ## QuestStep
@@ -27,16 +27,14 @@ inspector.
 | Field | Type | Meaning |
 |---|---|---|
 | `kind` | `GET_IN_CAR` · `DRIVE_TO` · `WALK_TO` · `OPEN_DOOR` · `FIND_OBJECT` · `TALK_TO` · `FERRY` · `COLLECT` | what finishes the step: entering the car; the car reaching the marker (he gets out); the hero reaching the marker or the door question starting; the door opening; clicking the asked thing; the talk with the character at the marker ending; the ferry cutscene ending; every item of a collect step found. New kinds are appended (the `.tres` stores the number) |
-| `spots` | Array[Vector3] | marker positions; each loop visit uses the next |
-| `places` | Array[StringName] | the same as names; the town says where each is (`GreyboxVillage.places`). Used before `spots`. All chapters use names, so the towns on their hills and the old flat ones share them |
+| `places` | Array[StringName] | where it happens, by name; the town says where each place is (`Town.places`). Each loop visit uses the next |
 | `start_line` | String | line key said when the step starts (after any learning card) |
 | `hint_line` | String | Tygrytsa's idle-hint line key |
 | `arrive_line` | String | said on reaching the marker when one more action is needed |
-| `talk_id` | StringName | TALK_TO: which conversation the scene plays (`baker_intro`, `baker_thanks`) |
-| `word` | StringName | COLLECT: the word of the things to find (one at each spot in `spots`) |
-| `count` | int | COLLECT: how many (= number of spots) |
-| `homes` | Array[Vector3] | COLLECT: where each found thing goes and stays (animals to the farm); empty = it flies away |
-| `home_places` | Array[StringName] | the same as names of the town's places. Used before `homes` |
+| `talk_id` | StringName | TALK_TO: which conversation of `content/talks/talks.csv` it is (`baker_intro`) |
+| `word` | StringName | COLLECT: the word of the things to find (one at each of the `places`) |
+| `count` | int | COLLECT: how many (= number of places) |
+| `home_places` | Array[StringName] | COLLECT: where each found thing goes and stays (animals to the farm); empty = it flies away |
 | `find_line` / `found_line` | String | COLLECT: line keys (with `{word}`) for asking and for a single find; empty = chapter 1 defaults |
 
 Line keys refer to `content/voice/lines.csv` (`docs/contracts/voice-lines.md`).
@@ -46,16 +44,32 @@ England chapters chain by `next_chapter`: `chapter1_bakery` → `chapter2_balloo
 their `done_key`s are `chapter:bakery`, `chapter:balloons`, `chapter:animals`, `chapter:clock`,
 `chapter:festival`.
 
-### Talk scripts (`EnglandTown.TALKS`, keyed by `talk_id`)
+## Talks (`content/talks/talks.csv`)
 
-`who` (main speaker), `lines` (line keys; an entry `[who, key]` lets another friend speak and
-wave), optional `say_back` (word he says back, microphone, never judged) with `say_line` (the
-prompt; default `talk:say_hello`), `card` (learning card word), `after` (cheer lines) and
-`cheer` (the festival's confetti and tune).
+One row for each thing that happens, played top to bottom by `Talks` (`game/world/town/talks.gd`).
+
+| Column | Meaning |
+|---|---|
+| `talk` | the conversation's id (`QuestStep.talk_id`) |
+| `who` | the friend who does it (`Town.friends`, a model in `assets/models/people`); empty: Tygrytsa |
+| `do` | what happens, see below |
+| `word` | a word id: what he says back, what the card shows, or what fills the line's `{word}` |
+| `line` | the line key that is said |
+
+| `do` | What happens |
+|---|---|
+| `greet` | the friend turns to him, waves and says the line |
+| `say` | the line is said |
+| `ask` | the line is said, then he says the word back (microphone, never judged) and is praised |
+| `card` | the word's learning card opens beside the friend |
+| `thank` | the friend waves for longer, a happy sound, the line |
+| `party` | every friend waves, confetti and a tune, the line |
+
+`tools/check_content.py` checks the rows, every chapter's `talk_id` and every place name.
 
 ## Host API (the scene running a chapter)
 
 `place_marker(pos: Vector3)`, `place(name: StringName) -> Vector3`, `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
-`say_when_free(line_key: String)`, `car_position() -> Vector3`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, and a `marker`
+`say_when_free(line_key: String, word: WordEntry = null)`, `car_position() -> Vector3`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, and a `marker`
 property. The scene reports `notify_car_entered()`, `notify_marker_reached(&"hero"|&"car")`,
 `notify_door_question()`, `notify_door_opened()`, `notify_door_left()` (he walked away while it asked: back to the walk step), `notify_found()`, `notify_talk_done()`, `notify_ferry_done()`, `notify_collected()`.

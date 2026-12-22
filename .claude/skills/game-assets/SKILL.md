@@ -68,7 +68,7 @@ A new rig is fine only if the code that animates it changes in the same commit.
 
 - Copy to `assets/models/<name>.glb` or `assets/materials/<name>/` (Git LFS already covers
   `glb png jpg`; add `exr hdr` to `.gitattributes` first if a sky needs it).
-- Keep the material. Don't pass scanned assets through `PaintedMaterials`.
+- Keep the material: `RealMaterials` binds the scanned sets by material name.
 - VRAM compression on, mipmaps on, normal maps flagged as normal maps. Poly Haven: use the `nor_gl` map
   (Godot reads +Y normals) and `arm` as ORM.
 - Collision: simple shapes through `Blocks.hidden_solid`, never the render mesh.

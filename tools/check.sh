@@ -1,6 +1,6 @@
 #!/bin/bash
 # The one check to run before a commit or a pull request. No window, no sound.
-#   tools/check.sh          content, scripts, and movement in both towns (hills, harbour) and their flat versions
+#   tools/check.sh          content, scripts, and movement in both towns
 #   tools/check.sh --quick  content and scripts only
 # Ends with "CHECK OK", or shows what failed and exits 1. Logs: build/check/
 set -uo pipefail
@@ -19,7 +19,8 @@ fail() { # name, log
 
 python3 tools/check_content.py >"$LOGS/content.log" 2>&1 || fail content "$LOGS/content.log"
 
-"$GODOT" --headless --path . --import --quit >"$LOGS/scripts.log" 2>&1
+"$GODOT" --headless --path . --import --quit >"$LOGS/scripts.log" 2>&1 &&
+	"$GODOT" --headless --audio-driver Dummy --path . --script res://tools/check_scripts.gd >>"$LOGS/scripts.log" 2>&1
 CODE=$?
 if [ $CODE -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' "$LOGS/scripts.log"; then
 	fail scripts "$LOGS/scripts.log"
@@ -27,9 +28,8 @@ fi
 
 # Movement needs scripts that load; four runs at a time, so the computer stays usable.
 if [ $FAILED -eq 0 ] && [ "${1:-}" != "--quick" ]; then
-	RUNS="ukraine:things ukraine:tour ukraine:drive ukraine:ball england:things england:tour england:drive england:ball"
-	RUNS="$RUNS hills:things hills:tour hills:drive hills:ball hills:together"
-	RUNS="$RUNS harbour:things harbour:tour harbour:drive harbour:ball harbour:together"
+	RUNS="ukraine:things ukraine:tour ukraine:drive ukraine:ball ukraine:together"
+	RUNS="$RUNS england:things england:tour england:drive england:ball england:together"
 	export GODOT LOGS
 	echo "$RUNS" | tr ' ' '\n' | xargs -P 4 -I{} bash -c '
 		town=${1%%:*}; case=${1##*:}

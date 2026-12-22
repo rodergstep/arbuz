@@ -84,14 +84,11 @@ var _fall_speed: float = 0.0
 var _body: Node3D
 var _moving: bool = false
 var _wheels: CarWheels
-## Body paint: [mesh, surface, original colour] for every surface in the body's colour family.
-var _paint_parts: Array[Array] = []
-## The realistic car has one glossy coat instead.
+## Its glossy coat: a coat of its own, so the car on a learning card stays red.
 var _lacquer: StandardMaterial3D
 ## The engine: a real recorded petrol engine idling (CC0, see audio/sfx/CREDITS.md) while he
 ## sits in the car, higher and a little louder as it speeds up; always well under the voices.
 var _engine: AudioStreamPlayer
-var _body_color: Color = Color.WHITE
 var _turn_time: float = 0.0
 var _last_yaw: float = 0.0
 
@@ -119,9 +116,9 @@ func _ready() -> void:
 	add_child(_tilt)
 	_body = Node3D.new()
 	_tilt.add_child(_body)
-	_body.add_child(ModelPainter.load_model(model_name))
+	_body.add_child(Models.make(model_name))
 	_take_wheels()
-	_find_body_paint()
+	_lacquer_body()
 	# Not positional: the camera is far above, and a toddler should always hear his car.
 	_engine = AudioStreamPlayer.new()
 	_engine.stream = ENGINE_SOUND
@@ -145,11 +142,23 @@ func _ready() -> void:
 
 func _take_wheels() -> void:
 	var shells: Array[Node] = _body.find_children("*", "MeshInstance3D", true, false)
-	# The toy car of the old look comes in many pieces and keeps its stiff wheels.
-	if shells.size() == 1:
-		_wheels = CarWheels.take_from(shells[0] as MeshInstance3D)
-	if _wheels != null:
-		_tilt.add_child(_wheels)
+	_wheels = CarWheels.take_from(shells[0] as MeshInstance3D)
+	_tilt.add_child(_wheels)
+
+
+func _lacquer_body() -> void:
+	var paint: Material = RealMaterials.get_material("car_paint")
+	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var shell: MeshInstance3D = node
+		for i: int in shell.mesh.get_surface_count():
+			if shell.mesh.surface_get_material(i) == paint:
+				_lacquer = paint.duplicate()
+				shell.set_surface_override_material(i, _lacquer)
+				return
+
+
+func repaint(color: Color) -> void:
+	_lacquer.albedo_color = color
 
 
 func _notification(what: int) -> void:
@@ -166,59 +175,6 @@ static func _hull(half: Vector3, cut: float) -> PackedVector3Array:
 				out.append(Vector3(x * half.x, y * half.y, z * (half.z - cut)))
 				out.append(Vector3(x * (half.x - cut), y * half.y, z * half.z))
 	return out
-
-
-## Repaints the car's body (all shades of its main colour), keeping each shade's lightness.
-func repaint(color: Color) -> void:
-	if _lacquer != null:
-		_lacquer.albedo_color = color
-		return
-	for part: Array in _paint_parts:
-		var mesh_inst: MeshInstance3D = part[0]
-		var original: Color = part[2]
-		var shade: float = clampf(original.v / maxf(_body_color.v, 0.01), 0.6, 1.3)
-		var c: Color = Color.from_hsv(color.h, color.s, clampf(color.v * shade, 0.0, 1.0))
-		mesh_inst.set_surface_override_material(part[1], PaintedMaterials.make(c))
-
-
-## The body colour is the most-used colourful colour of the model (by triangles).
-func _find_body_paint() -> void:
-	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
-		var shell: MeshInstance3D = node
-		for i: int in shell.mesh.get_surface_count():
-			if shell.mesh.surface_get_material(i) == RealMaterials.get_material("car_paint"):
-				# A coat of its own: the car on a learning card stays red.
-				_lacquer = RealMaterials.get_material("car_paint").duplicate()
-				shell.set_surface_override_material(i, _lacquer)
-				return
-	var weight: Dictionary[String, int] = {}
-	var colors: Dictionary[String, Color] = {}
-	var parts: Array[Array] = []
-	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
-		var mesh_inst: MeshInstance3D = node
-		for i: int in mesh_inst.mesh.get_surface_count():
-			var mat: Material = mesh_inst.get_active_material(i)
-			if not mat is ShaderMaterial:
-				continue
-			var c: Color = (mat as ShaderMaterial).get_shader_parameter(&"base_color")
-			parts.append([mesh_inst, i, c])
-			if c.s < 0.3:
-				continue
-			var key: String = "%d" % int(c.h * 12.0)
-			var tris: int = mesh_inst.mesh.surface_get_array_len(i)
-			weight[key] = weight.get(key, 0) + tris
-			colors[key] = c
-	if weight.is_empty():
-		return
-	var best: String = weight.keys()[0]
-	for key: String in weight:
-		if weight[key] > weight[best]:
-			best = key
-	_body_color = colors[best]
-	for part: Array in parts:
-		var c: Color = part[2]
-		if c.s >= 0.3 and absf(angle_difference(c.h * TAU, _body_color.h * TAU)) < TAU / 14.0:
-			_paint_parts.append(part)
 
 
 func drive_to(point: Vector3) -> void:
@@ -474,9 +430,8 @@ func _follow_ground(delta: float) -> void:
 	var springs: Vector2 = Vector2(push, -clampf(side, -12.0, 12.0)) * SPRINGS
 	_lean = _lean.lerp(springs, 1.0 - exp(-6.0 * delta))
 	_body.rotation = Vector3(_lean.x, 0.0, _lean.y)
-	if _wheels != null:
-		var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
-		_wheels.roll(velocity.length() * signf(_speed), yaw_rate, delta)
+	var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
+	_wheels.roll(velocity.length() * signf(_speed), yaw_rate, delta)
 
 
 func _ground(off: Vector3) -> float:

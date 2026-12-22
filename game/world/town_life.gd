@@ -28,20 +28,12 @@ const GHOST_NEAR: float = 7.5
 const BACK_SPEED: float = 2.2
 ## Half the way between the axles.
 const AXLE: float = 2.0
-## Warm window lights of the village hatas at night.
-const VILLAGE_LIGHTS: Array[Vector3] = [
-	Vector3(4, 2, 11), Vector3(-30, 2, -5), Vector3(30, 2, 9), Vector3(-4, 2, 33), Vector3(-14, 2, -24)
-]
-## The loop road both towns share (its four corners).
-const ROAD_LOOP: Array[Vector3] = [
-	Vector3(-24, 0, -22), Vector3(24, 0, -22), Vector3(24, 0, 22), Vector3(-24, 0, 22)
-]
 
-var town: GreyboxVillage
+var town: Town
 var _movers: Array[Dictionary] = []
 
 
-func setup(the_town: GreyboxVillage) -> void:
+func setup(the_town: Town) -> void:
 	town = the_town
 
 
@@ -102,7 +94,7 @@ func _clickable(model: String, word: StringName, pick: Vector3) -> Clickable:
 	var entry: WordEntry = WordDB.get_word(word)
 	var holder: Node3D = Node3D.new()
 	# Models face -z, the way a mover's front points.
-	var art: Node3D = ModelPainter.load_model(model)
+	var art: Node3D = Models.make(model)
 	holder.add_child(art)
 	var thing: Clickable = Clickable.new()
 	thing.setup(word, entry.uk if entry != null else "", String(word), holder, pick)
@@ -253,29 +245,25 @@ func _wander(m: Dictionary, delta: float) -> void:
 		m["hop_aside"] = float(m["hop_aside"]) - delta
 	elif _car_comes(node.global_position):
 		_step_aside(m, town.car.global_position, town.car.velocity)
-		ModelPainter.play(art, "Walk")
 	elif _meets_him(node):
 		m["met"] = float(m.get("met", 0.0)) + delta
 		if float(m["met"]) < POLITE:
-			_stand(m, art, delta)
+			_stand(m, art)
 			return
 		m["met"] = 0.0
 		_step_aside(m, town.hero.global_position, node.global_position - town.hero.global_position)
-		ModelPainter.play(art, "Walk")
 	else:
 		m["met"] = 0.0
 	if m["wait"] > 0.0:
 		m["wait"] = float(m["wait"]) - delta
-		_stand(m, art, delta)
+		_stand(m, art)
 		if m["wait"] <= 0.0:
 			m["target"] = _next_spot(m)
-			ModelPainter.play(art, "Walk")
 		return
 	var to: Vector3 = (m["target"] as Vector3) - node.global_position
 	to.y = 0.0
 	if to.length() < 0.3:
 		m["wait"] = randf_range(2.0, 6.0)
-		ModelPainter.play(art, "Idle")
 		return
 	var dir: Vector3 = to.normalized()
 	# It turns first and walks as far as it looks the right way.
@@ -285,12 +273,12 @@ func _wander(m: Dictionary, delta: float) -> void:
 	var goal: float = float(m["speed"]) * hurry * straight * clampf(to.length(), 0.3, 1.0)
 	m["pace"] = move_toward(float(m.get("pace", 0.0)), goal, 3.0 * hurry * delta)
 	node.global_position = _on_ground(node.global_position + dir * float(m["pace"]) * delta)
-	_swing_limbs(art, m, delta)
+	_step(art, m)
 
 
-func _stand(m: Dictionary, art: Node3D, delta: float) -> void:
+func _stand(m: Dictionary, art: Node3D) -> void:
 	m["pace"] = 0.0
-	_swing_limbs(art, m, delta, true)
+	_step(art, m, true)
 
 
 ## He stands or comes right in front of it: it waits for him instead of walking into him.
@@ -407,20 +395,9 @@ func _in_front(node: Node3D, dir: Vector3, spot: Vector3, stretch: float = 1.0) 
 	return to.length() < STOP_DISTANCE * stretch and to.normalized().dot(dir) > 0.5
 
 
-## People (our own models with LegL/LegR/ArmL/ArmR joints) swing their arms and legs as they walk.
-func _swing_limbs(art: Node3D, m: Dictionary, delta: float, rest: bool = false) -> void:
+## People walk at the pace they really go.
+func _step(art: Node3D, m: Dictionary, rest: bool = false) -> void:
 	if art.has_meta(PeopleModel.GAIT):
 		var at: Vector3 = (m["node"] as Node3D).global_position
 		var pace: float = 0.0 if rest else float(m["pace"])
 		PeopleModel.move(art, pace, Land.normal(Vector2(at.x, at.z)))
-		return
-	m["phase"] = float(m.get("phase", 0.0)) + delta * 7.0
-	var swing: float = 0.0 if rest else sin(float(m["phase"])) * 0.5
-	for joint: String in ["LegL", "ArmR"]:
-		var n: Node3D = art.find_child(joint, true, false) as Node3D
-		if n != null:
-			n.rotation.x = swing
-	for joint: String in ["LegR", "ArmL"]:
-		var n: Node3D = art.find_child(joint, true, false) as Node3D
-		if n != null:
-			n.rotation.x = -swing

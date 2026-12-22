@@ -42,10 +42,6 @@ func box_of(word_id: StringName) -> int:
 	return int(_stats(word_id)["box"])
 
 
-func heard_count(word_id: StringName) -> int:
-	return int(_stats(word_id)["heard"])
-
-
 ## Orders candidates so the words he most needs come first: lowest box, then least recently seen.
 func most_needed(candidates: Array[StringName]) -> Array[StringName]:
 	var sorted: Array[StringName] = candidates.duplicate()

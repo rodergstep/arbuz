@@ -1,0 +1,76 @@
+class_name TownScreens
+extends Node
+## Everything that lies over the town: pause, the album, the rest timer, the parent's screen behind its
+## gate, and the soft fade when a town opens or closes.
+
+const FADE_LAYER: int = 8
+
+var pause: PauseOverlay
+var session: SessionTimer
+var parent_screen: ParentScreen
+var _learning: LearningDirector
+var _was_paused: bool = false
+
+
+func setup(learning: LearningDirector) -> void:
+	_learning = learning
+	pause = PauseOverlay.new()
+	add_child(pause)
+	var album: Album = Album.new()  # The book button in the corner; it hides behind cards.
+	add_child(album)
+	learning.card.opened.connect(album.show_button.bind(false))
+	learning.card.closed.connect(album.show_button.bind(true).unbind(2))
+	session = SessionTimer.new()
+	add_child(session)
+	parent_screen = ParentScreen.new()
+	add_child(parent_screen)
+	parent_screen.closed.connect(_on_parent_closed)
+	parent_screen.extend_requested.connect(_on_extend)
+	var gate: ParentGate = ParentGate.new()
+	add_child(gate)
+	gate.unlocked.connect(_on_gate_unlocked)
+
+
+func _on_gate_unlocked() -> void:
+	# Over a learning card the parent gate is the parent's override: close the card only.
+	if _learning.is_open():
+		_learning.card.parent_close()
+		return
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	parent_screen.open()
+
+
+func _on_parent_closed() -> void:
+	session.refresh_limit()
+	get_tree().paused = _was_paused or session.visible
+
+
+func _on_extend() -> void:
+	_was_paused = false
+	session.extend()
+	parent_screen.close()
+
+
+func fade_in() -> void:
+	var cover: ColorRect = _cover(1.0)
+	var tween: Tween = create_tween()
+	tween.tween_property(cover, "color:a", 0.0, 1.5)
+	tween.tween_callback(cover.get_parent().queue_free)
+
+
+## The screen stays covered: the next town opens behind it.
+func fade_out() -> void:
+	await create_tween().tween_property(_cover(0.0), "color:a", 1.0, 1.2).finished
+
+
+func _cover(alpha: float) -> ColorRect:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = FADE_LAYER
+	var rect: ColorRect = ColorRect.new()
+	rect.color = Color(UiTokens.BG_SKY, alpha)
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	add_child(layer)
+	return rect

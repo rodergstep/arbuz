@@ -1,8 +1,7 @@
 class_name PeopleModel
 extends RefCounted
-## The boy, Tygrytsa and the villagers. `fresh` picks the new skinned models (tools/blender/build_boy.py,
-## build_tygrytsa.py, build_villager.py) with their own movements; the old jointed ones are the backup
-## (--old-look, see Looks).
+## The boy, Tygrytsa and the villagers: skinned models with their own movements
+## (tools/blender/build_boy.py, build_tygrytsa.py, build_villager.py).
 
 const DIR: String = "res://assets/models/people"
 const LOOPS: Array[StringName] = [&"idle", &"walk", &"sit", &"wave"]
@@ -28,13 +27,10 @@ const VILLAGERS: Dictionary[String, String] = {
 const LAYER: int = 1 << 11
 const SKIN: Shader = preload("res://game/art/people.gdshader")
 
-static var fresh: bool = true
 static var _skins: Dictionary[Material, ShaderMaterial] = {}
 
 
 static func make(person: String) -> Node3D:
-	if not fresh:
-		return ModelPainter.load_model(person)
 	var scene: PackedScene = load("%s/%s.glb" % [DIR, person])
 	if scene == null:
 		push_warning("PeopleModel: missing model %s" % person)
@@ -56,11 +52,6 @@ static func make(person: String) -> Node3D:
 	face.speaks = person == "tygrytsa" or face.speaker != ""
 	model.add_child(face)
 	return model
-
-
-## True when this person stands in for the old model of that name.
-static func stands_in(person: String) -> bool:
-	return fresh and VILLAGERS.has(person)
 
 
 ## Waves (or stops waving) with the right hand; only the villagers have this movement.

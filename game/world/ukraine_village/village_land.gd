@@ -4,6 +4,8 @@ extends TownLand
 ## is up the hill and into the picture, so every step of the land is seen from the play camera: meadow,
 ## river, the houses on the slope, the windmill hill, the far ridges. Numbers are metres.
 
+## Half the water's width under a bridge.
+const UNDER_DECK: float = 2.35
 const RIVER: Array[Vector2] = [
 	Vector2(120, -62),
 	Vector2(92, -40),
@@ -289,7 +291,7 @@ func _find_bridges() -> void:
 			# The water runs narrow and even under a deck.
 			for n: int in river.size():
 				var close: float = 1.0 - smoothstep(5.0, 11.0, river.flat(n).distance_to(at))
-				river.half[n] = lerpf(river.half[n], RealRiver.HALF, close)
+				river.half[n] = lerpf(river.half[n], UNDER_DECK, close)
 
 
 ## No bank stands in the way at either end of a bridge, not even at its corners.
@@ -478,7 +480,7 @@ func pond_mesh() -> MeshInstance3D:
 
 
 ## Tygrytsa's next step from `from` towards `to`, beside `beside`: never into the water, and to the other
-## bank over the nearer bridge (Companion.way, as RealRiver.way).
+## bank over the nearer bridge.
 func way(from: Vector3, to: Vector3, _beside: Vector3) -> Vector3:
 	var here: float = _bank_of(from)
 	var there: float = _bank_of(to)

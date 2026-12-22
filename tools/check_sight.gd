@@ -22,7 +22,6 @@ var _meshes: Dictionary[Mesh, TriangleMesh] = {}
 
 
 func _initialize() -> void:
-	(load("res://game/art/looks.gd") as GDScript).call("read", PackedStringArray())
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/sight")
 	save.call("load_profile")

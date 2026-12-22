@@ -1,88 +1,70 @@
 class_name RealMaterials
 extends RefCounted
-## The realistic look's materials: scanned CC0 sets (albedo, normal, ORM) shared by every model in
+## The world's materials: scanned CC0 sets (albedo, normal, ORM) shared by every model in
 ## assets/models/village. Those files carry only material names; bind() puts the real ones on.
 
 const MATERIALS_DIR: String = "res://assets/materials"
 const MODELS_DIR: String = "res://assets/models/village"
-## Older models that have a realistic version: where a realistic town asks for the left one, it gets
-## the right one (same place, same collision).
-const REPLACES: Dictionary[String, String] = {
-	"hata": "hata",
-	"tree": "tree_a",
-	"oak": "tree_b",
-	"cherry_tree": "tree_a",
-	"willow": "tree_b",
-	"poplar": "poplar",
-	"fence": "wattle_far",
-	"pot_fence": "wattle",
-	"poppies": "poppies",
-	"haystack": "haystack",
-	"bush": "bush",
-	"hedge": "bush",
-	"hen": "hen",
-	"well": "well",
-	"tractor": "tractor",
-	"car_own": "car",
-	"sunflower": "sunflower",
-	"gate": "gate",
-	"zhuravel": "zhuravel",
-	"pumpkin": "pumpkin",
-	"wheat": "wheat",
-	"stork_nest": "stork_nest",
-	"reeds": "reeds",
-	"bank_stones": "bank_stones",
-}
-## The English town's models: they wait together for the parent's yes (`english`).
-const ENGLISH: Dictionary[String, String] = {
-	"bakery": "bakery",
-	"cafe": "cafe",
-	"phone_box": "phone_box",
-	"post_box": "post_box",
-	"lamp": "lamp",
-	"planter": "planter",
-	"cafe_table": "cafe_table",
-	"double_decker": "bus",
-	"english_house": "english_house",
-	"terrace": "terrace",
-	"house_cream": "house_cream",
-	"town_a": "town_a",
-	"town_b": "town_b",
-	"town_c": "town_c",
-	"town_d": "town_d",
-	"town_e": "town_e",
-	"town_f": "town_f",
-	"hut_red": "hut_red",
-	"hut_blue": "hut_blue",
-	"hut_yellow": "hut_yellow",
-	"house_stone": "house_stone",
-	"toy_shop": "toy_shop",
-	"clock_tower": "clock_tower",
-	"bus_stop": "bus_stop",
-	"barn": "barn",
-	"ferry": "ferry",
-	"taxi": "taxi",
-	"bench": "bench",
-	"iron_fence": "iron_fence",
-	"box_hedge": "box_hedge",
-	"flower_bed": "flower_bed",
-	"duck": "duck",
-	"dog": "dog",
-	"cow": "cow",
-	"sheep": "sheep",
-	"pig": "pig",
-	"cat": "cat",
-	"lion": "lion",
-}
-## Of these, the animals of both towns and the cards also come with the new characters.
-const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig", "cat", "lion"]
-## Those that also stand alone or move about (one mesh, no joints).
-const THINGS: Array[String] = [
-	"hata", "tree", "fence", "hen", "well", "tractor", "car_own", "sunflower", "bush", "haystack"
+## Things with a model of their own that can stand alone (Models.make).
+const MODELS: Array[String] = [
+	"bakery",
+	"cafe",
+	"phone_box",
+	"post_box",
+	"lamp",
+	"planter",
+	"cafe_table",
+	"double_decker",
+	"english_house",
+	"terrace",
+	"house_cream",
+	"town_a",
+	"town_b",
+	"town_c",
+	"town_d",
+	"town_e",
+	"town_f",
+	"hut_red",
+	"hut_blue",
+	"hut_yellow",
+	"toy_shop",
+	"clock_tower",
+	"bus_stop",
+	"barn",
+	"ferry",
+	"taxi",
+	"bench",
+	"iron_fence",
+	"box_hedge",
+	"flower_bed",
+	"duck",
+	"dog",
+	"cow",
+	"sheep",
+	"pig",
+	"cat",
+	"lion",
+	"hata",
+	"tree",
+	"fence",
+	"hen",
+	"well",
+	"tractor",
+	"car_own",
+	"sunflower",
+	"bush",
+	"haystack",
 ]
-## New models that come and go with the new characters (PeopleModel.fresh).
-const WAITING: Array[String] = ["car_own"]
-## Things of Props with a real model in the village folder; they come and go with the new characters too.
+## The model file, where a thing's name in the game is another.
+const FILES: Dictionary[String, String] = {
+	"tree": "tree_a",
+	"fence": "wattle_far",
+	"car_own": "car",
+	"double_decker": "bus",
+}
+## Of these, the animals: they have joints (AnimalMoves).
+const ANIMALS: Array[String] = ["duck", "dog", "cow", "sheep", "pig", "cat", "lion"]
+## Things of Props with a real model in the village folder.
 const PROPS: Array[String] = [
 	"cap",
 	"sun_hat",
@@ -236,8 +218,6 @@ const SHOP_LIGHT: float = 0.35
 ## His own car, until he paints it another colour.
 const CAR_RED: Color = Color(0.70, 0.035, 0.03)
 
-## The realistic English town; off in the old look (Looks).
-static var english: bool = true
 static var _cache: Dictionary[String, Material] = {}
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 
@@ -488,28 +468,6 @@ static func _trunk() -> Material:
 		mat.set_shader_parameter(&"tint", Color(1.5, 1.42, 1.30))
 		_cache["trunk"] = mat
 	return _cache["trunk"]
-
-
-## True when the realistic look has its own model for this thing, and shows it.
-static func stands_in(model_name: String) -> bool:
-	if ENGLISH.has(model_name):
-		return _shown(model_name)
-	return THINGS.has(model_name) and (PeopleModel.fresh or not WAITING.has(model_name))
-
-
-static func _shown(model_name: String) -> bool:
-	return english or (PeopleModel.fresh and ANIMALS.has(model_name))
-
-
-## The realistic model that takes an older one's place ("" when there is none).
-static func replacement(model_name: String) -> String:
-	if ENGLISH.has(model_name):
-		return ENGLISH[model_name] if _shown(model_name) else ""
-	return REPLACES.get(model_name, "")
-
-
-static func has_model(model_name: String) -> bool:
-	return ResourceLoader.exists("%s/%s.glb" % [MODELS_DIR, model_name])
 
 
 ## A village model as one mesh with its real materials on, ready for a MultiMesh or a single prop.

@@ -8,7 +8,7 @@ An offline educational game for a three-year-old, in Ukrainian and English. Buil
 
 ## Play without building
 
-Double-click `Play new look.command` in this folder and press 1 (Ukrainian village) or 2 (English town); 3 and 4 are the same towns in the old look. It keeps its own progress, away from the real save. The built app shows the old look when started with the arguments `-- --old-look`.
+Double-click `Play new look.command` in this folder and press 1 (Ukrainian village) or 2 (English town). It keeps its own progress, away from the real save. The look before December 2026 is kept in git under the tag `old-look`.
 
 ## Getting started
 

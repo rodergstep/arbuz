@@ -7,9 +7,8 @@ extends Resource
 enum Kind { GET_IN_CAR, DRIVE_TO, WALK_TO, OPEN_DOOR, FIND_OBJECT, TALK_TO, FERRY, COLLECT }
 
 @export var kind: Kind = Kind.WALK_TO
-## Target spots; each visit of the loop uses the next one (DRIVE_TO, WALK_TO).
-@export var spots: Array[Vector3] = []
-## The same as names, for towns that say where each place is (GreyboxVillage.places); used before `spots`.
+## Where it happens, by name; the town says where each place is (Town.places). Each visit of a loop uses
+## the next one (DRIVE_TO, WALK_TO).
 @export var places: Array[StringName] = []
 ## Said when the step starts (after any open learning card).
 @export var start_line: String = ""
@@ -17,16 +16,14 @@ enum Kind { GET_IN_CAR, DRIVE_TO, WALK_TO, OPEN_DOOR, FIND_OBJECT, TALK_TO, FERR
 @export var hint_line: String = ""
 ## Said when he reaches the marker but the step needs one more action (e.g. click the car).
 @export var arrive_line: String = ""
-## TALK_TO: which conversation the scene plays (e.g. &"baker_intro").
+## TALK_TO: which conversation of content/talks/talks.csv it is.
 @export var talk_id: StringName
-## COLLECT: the word of the things to find and how many (one at each spot).
+## COLLECT: the word of the things to find and how many (one at each place).
 @export var word: StringName
 @export var count: int = 1
 ## COLLECT: lines with {word} for asking ("Find the red balloon!") and for a single find;
 ## empty = the chapter 1 defaults.
 @export var find_line: String = ""
 @export var found_line: String = ""
-## COLLECT: things go home when found (animals to the farm): one spot each, in order.
-@export var homes: Array[Vector3] = []
-## The same as names of the town's places; used before `homes`.
+## COLLECT: things go home when found (animals to the farm): one place each, in order.
 @export var home_places: Array[StringName] = []

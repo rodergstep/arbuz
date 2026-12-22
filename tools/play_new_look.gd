@@ -1,9 +1,8 @@
 extends SceneTree
-## Plays the project as it is now, without building the app; --old-look plays the look before December
-## 2026 (boot.gd reads it). Started by "Play new look.command" in the project folder. Its progress is
-## kept in its own folder (user://dev_saves/new_look_<town>), so the real save and his first meetings
-## are never touched. --town=england starts after the prologue. --check=<seconds> takes a picture
-## (build/look/new_look.png), prints what is on and closes the game.
+## Plays the project as it is now, without building the app. Started by "Play new look.command" in the
+## project folder. Its progress is kept in its own folder (user://dev_saves/new_look_<town>), so the real
+## save and his first meetings are never touched. --town=england starts after the prologue.
+## --check=<seconds> takes a picture (build/look/new_look.png), prints what is on and closes the game.
 
 const BOOT: String = "res://game/boot.tscn"
 const PROLOGUE_DONE: String = "chapter:prologue"
@@ -19,7 +18,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--check="):
 			_check = float(arg.substr(8))
 	var save: Node = root.get_node("SaveSystem")
-	save.set("save_dir", "user://dev_saves/%s_%s" % ["old_look" if _old() else "new_look", town])
+	save.set("save_dir", "user://dev_saves/new_look_%s" % town)
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
 	if town == "england":
@@ -27,10 +26,6 @@ func _initialize() -> void:
 	change_scene_to_file(BOOT)
 	if _check > 0.0:
 		_look.call_deferred()
-
-
-func _old() -> bool:
-	return OS.get_cmdline_user_args().has("--old-look")
 
 
 func _look() -> void:

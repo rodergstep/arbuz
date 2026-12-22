@@ -143,16 +143,6 @@ func level_water(high: float, low: float) -> void:
 		points[i].y = lerpf(high, low, float(i) / (size() - 1))
 
 
-## The steepest it gets, in degrees.
-func steepest_deg() -> float:
-	var most: float = 0.0
-	for i: int in size():
-		var run: float = flat(i).distance_to(flat(next(i)))
-		if run > 0.01:
-			most = maxf(most, absf(points[next(i)].y - points[i].y) / run)
-	return rad_to_deg(atan(most))
-
-
 ## Points along it every `every` samples, on their level (a vehicle's way round, a fence).
 func stops(every: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []

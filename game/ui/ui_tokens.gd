@@ -12,6 +12,3 @@ const SIZE_TITLE: int = 96
 const SIZE_SUBTITLE: int = 48
 const SIZE_BODY: int = 32
 const MOTION_TRANSITION: float = 0.35
-
-## The wood, linen and embroidery screens (album, doors, pause, parents). Off in the old look (Looks).
-static var crafted: bool = true

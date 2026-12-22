@@ -27,10 +27,10 @@ believe came from a shop-bought game, seen **from the camera the child plays wit
 
 ## Why the earlier rounds stalled (don't repeat)
 
-1. `game/art/painted.gdshader` sets `ROUGHNESS = 1.0`, `SPECULAR = 0.0` and a banded `light()`.
-   No light setup can make that realistic: it has no highlights, no relief, no material identity.
-2. `ModelPainter` replaces imported materials with that shader, so a good model loses its normal
-   and roughness maps on load.
+1. The old toon shader had `ROUGHNESS = 1.0`, `SPECULAR = 0.0` and a banded `light()`. No light
+   setup can make that realistic: it has no highlights, no relief, no material identity.
+2. Imported materials were replaced with that shader, so a good model lost its normal and
+   roughness maps on load.
 3. The steep camera shows mostly ground. Sky, haze, layers and silhouettes are off screen.
 4. Shapes were built from primitives by script. More detail on a primitive is still a primitive.
 5. Post effects were stacked on top of weak materials.
@@ -49,7 +49,7 @@ So work in this order, and don't polish a later step while an earlier one is wro
    and that nothing hides the hero.
 4. **Materials and models** through [`game-assets`](../game-assets/SKILL.md).
 5. **Light, then density, then effects** per the reference. Change one thing, capture, keep or revert.
-6. **Capture** with `tools/capture_look.gd` (same spot, camera, time of day), always with
+6. **Capture** with `tools/capture_corner.gd` (same spot, camera, time of day), always with
    `--audio-driver Dummy` and a dev save dir. On macOS a fatal
    Godot error can hang instead of exiting, so give each run a time limit. **Open the image and look at it.**
 7. **Gate.** Score the capture below. Anything under 2 goes back; report scores honestly, with

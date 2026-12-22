@@ -13,10 +13,10 @@ const HORNS: Array[Array] = [
 	["bulb_horn", "car", &"horn"], ["duck", "duck", &"duck"], ["bell", "bell", &"bell"]
 ]
 
-var town: GreyboxVillage
+var town: Town
 
 
-func build(the_town: GreyboxVillage, paint_spot: Vector3, hat_spot: Vector3) -> void:
+func build(the_town: Town, paint_spot: Vector3, hat_spot: Vector3) -> void:
 	town = the_town
 	for i: int in PAINTS.size():
 		var pot: Clickable = _thing(
@@ -36,16 +36,11 @@ func _thing(model: StringName, word: StringName, at: Vector3, lift: float = 0.0)
 	var art: Node3D = Node3D.new()
 	if lift > 0.0:
 		# A hat sits on a little wooden stand.
-		if PaintedMaterials.realistic and PeopleModel.fresh:
-			var stand: MeshInstance3D = MeshInstance3D.new()
-			stand.mesh = RealMaterials.mesh("hat_stand")
-			# Its round head fills a hat; a horn stands on top of it.
-			stand.scale.y = lift / (1.6 if lift > 1.0 else 1.78)
-			art.add_child(stand)
-		else:
-			art.add_child(
-				Blocks.box_mesh(Vector3(0.12, lift, 0.12), Color(0.55, 0.4, 0.3), Vector3(0, lift / 2.0, 0))
-			)
+		var stand: MeshInstance3D = MeshInstance3D.new()
+		stand.mesh = RealMaterials.mesh("hat_stand")
+		# Its round head fills a hat; a horn stands on top of it.
+		stand.scale.y = lift / (1.6 if lift > 1.0 else 1.78)
+		art.add_child(stand)
 	var thing_art: Node3D = Props.make(model)
 	thing_art.position.y = lift
 	art.add_child(thing_art)
@@ -64,7 +59,7 @@ func _on_paint(_word: StringName, colour: StringName) -> void:
 	SaveSystem.settings["car_color"] = c.to_html()
 	SaveSystem.save_now()
 	Sfx.play(&"chime")
-	town.say_when_free_word("paint:done", WordDB.get_word(colour))
+	town.say_when_free("paint:done", WordDB.get_word(colour))
 
 
 func _on_hat(_word: StringName, hat: StringName) -> void:

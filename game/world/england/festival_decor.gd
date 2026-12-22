@@ -29,32 +29,18 @@ var _knots: PackedVector3Array = PackedVector3Array()
 
 
 func _ready() -> void:
-	var real: bool = RealMaterials.english
 	for pole: Vector3 in POLES:
-		if real:
-			_put("party_pole", pole)
-			_garland(TOWER_TOP, pole + Vector3(0, POLE_HEIGHT, 0))
-			continue
-		add_child(
-			Blocks.box_mesh(
-				Vector3(0.14, POLE_HEIGHT, 0.14),
-				Color(0.95, 0.93, 0.88),
-				pole + Vector3(0, POLE_HEIGHT / 2.0, 0)
-			)
-		)
+		_put("party_pole", pole)
 		_garland(TOWER_TOP, pole + Vector3(0, POLE_HEIGHT, 0))
 	_garland(POLES[0] + Vector3(0, POLE_HEIGHT, 0), CAKE_TABLE + Vector3(-2, 2.4, 1.5))
 	_garland(POLES[1] + Vector3(0, POLE_HEIGHT, 0), ANIMALS["sheep"] + Vector3(2, 2.4, 2))
 	for spot: Vector3 in BALLOON_BUNCHES:
 		_balloon_bunch(spot)
-	if real:
-		_hang_flags()
-		_put("cake_table", CAKE_TABLE)
-		_put("cake", CAKE_TABLE + Vector3(0, 0.9, 0))
-	else:
-		_cake_table()
+	_hang_flags()
+	_put("cake_table", CAKE_TABLE)
+	_put("cake", CAKE_TABLE + Vector3(0, 0.9, 0))
 	for animal: String in ANIMALS:
-		var model: Node3D = ModelPainter.load_model(animal)
+		var model: Node3D = Models.make(animal)
 		add_child(model)
 		model.position = ANIMALS[animal]
 		Solids.attach(model, animal)
@@ -112,19 +98,10 @@ func _garland(from: Vector3, to: Vector3) -> void:
 	for i: int in flags + 1:
 		var k: float = float(i) / maxf(1.0, float(flags))
 		var p: Vector3 = from.lerp(to, k) + Vector3(0, -sin(k * PI) * 0.8, 0)
-		if RealMaterials.english:
-			if i > 0:
-				_knots.append_array([_last_knot, p])
-			_last_knot = p
-			_hangs.append(Transform3D(Basis(Vector3.UP, atan2(-(to - from).z, (to - from).x)), p))
-			continue
-		var flag: PrismMesh = PrismMesh.new()
-		flag.size = Vector3(0.34, 0.42, 0.03)
-		var inst: MeshInstance3D = Blocks.mesh(
-			flag, FLAG_COLORS[i % FLAG_COLORS.size()], p + Vector3(0, -0.22, 0)
-		)
-		inst.rotation = Vector3(0, atan2(-(to - from).x, -(to - from).z) + PI / 2.0, PI)
-		add_child(inst)
+		if i > 0:
+			_knots.append_array([_last_knot, p])
+		_last_knot = p
+		_hangs.append(Transform3D(Basis(Vector3.UP, atan2(-(to - from).z, (to - from).x)), p))
 
 
 func _put(model: String, at: Vector3) -> void:
@@ -177,53 +154,13 @@ func _balloon_bunch(spot: Vector3) -> void:
 	bunch.position = spot
 	add_child(bunch)
 	_bunches.append(bunch)
-	if RealMaterials.english:
-		# Four strings tied together near the ground, leaning apart.
-		var leans: Array[Vector2] = [
-			Vector2(0, 0.16), Vector2(0.24, -0.05), Vector2(-0.22, 0.02), Vector2(0.02, -0.26)
-		]
-		for i: int in leans.size():
-			var real: MeshInstance3D = MeshInstance3D.new()
-			real.mesh = RealMaterials.mesh("balloon_%s" % Props.BALLOON_COLORS.keys()[i])
-			real.rotation = Vector3(leans[i].y, i * 1.1, -leans[i].x)
-			real.scale = Vector3.ONE * (1.12 - 0.05 * i)
-			bunch.add_child(real)
-		return
-	var offsets: Array[Vector3] = [
-		Vector3(0, 2.6, 0), Vector3(0.5, 2.3, 0.2), Vector3(-0.5, 2.35, -0.1), Vector3(0.1, 2.2, 0.55)
+	# Four strings tied together near the ground, leaning apart.
+	var leans: Array[Vector2] = [
+		Vector2(0, 0.16), Vector2(0.24, -0.05), Vector2(-0.22, 0.02), Vector2(0.02, -0.26)
 	]
-	for i: int in offsets.size():
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = 0.36
-		ball.height = 0.86
-		bunch.add_child(Blocks.mesh(ball, FLAG_COLORS[i], offsets[i]))
-		var string: MeshInstance3D = Blocks.box_mesh(
-			Vector3(0.02, offsets[i].y - 0.3, 0.02), Color(0.95, 0.95, 0.95)
-		)
-		string.position = offsets[i] * Vector3(0.5, 0, 0.5) + Vector3(0, (offsets[i].y - 0.3) / 2.0, 0)
-		bunch.add_child(string)
-
-
-## A round table with a white cloth and a big layered cake with a cherry on top.
-func _cake_table() -> void:
-	var top: CylinderMesh = CylinderMesh.new()
-	top.top_radius = 1.0
-	top.bottom_radius = 1.0
-	top.height = 0.1
-	add_child(Blocks.mesh(top, Color(0.98, 0.97, 0.94), CAKE_TABLE + Vector3(0, 0.85, 0)))
-	add_child(
-		Blocks.box_mesh(Vector3(0.16, 0.8, 0.16), Color(0.62, 0.44, 0.30), CAKE_TABLE + Vector3(0, 0.4, 0))
-	)
-	var layers: Array[Array] = [[0.55, Color(0.96, 0.80, 0.62)], [0.4, Color(0.98, 0.72, 0.78)]]
-	var y: float = 0.9
-	for layer: Array in layers:
-		var cake: CylinderMesh = CylinderMesh.new()
-		cake.top_radius = layer[0]
-		cake.bottom_radius = layer[0]
-		cake.height = 0.3
-		add_child(Blocks.mesh(cake, layer[1], CAKE_TABLE + Vector3(0, y + 0.15, 0)))
-		y += 0.3
-	var cherry: SphereMesh = SphereMesh.new()
-	cherry.radius = 0.1
-	cherry.height = 0.2
-	add_child(Blocks.mesh(cherry, Color(0.85, 0.15, 0.2), CAKE_TABLE + Vector3(0, y + 0.08, 0)))
+	for i: int in leans.size():
+		var real: MeshInstance3D = MeshInstance3D.new()
+		real.mesh = RealMaterials.mesh("balloon_%s" % Props.BALLOON_COLORS.keys()[i])
+		real.rotation = Vector3(leans[i].y, i * 1.1, -leans[i].x)
+		real.scale = Vector3.ONE * (1.12 - 0.05 * i)
+		bunch.add_child(real)

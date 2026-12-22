@@ -4,7 +4,7 @@ extends SceneTree
 ##   [--talk=0.6] [--turn=0,35] [--far] (play distance) [--without=gi,shadow,ao,fill]
 ## One picture per person: a row for every --turn, a column for every --blink. build/look/<tag>_<who>.png
 
-const TOWN: String = "res://game/world/greybox/greybox_village.tscn"
+const TOWN: String = "res://game/world/ukraine_village/hill_village.tscn"
 const SPOT: Vector3 = Vector3(-9.0, 0.0, 21.0)
 const FAR_SPOT: Vector3 = Vector3(-15.6, 0.0, 8.0)
 const TILE: Vector2i = Vector2i(480, 480)
@@ -29,8 +29,6 @@ func _initialize() -> void:
 		elif arg.contains("="):
 			_args[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/look"))
-	# Loaded here, not by name: that would compile it before the autoloads exist.
-	(load("res://game/art/looks.gd") as GDScript).call("read", OS.get_cmdline_user_args())
 	seed(5)
 	var save: Node = root.get_node("SaveSystem")
 	save.set("save_dir", "user://dev_saves/faces")
