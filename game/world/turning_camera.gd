@@ -49,7 +49,7 @@ func setup(the_town: Town) -> void:
 	process_priority = -10
 	_walk = _pivot(town.hero)
 	_drive = _pivot(town.car)
-	if SaveSystem.settings.has(SETTING):
+	if SaveSystem.settings.has(SETTING) and not PlayCamera.asked_for():
 		PlayCamera.turning = bool(SaveSystem.settings[SETTING])
 	if PlayCamera.turning:
 		_use(true)

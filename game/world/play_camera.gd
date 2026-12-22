@@ -18,7 +18,7 @@ const ABOVE_GROUND: float = 1.5
 ## What the play camera looks at: him or his car (kept by ViewClear).
 static var focus: Vector3 = Vector3.ZERO
 ## True: the camera follows behind him and turns with him (TurningCamera); false: it always looks north.
-static var turning: bool = OS.get_cmdline_user_args().has("--camera=behind")
+static var turning: bool = asked_for()
 ## Where the camera looks: 0 is north, turning to the left counts up (radians).
 static var yaw: float = 0.0
 
@@ -34,6 +34,11 @@ static func walk_offset() -> Vector3:
 
 static func drive_offset() -> Vector3:
 	return PRESETS[name_in_use()]["drive"]
+
+
+## Started with --camera=behind: that wins over the saved choice.
+static func asked_for() -> bool:
+	return OS.get_cmdline_user_args().has("--camera=behind")
 
 
 ## The way the camera looks over the ground.
