@@ -476,8 +476,9 @@ func _physics_process(_delta: float) -> void:
 # --- The quest's stage (called by QuestRunner) ----------------------------------------------
 
 
+## A named place of this town; "car" is where his car stands now.
 func place(place_name: StringName) -> Vector3:
-	return places[place_name]
+	return car.global_position if place_name == &"car" else places[place_name]
 
 
 func place_marker(pos: Vector3, picture: StringName = &"shoes") -> void:
@@ -505,10 +506,6 @@ func say_when_free(key: String, word: WordEntry = null) -> void:
 	if learning.is_open():
 		await learning.moment_closed
 	Speech.line(key, word)
-
-
-func car_position() -> Vector3:
-	return car.global_position
 
 
 func in_car() -> bool:
