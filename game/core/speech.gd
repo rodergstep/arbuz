@@ -4,7 +4,7 @@ extends Node
 ## generated voice file (audio/voice/<lang>/<hash>.ogg, made by audio_gen/generate_voices.py);
 ## a text with no file falls back to the operating system's text-to-speech.
 ## English immersion: a line with Ukrainian is said in Ukrainian + English the first time
-## (remembered in the save), English only after that.
+## (remembered in the save once he has heard it to the end), English only after that.
 
 signal queue_finished
 
@@ -26,12 +26,18 @@ var _voices: Dictionary[StringName, String] = {}
 var _tts: bool = false
 var _volume: int = TTS_VOLUME
 var _lines: Dictionary[String, PackedStringArray] = {}
+## What is still to be said: [text, language, speaker, what he meets for the first time in it ("" = nothing)].
 var _queue: Array[PackedStringArray] = []
 var _player: AudioStreamPlayer
 var _tts_busy: bool = false
 var _tts_wait: float = 0.0
 var _speaker: String = ""
 var _gap: float = 0.0
+## The first meeting in the text that is heard now ("" = none).
+var _meeting: String = ""
+var _held: bool = false
+## A voice file was cut in the middle by hold().
+var _waits: bool = false
 
 
 func _ready() -> void:
@@ -86,45 +92,80 @@ func text(key: String, lang: StringName, word: WordEntry = null) -> String:
 	)
 
 
-## Ukrainian + English the first time this key is met, English only after (kept in the save).
+## Ukrainian + English the first time this key is met, English only after. It counts as met (kept in the
+## save) when the Ukrainian has been heard to its end: a line that was cut short is explained again.
 func say_first(key: String, uk: String, en: String, interrupt: bool = false, speaker: String = "") -> bool:
-	if SaveSystem.has_encountered(key):
-		say(en, LANG_EN, interrupt, speaker)
+	if interrupt:
+		stop()
+	if SaveSystem.has_encountered(key) or _is_coming(key):
+		say(en, LANG_EN, false, speaker)
 		return false
 	# The Ukrainian first-time line is always Tygrytsa's (she explains); then the speaker's English.
-	say(uk, LANG_UK, interrupt)
+	say(uk, LANG_UK, false, "", key)
 	if not en.is_empty():
 		say(en, LANG_EN, false, speaker)
-	SaveSystem.mark_encountered(key)
 	return true
 
 
-## Queues one text. interrupt clears whatever is playing or waiting.
-func say(spoken: String, lang: StringName = LANG_EN, interrupt: bool = false, speaker: String = "") -> void:
+func _is_coming(key: String) -> bool:
+	return _meeting == key or _queue.any(func(item: PackedStringArray) -> bool: return item[3] == key)
+
+
+## True while he hears something explained for the first time, in Ukrainian.
+func is_explaining() -> bool:
+	return not _meeting.is_empty()
+
+
+## Queues one text. interrupt clears whatever is playing or waiting. `meeting`: what counts as met once this
+## has been heard to its end.
+func say(
+	spoken: String,
+	lang: StringName = LANG_EN,
+	interrupt: bool = false,
+	speaker: String = "",
+	meeting: String = ""
+) -> void:
 	if spoken.is_empty():
 		return
 	EventLog.log_event(&"voice", {"text": spoken, "lang": String(lang), "speaker": speaker})
 	if interrupt:
 		stop()
-	_queue.append(PackedStringArray([spoken, String(lang), speaker]))
+	_queue.append(PackedStringArray([spoken, String(lang), speaker, meeting]))
 
 
 func stop() -> void:
 	_queue.clear()
 	_gap = 0.0
+	_meeting = ""
+	_waits = false
 	_player.stop()
 	if _tts and _tts_busy:
 		DisplayServer.tts_stop()
 	_tts_busy = false
 
 
+## Waits in the middle of a word (the pause screen, the parent's screen) and goes on from there.
+func hold(on: bool) -> void:
+	if on == _held:
+		return
+	_held = on
+	_waits = on and _player.playing
+	_player.stream_paused = on
+	if _tts and _tts_busy:
+		if on:
+			DisplayServer.tts_pause()
+		else:
+			DisplayServer.tts_resume()
+
+
+## Also while it is held: there is more to come.
 func is_speaking() -> bool:
-	return not _queue.is_empty() or _player.playing or _tts_busy
+	return not _queue.is_empty() or _player.playing or _waits or _tts_busy
 
 
 ## How far the speaker's mouth is open right now, 0..1, from how loud the voice is ("" = Tygrytsa).
 func mouth_open(speaker: String = "") -> float:
-	if speaker != _speaker:
+	if speaker != _speaker or _held:
 		return 0.0
 	if _tts_busy:
 		return 0.5 + 0.5 * sin(Time.get_ticks_msec() / 55.0)
@@ -158,6 +199,8 @@ static func with_article(word: String) -> String:
 
 
 func _process(delta: float) -> void:
+	if _held:
+		return
 	if _tts_busy:
 		_tts_wait += delta
 		# The system voice reports speaking a moment after the request.
@@ -168,6 +211,7 @@ func _process(delta: float) -> void:
 	if _player.playing:
 		_gap = LINE_GAP
 		return
+	_meet()
 	if _queue.is_empty():
 		return
 	if _gap > 0.0:
@@ -175,8 +219,9 @@ func _process(delta: float) -> void:
 		return
 	var item: PackedStringArray = _queue.pop_front()
 	var lang: StringName = StringName(item[1])
-	_speaker = item[2] if item.size() > 2 else ""
-	var path: String = voice_path(item[0], lang, item[2] if item.size() > 2 else "")
+	_speaker = item[2]
+	_meeting = item[3]
+	var path: String = voice_path(item[0], lang, _speaker)
 	if ResourceLoader.exists(path):
 		_player.stream = load(path)
 		_player.volume_db = EVEN[lang]
@@ -187,6 +232,15 @@ func _process(delta: float) -> void:
 		_tts_wait = 0.0
 	if _queue.is_empty() and not _player.playing and not _tts_busy:
 		queue_finished.emit()
+
+
+## The text that was heard has come to its end.
+func _meet() -> void:
+	if _meeting.is_empty():
+		return
+	var key: String = _meeting
+	_meeting = ""
+	SaveSystem.mark_encountered(key)
 
 
 func _load_lines() -> void:

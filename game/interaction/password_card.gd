@@ -60,7 +60,8 @@ func _process(delta: float) -> void:
 
 
 func say() -> void:
-	if _say_timer > 0.0:
+	# The pointer rests on a card as it comes up: the first question is still explained to the end.
+	if _say_timer > 0.0 or Speech.is_explaining():
 		return
 	_say_timer = SAY_COOLDOWN
 	Sfx.play(&"tap")
