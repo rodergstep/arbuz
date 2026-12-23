@@ -233,6 +233,7 @@ func _begin() -> void:
 		Journey.arriving = false
 		await show_journey()
 	_last_input_ms = Time.get_ticks_msec()
+	learning.begin()
 	Speech.line(arrive_line, null, true)
 	quest.start(_first_chapter(), self)
 

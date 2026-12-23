@@ -27,8 +27,13 @@ var _taught: Array[StringName] = []
 var _new_this_session: int = 0
 
 
-func _ready() -> void:
+## The story starts now: no card opens by itself during its first words.
+func begin() -> void:
 	_start_ms = Time.get_ticks_msec()
+
+
+func _ready() -> void:
+	begin()
 	card = LearningCard.new()
 	add_child(card)
 	card.closed.connect(_on_closed)
