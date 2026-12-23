@@ -3,7 +3,7 @@ extends SceneTree
 ## the way he does it: only real mouse clicks at what can be seen on the screen. Prints each step with its
 ## time, clicks and what went wrong. A fresh dev save every time; learning cards and talks run in full.
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/play_chapters.gd -- [--from=chapter3_animals] [--stop=chapter4_clock]
+##   --script res://tools/play_chapters.gd -- [--from=chapter3_animals|practice] [--stop=chapter4_clock]
 ## With --pictures and a 1280x720 window instead of --headless: a picture after each step.
 
 const CHAPTERS: Array[String] = [
@@ -35,6 +35,8 @@ var _pictures: bool = false
 var _time: float = 0.0
 var _stop: String = ""
 var _wrong_tried: bool = false
+## Where he was when the way was last out of the picture.
+var _stood: Vector3 = Vector3.INF
 
 
 func _initialize() -> void:
@@ -53,7 +55,8 @@ func _initialize() -> void:
 		elif arg.begins_with("--stop="):
 			_stop = arg.substr(7)
 		elif arg.begins_with("--from="):
-			for i: int in CHAPTERS.find(arg.substr(7)):
+			var first: int = CHAPTERS.find(arg.substr(7))
+			for i: int in CHAPTERS.size() if first < 0 else first:
 				save.call("mark_encountered", _done_key(CHAPTERS[i]))
 	_town = (load("res://game/world/england/harbour_town.tscn") as PackedScene).instantiate()
 	if DisplayServer.get_name() == "headless":
@@ -230,7 +233,7 @@ func _act(step: Resource) -> void:
 			return
 		_astray += 1
 		_dodge = 1
-		_remember()
+		_remember(step)
 		if _busy():
 			return
 	# Not in sight, or something else is in front of it: go along the way there.
@@ -244,7 +247,7 @@ func _act(step: Resource) -> void:
 	# A taxi or a dog stood there: next time a bit nearer.
 	var other: bool = is_instance_valid(_heard) or _busy()
 	if other:
-		_remember()
+		_remember(step)
 		_dodge += 1
 		_dodged_at = _who().global_position
 	elif _who().global_position.distance_to(_dodged_at) > 1.5:
@@ -252,8 +255,13 @@ func _act(step: Resource) -> void:
 	_astray += int(other)
 
 
-func _remember() -> void:
-	if is_instance_valid(_heard) and not _heard.has_meta(&"car") and not _known.has(_heard):
+## His parked car counts too, unless he wants it: or he gets in and out of it for ever.
+func _remember(step: Resource) -> void:
+	if not is_instance_valid(_heard) or (_heard.has_meta(&"car") and step.get("kind") == 0):
+		return
+	if OS.get_cmdline_user_args().has("--verbose") and _heard.has_meta(&"car"):
+		print("  he clicked his parked car")
+	if not _known.has(_heard):
 		_known.append(_heard)
 
 
@@ -298,7 +306,8 @@ func _ahead(goal: Vector3) -> Vector2:
 				if aside == 0.0 or ((_dodge > 0 or _is_known(spot)) and SCREEN.has_point(beside)):
 					var thing: Object = (_town.get("pointer") as Node).call("_pick", beside)
 					if thing == null or (_dodge == 0 and not _known.has(thing)):
-						(seen if _in_sight(p) else behind).append(beside)
+						if _leads_on(beside):
+							(seen if _in_sight(p) else behind).append(beside)
 						break
 	if _short > 0:
 		_short -= 1
@@ -306,7 +315,7 @@ func _ahead(goal: Vector3) -> Vector2:
 			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
 			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on):
 				continue
-			if (_town.get("pointer") as Node).call("_pick", step_on) == null:
+			if (_town.get("pointer") as Node).call("_pick", step_on) == null and _leads_on(step_on):
 				return step_on
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]
@@ -316,7 +325,25 @@ func _ahead(goal: Vector3) -> Vector2:
 	if way.is_empty():
 		way.append(goal)
 	# Behind the camera: the bottom of the screen, on the side it lies.
-	return Vector2(clampf(640.0 + (way[mini(8, way.size() - 1)].x - from.x) * 80.0, 60.0, 1220.0), 700.0)
+	var off: Vector3 = way[mini(8, way.size() - 1)] - from
+	var aside: float = off.dot(root.get_camera_3d().global_basis.x)
+	var low: Vector2 = Vector2(clampf(640.0 + aside * 80.0, 60.0, 1220.0), 700.0)
+	var open: bool = (_town.get("pointer") as Node).call("_pick", low) == null and _leads_on(low)
+	if open and from.distance_to(_stood) > 0.1:
+		_stood = from
+		return low
+	# His car is there, or that did not move him: anywhere else, as a child would.
+	for i: int in 40:
+		var any: Vector2 = SCREEN.position + Vector2(randf(), randf()) * SCREEN.size
+		if (_town.get("pointer") as Node).call("_pick", any) == null and _leads_on(any):
+			return any
+	return low
+
+
+## A place down the bank may lie right behind his feet in the picture: a click there leads nowhere.
+func _leads_on(spot: Vector2) -> bool:
+	var there: Vector3 = (_town.get("pointer") as Node).call("_ground_point", spot)
+	return there.distance_to(_who().global_position) > 1.2
 
 
 ## No house and no hill stands before it.
