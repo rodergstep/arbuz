@@ -17,4 +17,4 @@ updated_at: "2026-11-27"
 - **AC-04 Souvenirs replay their word.** Tapping a picture says "This is a teddy." (English).
   Ones not found yet show a soft "?".
 
-Out of scope (later): the world map that unlocks, a parent progress view.
+Out of scope (later): the world map that unlocks (built: `docs/features/journey-map/spec.md`), a parent progress view.

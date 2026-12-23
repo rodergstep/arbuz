@@ -42,7 +42,7 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 |---|---|---|
 | `version` | int | format version; `SaveSystem.VERSION` |
 | `profile_id` | string | file name stem |
-| `encountered` | array of strings | lines and things he has met; the first meeting is Ukrainian + English, later ones English only. Keys: `line:<id>`, `hint:<id>`, `door:<id>`, `word:<word id>` |
+| `encountered` | array of strings | lines and things he has met; the first meeting is Ukrainian + English, later ones English only. Keys: `line:<id>`, `hint:<id>`, `door:<id>`, `word:<word id>`, `chapter:<name>` (a finished chapter), `treasure:<word id>`, `star:<place>` (he has seen this place of the map get its star; added 2026-12-23, no version bump: a missing key only means the star lands once more) |
 
 ## Rules
 

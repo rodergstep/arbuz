@@ -1,13 +1,16 @@
 class_name TownScreens
 extends Node
-## Everything that lies over the town: pause, the album, the rest timer, the parent's screen behind its
-## gate, and the soft fade when a town opens or closes.
+## Everything that lies over the town: pause, the album, the journey map, the rest timer, the parent's
+## screen behind its gate, and the soft fade when a town opens or closes.
 
 const FADE_LAYER: int = 8
 
 var pause: PauseOverlay
 var session: SessionTimer
 var parent_screen: ParentScreen
+var map: JourneyMap
+## True while the town still fades in.
+var fading: bool = false
 var _learning: LearningDirector
 var _was_paused: bool = false
 
@@ -20,6 +23,14 @@ func setup(learning: LearningDirector) -> void:
 	add_child(album)
 	learning.card.opened.connect(album.show_button.bind(false))
 	learning.card.closed.connect(album.show_button.bind(true).unbind(2))
+	map = JourneyMap.new()  # Its button is in the other corner. Album and map hide each other's button.
+	add_child(map)
+	learning.card.opened.connect(map.show_button.bind(false))
+	learning.card.closed.connect(map.show_button.bind(true).unbind(2))
+	album.opened.connect(map.show_button.bind(false))
+	album.closed.connect(map.show_button.bind(true))
+	map.opened.connect(album.show_button.bind(false))
+	map.closed.connect(album.show_button.bind(true))
 	session = SessionTimer.new()
 	add_child(session)
 	parent_screen = ParentScreen.new()
@@ -65,8 +76,10 @@ func _on_extend() -> void:
 
 func fade_in() -> void:
 	var cover: ColorRect = _cover(1.0)
+	fading = true
 	var tween: Tween = create_tween()
 	tween.tween_property(cover, "color:a", 0.0, 1.5)
+	tween.tween_callback(func() -> void: fading = false)
 	tween.tween_callback(cover.get_parent().queue_free)
 
 

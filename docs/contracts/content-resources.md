@@ -44,6 +44,10 @@ England chapters chain by `next_chapter`: `chapter1_bakery` → `chapter2_balloo
 their `done_key`s are `chapter:bakery`, `chapter:balloons`, `chapter:animals`, `chapter:clock`,
 `chapter:festival`.
 
+Between two chapters `QuestRunner` waits for the town's `show_journey()`: the map opens, and the next
+chapter starts when he has clicked the way on. Meanwhile `index` is -1 and there is no current step.
+A new chapter needs a place in `Journey.PLACES` (and a stop in `MapRoad`, a toy in `render_map.py`).
+
 ## Talks (`content/talks/talks.csv`)
 
 One row for each thing that happens, played top to bottom by `Talks` (`game/world/town/talks.gd`).

@@ -408,7 +408,8 @@ PIECES = {
     "ukraine": lambda: hoop("ukraine"), "england": lambda: hoop("england"), "sticker": sticker, "door_card": door_card, "door_frame": door_frame,
     "linen": lambda: button("linen", (0.88, 0.80, 0.62)), "gold": lambda: button("gold", (0.45, 0.03, 0.04)),
 }
-names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PIECES)
-for one in names:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    PIECES[one]()
+if __name__ == "__main__":
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PIECES)
+    for one in names:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        PIECES[one]()

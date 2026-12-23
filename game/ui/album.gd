@@ -259,7 +259,7 @@ func _live_picture(model: String, view_size: Vector2i, person: bool) -> SubViewp
 	var art: Node3D = PeopleModel.make(model) if person else Props.make(StringName(model))
 	art.rotation.y = PI if person or Props.is_model(StringName(model)) else 0.0
 	spinner.add_child(art)
-	vp.add_child(_daylight())
+	vp.add_child(daylight())
 	light.light_energy = 1.4
 	var turn: Tween = spinner.create_tween().set_loops()
 	if person:
@@ -280,7 +280,7 @@ func _live_picture(model: String, view_size: Vector2i, person: bool) -> SubViewp
 
 
 ## Soft light from all round, with a sky for gold and glass to mirror.
-func _daylight() -> WorldEnvironment:
+static func daylight() -> WorldEnvironment:
 	var colours: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
 	colours.sky_top_color = Color(0.62, 0.76, 0.9)
 	colours.sky_horizon_color = Color(1.0, 0.97, 0.9)

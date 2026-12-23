@@ -6,7 +6,16 @@ extends SceneTree
 ## Shots land in build/look/ui_<tag>_<shot>.png. Uses its own save folder.
 
 const SHOTS: PackedStringArray = [
-	"album", "album_focus", "door", "door_wrong", "door_glow", "pause", "parent", "parent_focus", "progress"
+	"album",
+	"album_focus",
+	"map",
+	"door",
+	"door_wrong",
+	"door_glow",
+	"pause",
+	"parent",
+	"parent_focus",
+	"progress"
 ]
 
 var _tag: String = "x"
@@ -123,6 +132,7 @@ func _play_all() -> void:
 	_judge("keys: the arrows reach the cross", root.gui_get_focus_owner() == cross)
 	await _key(&"ui_accept")
 	_judge("keys: space closes the album", not bool(album.get("is_open")))
+	await _play_map(album)
 	var pause: Node = _town.get("screens").get("pause")
 	await _key(&"pause")
 	_judge("the pause key pauses", bool(pause.get("visible")) and paused)
@@ -152,6 +162,17 @@ func _play_all() -> void:
 	_judge("parents: close", not bool(parent.get("visible")) and root.disable_3d == world_was_off)
 	await _play_door()
 	await _play_start_over()
+
+
+## The map's own play is in tools/capture_map.gd; here only how it sits in the town.
+func _play_map(album: Node) -> void:
+	var map: Node = _town.get("screens").get("map")
+	await _click(map.get("_map_button"))
+	_judge("a click on the map opens it", bool(map.get("is_open")) and paused)
+	_judge("the book steps aside", not (album.get("_book_button") as Control).visible)
+	await _click(map.get("_cross"))
+	_judge("its cross closes it", not bool(map.get("is_open")) and not paused)
+	_judge("the book is back", (album.get("_book_button") as Control).visible)
 
 
 ## Pause, the parents' keys, a first press that is forgotten, then really from the beginning.
@@ -301,6 +322,12 @@ func _take(shot: String) -> void:
 				await _wait(0.4)
 			await _save(shot)
 			album.call("close")
+		"map":
+			var map: Node = _town.get("screens").get("map")
+			map.call("open")
+			await _wait(4.5)
+			await _save(shot)
+			map.call("close")
 		"door":
 			await _door(shot)
 		"pause":

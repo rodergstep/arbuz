@@ -128,6 +128,9 @@ func _advance() -> void:
 	if not chapter.next_chapter.is_empty():
 		_visits.clear()
 		chapter = load(chapter.next_chapter)
+		# Between two chapters: the map shows how far he has come, then the next one starts.
+		index = -1
+		await host.call("show_journey")
 		_go(0)
 		return
 	if chapter.loop:

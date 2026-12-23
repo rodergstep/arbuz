@@ -175,10 +175,18 @@ func _ready() -> void:
 	screens.setup(learning)
 	_last_input_ms = Time.get_ticks_msec()
 	EventLog.log_event(&"session_start", {"scene": String(name)})
-	Speech.line(arrive_line, null, true)
 	quest = QuestRunner.new()
 	add_child(quest)
 	quest.step_started.connect(_on_step_started)
+	_begin()
+
+
+## The game starts here: after the ferry the map shows the way first.
+func _begin() -> void:
+	if Journey.arriving:
+		Journey.arriving = false
+		await show_journey()
+	Speech.line(arrive_line, null, true)
 	quest.start(_first_chapter(), self)
 
 
@@ -447,6 +455,16 @@ func say_when_free(key: String, word: WordEntry = null) -> void:
 
 func car_position() -> Vector3:
 	return car.global_position
+
+
+## The map of his journey, as soon as nothing else is going on; back when he has clicked the way on.
+func show_journey() -> void:
+	await get_tree().process_frame  # The town is built and drawn by now.
+	while Speech.is_speaking() or learning.is_open() or screens.fading or get_tree().paused:
+		await get_tree().process_frame
+	hero.stop()
+	screens.map.travel()
+	await screens.map.closed
 
 
 func start_find() -> void:

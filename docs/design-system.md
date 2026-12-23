@@ -141,6 +141,7 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 | `SessionTimerOverlay` | soft end of session | hidden, winding-down, goodbye | goodbye line | `game/ui/components/session_timer_overlay.tscn` | planned |
 | `ProgressView` | parent-only word progress (heard, said, door answers; to-practise first) | closed, open | none | `game/ui/progress_view.gd` | built |
 | `Album` | his friends and treasures (rewards): a book button, a page of live 3D tiles, "?" until found; a tile says its word | closed, open | "Look! Your friends and your treasures!", the word on tap | `game/ui/album.gd` (+ `album_icon.gd`) | built |
+| `JourneyMap` | how far he has come and what is next: a play mat with toy houses, a sewn road, his own car; a map button in the top left corner | places: ahead (bare wood), next (painted, the marker's light), finished (gold star); hints 1 to 3, then it drives on | where to go, a place's name on tap | `game/ui/journey_map.gd` (+ `map_place.gd`, `map_road.gd`, `map_car.gd`) | built |
 
 ## Screens
 
@@ -148,7 +149,7 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 |---|---|---|
 | Title | child | one big Play button, voiced |
 | Profile pick | child (+ parent) | pictures, not names |
-| World map | child | places unlock visually |
+| World map | child | `JourneyMap`: places light up; opens after each chapter and from its button. All six toys are on it, but only one leads on, so it is one choice, not six |
 | In-scene HUD | child | stars, hint hand; no text |
 | Parent settings | parent | behind `ParentGate`; text allowed |
 
@@ -156,6 +157,7 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 
 | Date | Component | Requested by | Why nothing existing fit | Decision |
 |---|---|---|---|---|
+| 2026-12-23 | `JourneyMap` | roderg, in the project chat ("yep, let's do it" to a journey map where places light up) | the album shows things and friends, not a way; the screen table had `World map` planned | approved |
 | 2026-11-27 | `Album` | roadmap step 20 (rewards) | no existing component shows collected things; cards are single-word moments | built under roderg's standing approval ("don't ask me for approving"); confirmed by merging the PR |
 | 2026-11-26 | `BigButton`, `PictureCard`, `ChoiceRow`, `HintHand`, `DialogueBubble`, `ProgressStars`, `ParentGate`, `SessionTimerOverlay` | `/design-system` setup | starter inventory; the canon was empty, and each maps to a feature the game spec names (title, password doors, hint ladder, Dialogic dialogue, parent lock, gentle session end) | approved as `planned` under roderg's standing approval for setup work |
 
@@ -183,7 +185,7 @@ and checks: `tools/capture_ui.gd` (`--check`).
 
 **Material language** (from the learning card): oiled wood mouldings with brass pins, warm paper, red and black
 cross-stitch, blue linen, gold. Light always comes from the upper left. The pieces are rendered in Blender, not
-drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py`, write `assets/ui/*.png` at 2x (the cloth buttons at 1x:
+drawn: `tools/paint_ui_cloth.py`, then `tools/blender/render_ui.py` (the map: `render_map.py`), write `assets/ui/*.png` at 2x (the cloth buttons at 1x:
 a nine-patch draws its corners pixel for pixel).
 Behind a card, the album, pause and the parents' screens stands one blurred still of the world (`WorldStill`), and
 the live world isn't drawn meanwhile.
