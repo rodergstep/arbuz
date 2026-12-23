@@ -93,3 +93,13 @@ func _clear() -> void:
 	for file_name: String in DirAccess.get_files_at(TEST_DIR):
 		DirAccess.remove_absolute(TEST_DIR + "/" + file_name)
 	DirAccess.remove_absolute(TEST_DIR)
+
+
+func test_a_run_from_godot_never_writes_the_real_save() -> void:
+	var fresh: Node = autofree(SaveSystemScript.new())
+	assert_ne(fresh.save_dir, SaveSystemScript.DEFAULT_DIR)
+	fresh.save_dir = SaveSystemScript.DEFAULT_DIR + "/"
+	fresh.profile_id = "guard_test"
+	assert_false(fresh.save_now())
+	assert_push_error("only the built app")
+	assert_false(FileAccess.file_exists(fresh.path()))
