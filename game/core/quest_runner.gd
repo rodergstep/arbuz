@@ -3,7 +3,8 @@ extends Node
 ## Runs a ChapterData in a scene. The scene reports what happened (car entered, marker reached,
 ## door opened); the runner decides when a step is done and what comes next. It talks to the
 ## scene only through the QuestHost methods: place_marker, clear_marker, set_hint, say_when_free,
-## exit_car, car_position, place(name), start_find, start_talk(talk_id), play_ferry, start_collect(step).
+## exit_car, car_position, in_car, place(name), start_find, start_talk(talk_id), play_ferry,
+## start_collect(step).
 
 signal step_started(index: int, step: QuestStep)
 signal chapter_finished(chapter_id: StringName)
@@ -25,6 +26,14 @@ func current() -> QuestStep:
 	if chapter == null or index < 0 or index >= chapter.steps.size():
 		return null
 	return chapter.steps[index]
+
+
+## True while the task is on foot: his car can't finish it.
+func wants_him_on_foot() -> bool:
+	var step: QuestStep = current()
+	if step == null:
+		return false
+	return not step.kind in [QuestStep.Kind.GET_IN_CAR, QuestStep.Kind.DRIVE_TO, QuestStep.Kind.FERRY]
 
 
 func notify_car_entered() -> void:
@@ -149,6 +158,9 @@ func _restart() -> void:
 func _go(next: int) -> void:
 	index = next
 	var step: QuestStep = chapter.steps[next]
+	if step.kind == QuestStep.Kind.GET_IN_CAR and host.call("in_car"):
+		_advance()  # He sits in it already.
+		return
 	var visit: int = _visits.get(next, 0)
 	_visits[next] = visit + 1
 	EventLog.log_event(&"step", {"step": next, "kind": QuestStep.Kind.keys()[step.kind]})
