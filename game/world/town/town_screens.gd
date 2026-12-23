@@ -13,6 +13,8 @@ var map: JourneyMap
 var fading: bool = false
 var _learning: LearningDirector
 var _title: TitleScreen
+## Not on the title screen, but from Play on, also while the map shows the way first.
+var _can_pause: bool = true
 var _album: Album
 var _was_paused: bool = false
 
@@ -68,7 +70,7 @@ func _on_gate_unlocked() -> void:
 
 
 func _on_parent_closed() -> void:
-	pause.set_process_input(_title == null)
+	pause.set_process_input(_can_pause)
 	Speech.hold(false)
 	session.refresh_limit()
 	get_tree().paused = _was_paused or session.visible
@@ -87,6 +89,8 @@ func open_title(friend: Companion) -> TitleScreen:
 	_title.setup(friend)
 	add_child(_title)
 	_show_play_things(false)
+	_allow_pause(false)
+	_title.played.connect(_allow_pause.bind(true))
 	return _title
 
 
@@ -99,8 +103,12 @@ func close_title() -> void:
 func _show_play_things(on: bool) -> void:
 	_album.show_button(on)
 	map.show_button(on)
-	pause.set_process_input(on)
 	session.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
+
+
+func _allow_pause(on: bool) -> void:
+	_can_pause = on
+	pause.set_process_input(on)
 
 
 func fade_in() -> void:

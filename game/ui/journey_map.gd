@@ -313,5 +313,5 @@ func _is_covered() -> bool:
 ## Waits, and longer while another screen covers the map.
 func _pause(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true).timeout
-	while _is_covered():
+	while is_inside_tree() and _is_covered():
 		await get_tree().process_frame

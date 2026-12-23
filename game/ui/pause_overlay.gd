@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 	if _away_for < AWAY:
 		return
 	_away_for = -1.0
-	# (Without input the parent's screen is open, and the game waits already.)
+	# (Without input the title or the parent's screen is up, and the game waits already.)
 	if when_away and is_processing_input():
 		set_paused(true)
 
