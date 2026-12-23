@@ -1,9 +1,8 @@
 class_name SessionTimer
 extends CanvasLayer
 ## Gentle sessions: counts play time, learning cards too (not the pause, the album or the parent's
-## screen). Two minutes before the end Tygrytsa
-## warns; at the end she yawns, says goodbye, and a calm night screen stays until a parent
-## unlocks it (ParentGate → "play 15 more minutes").
+## screen). Two minutes before the end Tygrytsa warns; at the end she yawns, says goodbye, and a calm
+## night screen stays until a parent unlocks it (ParentGate → "play 15 more minutes").
 
 signal warned
 signal ended
@@ -17,6 +16,8 @@ var limit: float = 15.0 * 60.0
 ## The learning cards: the town waits behind them, but he plays on.
 var learning: LearningDirector
 
+## "Play 15 more minutes" lasts to here, whatever the session length says.
+var _extended_to: float = 0.0
 var _warned: bool = false
 var _ended: bool = false
 var _tree_was_paused: bool = false
@@ -61,7 +62,8 @@ func _process(delta: float) -> void:
 
 
 func extend() -> void:
-	limit = played + EXTEND_SECONDS
+	_extended_to = played + EXTEND_SECONDS
+	limit = _extended_to
 	_warned = false
 	if _ended:
 		_ended = false
@@ -73,7 +75,8 @@ func extend() -> void:
 
 ## Re-reads the parent's session length (after the parent screen).
 func refresh_limit() -> void:
-	limit = maxf(played + 60.0, float(SaveSystem.settings.get("session_minutes", 15)) * 60.0)
+	var length: float = float(SaveSystem.settings.get("session_minutes", 15)) * 60.0
+	limit = maxf(maxf(played + 60.0, _extended_to), length)
 
 
 func _end() -> void:

@@ -1,7 +1,7 @@
 class_name ParentScreen
 extends CanvasLayer
 ## Parent-only settings behind the ParentGate. Text is allowed here (parents read Ukrainian): session
-## length, volume, music, microphone, camera, "play 15 more minutes" after the goodbye, and "start over".
+## length, volume, music, microphone, camera, "play 15 more minutes" after the goodbye, "start over" and quit.
 
 signal closed
 signal extend_requested
@@ -102,6 +102,10 @@ func _ready() -> void:
 	var close_button: Button = _button("Закрити")
 	close_button.pressed.connect(close)
 	actions.add_child(close_button)
+	# The game fills the whole screen: there is no window to close.
+	var quit: Button = _button("Вийти з гри")
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	actions.add_child(quit)
 	visible = false
 	active = false
 

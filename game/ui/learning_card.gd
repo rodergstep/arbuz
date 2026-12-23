@@ -213,6 +213,9 @@ func _play(run: int) -> void:
 			await get_tree().create_timer(stay, true).timeout
 	if run == _run:
 		await get_tree().create_timer(1.2, true).timeout
+	# Never closes behind the pause screen: that would leave the town paused with no card.
+	while run == _run and PauseOverlay.active:
+		await get_tree().create_timer(0.2, true).timeout
 	if run == _run:
 		close()
 
