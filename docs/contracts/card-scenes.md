@@ -14,13 +14,14 @@ picture of the thing in the world.
 **Things** are names for `Props.make()` (`game/art/props.gd`): a model in `assets/models/<name>.glb`
 wins (aliases: car, house, shop, toymaker, clockmaker), otherwise a built shape: apple, egg,
 milk, flour, cake, bread, cup, table, ball, toy, letter, door, clock, flower, bridge, boat, bus,
-sun, cloud, moon, dog, cat, lion, hen, bird, balloon_<colour>, a number word.
+puddle, swing, sun, cloud, moon, dog, cat, lion, hen, bird, balloon_<colour>, a number word.
 
 **Actions:** `stand`; `move x2 z2 [speed]` (walkers bob; over a bridge they follow the deck);
 `swim x2 z2 [speed]`; `kick x2 z2 [speed]` (bounces away); `arrive x2 z2 [speed]` (stops at the
 end); `say Text…` (hops, speech bubble); `wave`; `grow`; `count n` (n copies pop in one by one);
 `fly` (rises); `spin`; `float height`; `eat` (gets smaller bite by bite); `glow` (a lamp's light);
-`open` (a door's `Leaf` swings); `tick` (a clock's `Hand` moves); `wear height [on_head]` (a hat on the head of the person before it in the
+`open` (a door's `Leaf` swings); `splash` (jumps into the `puddle` in the scene, again and again); `ride` (sits on the `swing` before it
+in the list and swings); `tick` (a clock's `Hand` moves); `wear height [on_head]` (a hat on the head of the person before it in the
 list, `on_head` above its middle, 0.42 by itself; `height` when nobody stands there to wear it). `stand`, `grow` and `spin` take an optional height, `arrive` and
 `move` a fourth number: how high the thing is carried. A car that arrives where a `ferry stand`s drives
 up onto its deck.

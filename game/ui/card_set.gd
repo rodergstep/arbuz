@@ -13,7 +13,8 @@ const RIVER_LEVEL: float = -0.34
 const COUNTRY: Array[String] = ["grass", "farm", "night", "road", "river", "rain", "lawn", "town"]
 
 
-static func build(stage: Node3D, kind: String) -> void:
+## `puddle`: there is one in the middle, and no grass grows out of it.
+static func build(stage: Node3D, kind: String, puddle: bool = false) -> void:
 	_light(stage, kind)
 	match kind:
 		"kitchen":
@@ -37,7 +38,7 @@ static func build(stage: Node3D, kind: String) -> void:
 				var level: Vector3 = Vector3(0, RIVER_LEVEL, 0)
 				stage.add_child(_river(Vector2(5.0, SIZE), level, bed))
 				_bank(stage)
-			_grass(stage, paths, kind)
+			_grass(stage, paths, kind, puddle)
 	if COUNTRY.has(kind):
 		_trees(stage)
 
@@ -175,7 +176,7 @@ static func _sea() -> MeshInstance3D:
 
 
 ## Meadow grass: cropped short where the scene plays (an egg must not drown in it), long behind.
-static func _grass(stage: Node3D, paths: Array[Array], kind: String) -> void:
+static func _grass(stage: Node3D, paths: Array[Array], kind: String, puddle: bool) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 3
 	var spots: Array[Transform3D] = []
@@ -184,6 +185,8 @@ static func _grass(stage: Node3D, paths: Array[Array], kind: String) -> void:
 		if not paths.is_empty() and GroundLook.turf(p, paths) < 0.5:
 			continue
 		if kind == "river" and absf(p.x) < RIVER_BED.y + 0.45:
+			continue
+		if puddle and p.length() < Puddle.IN_CARD.x + 0.1:
 			continue
 		var back: float = 1.0 if kind == "lawn" else smoothstep(1.2, 4.0, -p.y)
 		var height: float = lerpf(0.42, 1.1, back) * rng.randf_range(0.8, 1.2)

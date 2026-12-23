@@ -20,6 +20,7 @@ import river_things  # noqa: E402
 import card_things  # noqa: E402
 import treasures  # noqa: E402
 import village_car  # noqa: E402
+import play_things  # noqa: E402
 import village_things  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -1319,6 +1320,7 @@ MODELS.update({name: lambda name=name: land_things.make(Builder, name) for name 
 MODELS.update({name: lambda name=name: river_things.make(Builder, name) for name in river_things.SHAPES})
 MODELS.update({name: lambda name=name: card_things.make(Builder, name) for name in card_things.SHAPES})
 MODELS.update({name: lambda name=name: treasures.make(Builder, name) for name in treasures.SHAPES})
+MODELS.update({name: lambda name=name: play_things.make(Builder, name) for name in play_things.SHAPES})
 
 
 def export(name):

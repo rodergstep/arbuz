@@ -81,6 +81,11 @@ func _configure() -> void:
 		[&"house", _by(&"garden", Vector2.ZERO)],
 		[&"flower", land.on(8.8, 12.6)],
 	]
+	toy_spots = [
+		[&"puddle", land.on(-4.6, -1.2), Vector2(1.4, 1.0)],
+		[&"puddle", land.on(6.4, -24.6), Vector2(1.6, 1.1)],
+		[&"swing", land.on(17.4, -13.8), 0.0],
+	]
 	_place_story()
 	treasures = [
 		[&"umbrella", land.on(-39.6, -18.6)],
@@ -213,7 +218,7 @@ func _build_place() -> void:
 	things.land = land
 	for spot: Vector3 in places.values() + [hero_start, car_start]:
 		things.keep_clear.append(Vector2(spot.x, spot.z))
-	for row: Array in treasures + learning_spots + click_things:
+	for row: Array in treasures + learning_spots + click_things + toy_spots:
 		things.keep_clear.append(Vector2(row[1].x, row[1].z))
 	things.plan()
 	_build_ground()

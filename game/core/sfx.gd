@@ -24,6 +24,9 @@ const KINDS: Dictionary[StringName, Array] = {
 	&"step_wood": [-13.0, 1.1],
 	&"ball": [-5.0, 1.12],
 	&"boing": [-6.0, 1.06],
+	&"splash": [-7.0, 1.08],
+	&"plip": [-13.0, 1.12],
+	&"creak": [-17.0, 1.06],
 	&"door": [-8.0, 1.05],
 	&"car_door": [-6.0, 1.05],
 	&"engine_start": [-9.0, 1.03],
@@ -54,6 +57,7 @@ const OF_WORD: Dictionary[StringName, StringName] = {
 	&"ferry": &"horn_ship",
 	&"boat": &"horn_ship",
 	&"clockmaker": &"clock",
+	&"puddle": &"splash",
 }
 ## The group of everything in the world with an animal's voice (its word_id names it).
 const ANIMALS: StringName = &"animals"

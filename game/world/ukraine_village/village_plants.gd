@@ -135,6 +135,8 @@ const FAR_SECTORS: int = 20
 var land: VillageLand
 ## Spots that stay open: what he clicks, collects, or walks to.
 var keep_clear: Array[Vector2] = []
+## Puddles, where no grass stands in the water: x, z, radius.
+var pools: Array[Vector3] = []
 ## model, x and z, size, turn
 var trees: Array[Array] = []
 
@@ -194,6 +196,13 @@ func _stream_stones() -> void:
 		var p: Vector2 = land.river.flat(i) + land.river.along(i).orthogonal() * off
 		if breaks.size() < 12 and maxf(absf(p.x), absf(p.y)) < 56.0 and _open_water(p):
 			breaks.append(Vector3(p.x, p.y, _rng.randf_range(0.28, 0.5)))
+
+
+func _in_pool(p: Vector2) -> bool:
+	for pool: Vector3 in pools:
+		if p.distance_to(Vector2(pool.x, pool.y)) < pool.z:
+			return true
+	return false
 
 
 func _free(at: Vector2, apart: float, from_road: float) -> bool:
@@ -480,7 +489,7 @@ func _meadow(cell: Rect2) -> void:
 	var wet_tall: Array[Color] = []
 	for i: int in int(cell.get_area() * 5.0):
 		var p: Vector2 = cell.position + Vector2(_rng.randf(), _rng.randf()) * cell.size
-		if in_field(p, 0.0) or _in_house(p) or turf(p) < 0.38:
+		if in_field(p, 0.0) or _in_house(p) or _in_pool(p) or turf(p) < 0.38:
 			continue
 		var air: Vector2 = climate(p)
 		var under_tree: float = maxf(-land.field.read(land.field.worn, p), 0.0)

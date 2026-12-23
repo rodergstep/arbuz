@@ -4,7 +4,7 @@ extends SceneTree
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_movement.gd -- --town=ukraine|england \
-##   --case=things|tour|drive|ball|together
+##   --case=things|tour|drive|ball|together|toys
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -63,6 +63,8 @@ func _run() -> void:
 			await _ball()
 		"together":
 			await _together()
+		"toys":
+			await _toys()
 		_:
 			_judge("unknown case", false)
 	print("MOVEMENT %s %s fails=%d" % [_town_name, _case, _fails])
@@ -357,6 +359,100 @@ func _touching(who: CharacterBody3D, mask: int) -> PackedStringArray:
 			out.append("%s at %s" % [body.name, part.global_position.snappedf(0.1)])
 		out.append(str(space.collide_shape(query, 16)))
 	return out
+
+
+## A click on every toy from a few metres away: he jumps into the puddle, swings and gets off, kicks the ball.
+func _toys() -> void:
+	await _first_cards()
+	for toy: Node3D in (_town.get("toys") as Node3D).get_children():
+		await _start_beside(toy)
+		_town.call("on_pickable_clicked", toy)
+		if toy.get("word_id") == &"puddle":
+			await _wait_for(func() -> bool: return _hero.get("_jumped") != INF, 600)
+			await _wait_for(func() -> bool: return _hero.get("_jumped") == INF, 120)
+			_judge(
+				"he jumps into the puddle at %s" % toy.position.snappedf(0.1),
+				toy.call("holds", _spot_of(_hero))
+			)
+			continue
+		var seated: Callable = func() -> bool: return _hero.call("is_seated")
+		_judge("he sits on the swing", await _wait_for(seated, 900))
+		await _steps(120)
+		_town.call("on_pickable_clicked", toy)
+		_judge("he gets off by himself", await _wait_for(func() -> bool: return not seated.call(), 1800))
+		await _steps(5)
+		_judge("he stands beside it", _hero.global_position.distance_to(toy.call("step")) < 0.3)
+	for thing: Node in _town.get_children():
+		if thing is Area3D and thing.get("word_id") == &"ball":
+			var ball: Node3D = thing as Node3D
+			await _start_beside(ball)
+			var from: Vector3 = ball.global_position
+			_town.call("on_pickable_clicked", ball)
+			var gone: Callable = func() -> bool: return ball.global_position.distance_to(from) > 1.2
+			_judge("the ball rolls away", await _wait_for(gone, 300))
+
+
+## The first time: the fun, then the card. Nothing holds a card back here, so one that comes too soon shows.
+func _first_cards() -> void:
+	var learning: Node = _town.get("learning")
+	var card: CanvasLayer = learning.get("card")
+	var busy: Callable = learning.get("is_busy")
+	learning.set("is_busy", func() -> bool: return false)
+	learning.set("_start_ms", -1000000)
+	var fun: Dictionary[StringName, Callable] = {
+		&"puddle": func() -> bool: return _hero.get("_jumped") > 0.8 and _hero.get("_jumped") != INF,
+		&"swing": func() -> bool: return _hero.call("is_seated"),
+	}
+	var toys: Array[Node] = (_town.get("toys") as Node).get_children()
+	toys.append_array(_town.get_children().filter(func(n: Node) -> bool: return n.get("word_id") == &"ball"))
+	var seen: Array[StringName] = []
+	for toy: Node3D in toys:
+		var word: StringName = toy.get("word_id")
+		if seen.has(word):
+			continue
+		seen.append(word)
+		learning.set("_last_closed_ms", -1000000)
+		await _start_beside(toy)
+		var from: Vector3 = toy.global_position
+		var played: Callable = fun.get(
+			word, func() -> bool: return toy.global_position.distance_to(from) > 1.5
+		)
+		_town.call("on_pickable_clicked", toy)
+		var first: bool = await _wait_for(func() -> bool: return played.call() or card.get("is_open"), 900)
+		_judge("%s: the fun comes before the card" % word, first and not card.get("is_open"))
+		await _steps(20)
+		_judge("%s: the card waits a little" % word, not card.get("is_open"))
+		_judge(
+			"%s: then the card opens" % word, await _wait_for(func() -> bool: return card.get("is_open"), 400)
+		)
+		card.call("close")
+		await _wait_for(func() -> bool: return not paused, 200)
+		_hero.call("get_off")
+	learning.set("is_busy", busy)
+
+
+func _start_beside(toy: Node3D) -> void:
+	for far: float in [3.2, 4.0, 5.0]:
+		for turn: int in 8:
+			var spot: Vector3 = toy.global_position + Vector3(0, 0, far).rotated(Vector3.UP, TAU * turn / 8.0)
+			if _free(spot, 0.5):
+				_hero.global_position = _on_ground(spot)
+				_hero.velocity = Vector3.ZERO
+				await _steps(20)
+				return
+
+
+func _spot_of(who: Node3D) -> Vector3:
+	return who.global_position
+
+
+## True when it happened within so many steps.
+func _wait_for(happened: Callable, steps: int) -> bool:
+	for i: int in steps:
+		if happened.call():
+			return true
+		await physics_frame
+	return false
 
 
 ## Names and places of the solid things around a spot.

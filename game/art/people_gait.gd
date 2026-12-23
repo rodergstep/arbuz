@@ -40,6 +40,9 @@ var ground: Vector3 = Vector3.UP
 ## A jump (Walker): how far off the ground it feels, and how deep it bends its knees before and after, 0..1.
 var air: float = 0.0
 var squat: float = 0.0
+## On a swing: 1 sits and holds the ropes; its legs from -1 (pulled in) to 1 (stretched out in front).
+var ride: float = 0.0
+var legs: float = 0.0
 
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -134,6 +137,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_stand(lean)
 	if air > 0.0 or squat > 0.0:
 		_jump(lean)
+	if ride > 0.0:
+		_sit()
 
 
 ## The ground's rise for a metre to the left (x) and ahead (z), in the skeleton's own directions.
@@ -177,6 +182,30 @@ func _jump(lean: Vector3) -> void:
 	var share: float = minf(1.0, 3.0 * maxf(air, squat))
 	_put(share, share)
 	_hips(bob, share)
+
+
+## How high the seat of its trousers is when it sits (in the model's own size).
+func seat_height() -> float:
+	return _hip_height - 0.07
+
+
+## Sits on a swing with both hands on the ropes (0.36 m from the middle), leaning back as the legs go out.
+func _sit() -> void:
+	_turns.clear()
+	var out: float = clampf(legs, -1.3, 1.3)
+	for i: int in _legs.size():
+		var side: float = 1.0 if i == 0 else -1.0
+		_turn("thigh" + SIDES[i], [[X, -84.0 - 5.0 * out]])
+		_turn("calf" + SIDES[i], [[X, 74.0 - 36.0 * out]])
+		_turn("foot" + SIDES[i], [[X, 8.0 * out]])
+		_turn("upperarm" + SIDES[i], [[X, 52.0], [SIDEWAYS, 4.0 * side]])
+		_turn("lowerarm" + SIDES[i], [[X, -138.0]])
+	_turn("spine_01", [[X, -5.0 * out]])
+	_turn("spine_03", [[X, -4.0 * out]])
+	_turn("neck_01", [[X, 4.0 * out]])
+	_turn("head", [[X, 3.0 * out]])
+	_put(ride, ride)
+	_hips(0.0, ride)
 
 
 func _step(delta: float, lean: Vector3) -> void:

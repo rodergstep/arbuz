@@ -6,7 +6,7 @@ last_changed: graphics-characters
 # Contract — voice lines
 
 **Catalogue:** `content/voice/lines.csv` (`key,uk,en,speaker`; `keep` importer). Keys: `line:*` (Tygrytsa's
-instructions), `hint:*`, `door:*`, `card:*`, `thing:*`, `session:*`, `map:*` (`map:<place>` names a place of `Journey.PLACES`, `map:to_<place>` sends him there). Placeholders in either
+instructions), `hint:*`, `door:*`, `card:*`, `thing:*`, `session:*`, `map:*` (`map:<place>` names a place of `Journey.PLACES`, `map:to_<place>` sends him there), `toy:*` (`toy:<word>` and `toy:<word>_more` take turns while he plays, `toy:puddle_car` when he drives through). Placeholders in either
 column: `{word}` (English word), `{Word}` (capitalized), `{a_word}` (with a/an), `{uk_word}`.
 `speaker` (optional) names another character whose English uses their own voice (`postman` → Chatterbox cloned from `audio_gen/voices_ref/postman.wav`); their file name hashes `<lang>|<speaker>|<text>`. Ukrainian lines are always Tygrytsa's. An empty `uk` means English only; a line with `uk` is said in Ukrainian + English the first time
 its key (or the caller's `first_key`) is met, English only after (`Speech.line`).

@@ -9,6 +9,8 @@ const GHOST: float = 0.6
 
 ## It lets his car through just now (TownLife).
 var ghost: bool = false
+## He is on it just now (Swing): then it stays, whatever stands where.
+var stays: bool = false
 
 var _box: AABB
 var _thing: MeshInstance3D
@@ -17,13 +19,14 @@ var _gone: float = 0.0
 
 
 ## `also` fades together with it (a house's stone footing).
-static func watch(thing: MeshInstance3D, also: Array[MeshInstance3D] = []) -> void:
+static func watch(thing: MeshInstance3D, also: Array[MeshInstance3D] = []) -> SeeThrough:
 	var see: SeeThrough = SeeThrough.new()
 	see._parts = [thing]
 	see._parts.append_array(also)
 	for part: MeshInstance3D in see._parts:
 		part.add_to_group(&"fades")
 	thing.add_child(see)
+	return see
 
 
 func _ready() -> void:
@@ -44,7 +47,7 @@ func _process(delta: float) -> void:
 	var eye: Vector3 = back * camera.global_position
 	var focus: Vector3 = back * PlayCamera.focus
 	var hides: bool = _box.has_point(eye) or _box.intersects_segment(eye, focus) != null
-	var goal: float = 1.0 if hides else (GHOST if ghost else 0.0)
+	var goal: float = 1.0 if hides and not stays else (GHOST if ghost else 0.0)
 	if is_equal_approx(goal, _gone):
 		return
 	_gone = move_toward(_gone, goal, delta / FADE)
