@@ -21,8 +21,6 @@ const MIDDLE: Vector3 = Vector3(0, 0.9, 0)
 
 ## What the play camera looks at: him or his car (kept by ViewClear).
 static var focus: Vector3 = Vector3.ZERO
-## True: the camera follows behind him and turns with him (TurningCamera); false: it always looks north.
-static var turning: bool = asked_for() != "north"
 ## 1: as near as behind him, 0: far enough to see a door with its cards or a talk (TurningCamera).
 static var near: float = 1.0
 ## Where the camera looks: 0 is north, turning to the left counts up (radians).
@@ -36,19 +34,11 @@ static func name_in_use() -> String:
 
 static func walk_offset() -> Vector3:
 	var far: Vector3 = PRESETS[name_in_use()]["walk"]
-	return far.lerp(MIDDLE + (far - MIDDLE) * NEAR, near if turning else 0.0)
+	return far.lerp(MIDDLE + (far - MIDDLE) * NEAR, near)
 
 
 static func drive_offset() -> Vector3:
 	return PRESETS[name_in_use()]["drive"]
-
-
-## Started with --camera=behind or --camera=north: that wins over the saved choice. "" without it.
-static func asked_for() -> String:
-	for wanted: String in ["behind", "north"]:
-		if OS.get_cmdline_user_args().has("--camera=" + wanted):
-			return wanted
-	return ""
 
 
 ## The way the camera looks over the ground.
@@ -65,18 +55,17 @@ static func fov() -> float:
 	return PRESETS[name_in_use()]["fov"]
 
 
-## A damped follow camera that starts at its target.
+## A follow camera that starts at its target; TurningCamera gives it what glides after him to follow.
 static func make_follow(parent: Node, target: Node3D, offset: Vector3, prio: int) -> PhantomCamera3D:
 	var pcam: PhantomCamera3D = PhantomCamera3D.new()
-	# Start at the target, or the damped follow glides over the whole map from its centre.
+	# Start at the target, or it glides over the whole map from its centre.
 	pcam.position = target.global_position + offset
 	pcam.tween_on_load = false
 	parent.add_child(pcam)
 	pcam.follow_mode = PhantomCamera3D.FollowMode.SIMPLE
 	pcam.follow_target = target
 	pcam.follow_offset = offset
-	pcam.follow_damping = true
-	pcam.follow_damping_value = Vector3(0.3, 0.3, 0.3)
+	pcam.follow_damping = false
 	pcam.rotation = Vector3(-deg_to_rad(pitch_deg()), 0, 0)
 	var tween: PhantomCameraTween = PhantomCameraTween.new()
 	tween.duration = 0.9

@@ -1,10 +1,11 @@
 extends SceneTree
-## Dev check of click-to-go, hold-to-follow and driving with the play camera. It sends real mouse
+## Dev check of what answers a click, of the learning cards, and of playing with keys only. It sends real
 ## events through the input system and prints what each one did. It needs a window (headless has a
-## 64x64 screen). Scenarios run on their own, so several can go at once:
+## 64x64 screen). Walking, holding and driving: check_behind.gd. Scenarios run on
+## their own, so several can go at once.
 ## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_controls.gd -- --camera=north --case=map|walk|hold|drive|cards|keyboard
+##   --script res://tools/check_controls.gd -- --case=map|cards|keyboard
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -16,7 +17,6 @@ var _case: String = "map"
 var _town: String = "ukraine"
 var _village: Node
 var _hero: Node3D
-var _car: Node3D
 var _heard: String = ""
 var _fails: int = 0
 
@@ -45,7 +45,6 @@ func _initialize() -> void:
 func _run() -> void:
 	await _wait(0.5)
 	_hero = _village.get("hero")
-	_car = _village.get("car")
 	# No learning card or story talk may stop the check.
 	(_village.get("learning") as Node).set("is_busy", func() -> bool: return true)
 	var pointer: Node = _village.get("pointer")
@@ -61,17 +60,11 @@ func _run() -> void:
 	match _case:
 		"map":
 			await _click_map()
-		"walk":
-			await _walk()
-		"hold":
-			await _hold()
-		"drive":
-			await _drive()
 		"cards":
 			await _cards()
 		"keyboard":
 			await _keyboard()
-	if not ["map", "walk", "hold", "drive", "cards", "keyboard"].has(_case):
+	if not ["map", "cards", "keyboard"].has(_case):
 		_judge("unknown case", false)
 	print("CONTROLS %s fails=%d" % [_case, _fails])
 	quit(mini(_fails, 1))
@@ -108,65 +101,6 @@ func _album() -> Node:
 		if node is CanvasLayer and node.has_method("show_button"):
 			return node
 	return null
-
-
-## Click near, far and into the sky; he must get there or clearly set off.
-func _walk() -> void:
-	for at: Vector2 in [Vector2(640, 600), Vector2(300, 420), Vector2(900, 240), Vector2(640, 60)]:
-		_hero.global_position = Vector3(-14, 0, 8)
-		_hero.call("stop")
-		await _wait(1.5)
-		var from: Vector3 = _hero.global_position
-		_heard = "NOTHING"
-		await _click(at)
-		await _wait(3.0)
-		var moved: float = from.distance_to(_hero.global_position)
-		var answered: bool = moved > 1.0 or _heard.begins_with("thing")
-		_judge("walk click %s -> %s, moved %.1f m" % [at, _heard, moved], answered and _seen(_hero))
-
-
-func _hold() -> void:
-	for at: Vector2 in [Vector2(1100, 400), Vector2(200, 300), Vector2(640, 80)]:
-		_hero.global_position = Vector3(-14, 0, 14)
-		_hero.call("stop")
-		await _wait(1.5)
-		var from: Vector3 = _hero.global_position
-		_mouse(at, true)
-		for i: int in 240:
-			# The real cursor may cross this window while someone uses the Mac: ours has the last word.
-			_move(at)
-			await process_frame
-		var way: Vector3 = _hero.global_position - from
-		_mouse(at, false)
-		# Let the release arrive before the next place is set.
-		await _wait(0.1)
-		# He must go where the pointer is: left, right, or straight ahead.
-		var side: float = signf(at.x - SCREEN.x / 2.0)
-		var right_way: bool = way.x * side > 2.0 if side != 0.0 else way.z < -4.0
-		_judge(
-			"hold %s, moved %.1f m from %s to %s" % [at, way.length(), from, _hero.global_position],
-			way.length() > 6.0 and right_way and _seen(_hero)
-		)
-
-
-func _drive() -> void:
-	_hero.global_position = _car.global_position + Vector3(-2.2, 0, 1.0)
-	await _wait(1.5)
-	await _click((root.get_camera_3d()).unproject_position(_car.global_position + Vector3(0, 0.8, 0)))
-	await _wait(1.5)
-	print("  hero ", _hero.global_position, " car ", _car.global_position)
-	_judge("click on the car (%s) gets him in" % _heard, bool(_car.get("driving")))
-	for at: Vector2 in [Vector2(640, 260), Vector2(1100, 420), Vector2(200, 420), Vector2(640, 60)]:
-		_car.global_position = Vector3(-10, 0.1, 22)
-		_car.call("stop")
-		await _wait(1.8)
-		var from: Vector3 = _car.global_position
-		_heard = "NOTHING"
-		await _click(at)
-		await _wait(3.0)
-		var moved: float = from.distance_to(_car.global_position)
-		var answered: bool = moved > 3.0 or _heard.begins_with("thing")
-		_judge("drive click %s -> %s, moved %.1f m" % [at, _heard, moved], answered and _seen(_car))
 
 
 ## Every thing he can click opens its own card, and the card's picture shows that thing.
@@ -251,32 +185,9 @@ func _label(area: Area3D) -> String:
 	return "Car" if area.has_meta(&"car") else "%s at %s" % [area.name, area.global_position.snappedf(0.1)]
 
 
-## He is on screen and no house stands between him and the camera.
-func _seen(who: Node3D) -> bool:
-	var camera: Camera3D = root.get_camera_3d()
-	var chest: Vector3 = who.global_position + Vector3(0, 1.0, 0)
-	if not Rect2(Vector2.ZERO, SCREEN).has_point(camera.unproject_position(chest)):
-		print("  off screen")
-		return false
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		camera.global_position.move_toward(chest, 2.0), chest, 1
-	)
-	var hit: Dictionary = root.get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		print("  hidden behind something at ", hit["position"])
-	return hit.is_empty()
-
-
 func _judge(what: String, ok: bool) -> void:
 	print("%s %s" % ["ok  " if ok else "FAIL", what])
 	_fails += int(not ok)
-
-
-func _click(at: Vector2) -> void:
-	_mouse(at, true)
-	await process_frame
-	_mouse(at, false)
-	await process_frame
 
 
 func _mouse(at: Vector2, down: bool) -> void:

@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays the project as it is now, without building the app. Started by "Play new look.command" in the
 ## project folder. Its progress is kept in its own folder (user://dev_saves/new_look_<town>), so the real
 ## save and his first meetings are never touched. --town=england starts after the prologue.
-## --save=<name> keeps another folder than new_look. --camera=behind: see TurningCamera.
+## --save=<name> keeps another folder than new_look.
 ## --check=<seconds> takes a picture (build/look/new_look.png), prints what is on and closes the game.
 
 const BOOT: String = "res://game/boot.tscn"

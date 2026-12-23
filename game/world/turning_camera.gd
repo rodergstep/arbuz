@@ -1,30 +1,35 @@
 class_name TurningCamera
 extends Node
-## Turns the play camera so that it follows behind him or his car. A parent switches it off and on
-## in their screen (remembered in the settings); `--camera=north` starts without it. It only says where
-## the camera looks (PlayCamera.yaw), how near it is, and what it follows. Nobody has to
-## steer it: it swings round while he moves, and is still while he stands, aims at a thing with the pointer,
-## bumps or rolls back.
+## Turns the play camera so that it follows behind him or his car. It only says where the camera looks
+## (PlayCamera.yaw), how near it is, and what it follows. Nobody has to steer it: it swings round slowly while
+## he goes another way, and is still while he stands, aims at a thing with the pointer, bumps or rolls back.
 
-const SETTING: String = "camera_behind"
 ## The longer the way round, the faster it turns (each second it would make up this many times the rest).
-const EAGER: float = 2.8
-## Never faster than this (radians a second): on foot, in the car, and when it shows him something.
-const MOST_WALK: float = 1.4
-const MOST_DRIVE: float = 1.7
-const MOST_SHOW: float = 1.1
+const EAGER: float = 1.6
+## Never faster than this (radians a second): on foot, in the car, when it shows him something, and when he
+## has just got into the car.
+const MOST_WALK: float = 0.85
+const MOST_DRIVE: float = 1.05
+const MOST_SHOW: float = 0.75
+const MOST_GET_IN: float = 1.2
 ## How softly it starts and stops turning (radians a second, each second).
-const SOFT: float = 5.0
-## Little wiggles don't move it: it sets off at the first angle and rests at the second.
-const WAKE: float = 0.12
-const REST: float = 0.02
-## He has walked this long before it follows: a step aside doesn't swing the picture.
-const SET_OFF: float = 0.2
+const SOFT: float = 2.0
+## It leaves him this much room to each side (radians): inside it nothing turns.
+const ROOM: float = 0.2
+## It follows the way he has gone lately, not each step: a zigzag or a way round somebody evens out (seconds).
+const LATELY: float = 0.4
+## He has walked this long before it follows: a few steps aside don't swing the picture.
+const SET_OFF: float = 0.4
 const WALKS: float = 0.8
 ## A turn right round keeps its side.
 const ROUND: float = 2.4
-## So far off the car's way (radians) it follows even while the car bumps and backs.
+## A new goal nearer to the middle than this is in the picture already (radians).
+const IN_PICTURE: float = 0.6
+## Turned as far as it should (radians).
+const THERE: float = 0.02
+## So far off the car's way (radians) it follows even while the car bumps and backs, until it is this near.
 const LOST: float = 1.0
+const FOUND: float = 0.4
 ## What it follows glides after him, this many seconds behind.
 const GLIDE: float = 0.16
 ## How fast it steps back for a door or a talk, and comes near again (shares of the way a second).
@@ -37,9 +42,11 @@ var _walk: Node3D
 var _drive: Node3D
 var _speeds: Dictionary[Node3D, Vector3] = {}
 var _rate: float = 0.0
-var _turning: bool = false
+## The way he has gone lately (its length: how steadily, in metres a second).
+var _way: Vector3 = Vector3.ZERO
 var _moving_for: float = 0.0
 var _was_driving: bool = false
+var _lost: bool = false
 ## Where it should look once while he stands still (a new goal, the way his car points); INF: nowhere.
 var _show: float = INF
 
@@ -49,11 +56,10 @@ func setup(the_town: Town) -> void:
 	process_priority = -10
 	_walk = _pivot(town.hero)
 	_drive = _pivot(town.car)
-	PlayCamera.turning = PlayCamera.asked_for() != "north"
-	if PlayCamera.asked_for().is_empty():
-		PlayCamera.turning = bool(SaveSystem.settings.get(SETTING, true))
-	if PlayCamera.turning:
-		use(true)
+	PlayCamera.near = 1.0
+	# The pivots glide by themselves: a camera that lags while it turns would lose him from the middle.
+	town._walk_cam.follow_target = _walk
+	town._drive_cam.follow_target = _drive
 
 
 func _pivot(who: Node3D) -> Node3D:
@@ -64,27 +70,13 @@ func _pivot(who: Node3D) -> Node3D:
 	return pivot
 
 
-## On: behind him; off: always looking north (the parent's screen).
-func use(on: bool) -> void:
-	PlayCamera.turning = on
-	PlayCamera.yaw = 0.0
-	PlayCamera.near = 1.0
-	_rate = 0.0
-	_show = INF
-	for row: Array in [[town._walk_cam, _walk, town.hero], [town._drive_cam, _drive, town.car]]:
-		var cam: PhantomCamera3D = row[0]
-		(row[1] as Node3D).global_position = (row[2] as Node3D).global_position
-		cam.follow_target = row[1] if on else row[2]
-		# The pivot glides by itself: a camera that lags while it turns would lose him from the middle.
-		cam.follow_damping = not on
-	if on:
-		PlayCamera.yaw = town.car.rotation.y if town.car.driving else 0.0
-
-
 ## A new goal: when he stands, the camera turns to it, so that "forward" leads there.
 func show_goal(at: Vector3) -> void:
-	if PlayCamera.turning and not town.car.driving:
-		_show = _yaw_to(at)
+	if town.car.driving:
+		return
+	var yaw: float = _yaw_to(at)
+	if yaw != INF and absf(angle_difference(PlayCamera.yaw, yaw)) > IN_PICTURE:
+		_show = yaw
 
 
 func _yaw_to(at: Vector3) -> float:
@@ -93,7 +85,7 @@ func _yaw_to(at: Vector3) -> float:
 
 
 func _process(delta: float) -> void:
-	if not PlayCamera.turning or delta <= 0.0:
+	if delta <= 0.0:
 		return
 	_glide(_walk, town.hero, delta)
 	_glide(_drive, town.car, delta)
@@ -118,20 +110,27 @@ func _glide(pivot: Node3D, who: Node3D, delta: float) -> void:
 
 func _turn(delta: float) -> void:
 	var goal: float = PlayCamera.yaw
-	var most: float = MOST_WALK
+	var most: float = MOST_SHOW
 	var car: Car = town.car
 	var driving: bool = car.driving
 	if driving != _was_driving:
 		_was_driving = driving
 		_moving_for = 0.0
+		_lost = false
+		_way = Vector3.ZERO
 		# "Forward" on the keys is where the car points, so the camera gets behind it at once.
 		_show = car.rotation.y if driving else INF
 	var going: bool = town.hero.pace() > WALKS
+	var step: Vector3 = town.hero.get_real_velocity()
 	if driving:
 		# After a few bumps in a narrow place it must not be left looking at the car's side.
-		var lost: bool = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > LOST
-		going = car.rolls_on() or (lost and car.moves())
+		_lost = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > (FOUND if _lost else LOST)
+		going = car.rolls_on() or (_lost and _show == INF)
+		step = -car.global_basis.z * Car.MAX_SPEED
+	if going:
+		_way = _way.lerp(Vector3(step.x, 0.0, step.z), 1.0 - exp(-delta / LATELY))
 	_moving_for = _moving_for + delta if going else 0.0
+	var room: float = 0.0
 	var watching: bool = town.is_busy() or town.questions.door.is_active()
 	PlayCamera.near = move_toward(PlayCamera.near, 0.0 if watching else 1.0, STEP_BACK * delta)
 	if watching:
@@ -140,18 +139,18 @@ func _turn(delta: float) -> void:
 		_show = INF
 	elif going:
 		_show = INF
-		if _moving_for > SET_OFF and not town.pointer.is_aiming():
-			goal = car.rotation.y if driving else town.hero.heading()
+		if _moving_for > SET_OFF and _way.length() > WALKS and not town.pointer.is_aiming():
+			goal = atan2(-_way.x, -_way.z)
+			room = ROOM
 		most = MOST_DRIVE if driving else MOST_WALK
 	elif _show != INF:
 		goal = _show
-		most = MOST_SHOW
+		most = MOST_GET_IN if driving else MOST_SHOW
 	var rest: float = angle_difference(PlayCamera.yaw, goal)
 	if absf(rest) > ROUND and absf(_rate) > 0.1 and signf(rest) != signf(_rate):
 		rest += TAU * signf(_rate)
-	_turning = absf(rest) > (REST if _turning else WAKE)
-	if not _turning and _show != INF:
+	rest -= clampf(rest, -room, room)
+	if _show != INF and absf(rest) < THERE:
 		_show = INF
-	var wish: float = clampf(rest * EAGER, -most, most) if _turning else 0.0
-	_rate = move_toward(_rate, wish, SOFT * delta)
+	_rate = move_toward(_rate, clampf(rest * EAGER, -most, most), SOFT * delta)
 	PlayCamera.yaw = wrapf(PlayCamera.yaw + _rate * delta, -PI, PI)
