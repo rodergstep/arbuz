@@ -25,6 +25,8 @@ the Godot team publishes no agent skills that we could find.
 - `CLAUDE.md` and `docs/` win where they differ: no regression test is required after a fix, input
   stays simple and forgiving, and the performance budget is ours.
 - We use Godot 4.7 and GDScript: skip the C# examples and anything marked 4.8+.
+- The play camera is the Phantom Camera addon (`game/world/play_camera.gd`): do not move the
+  `Camera3D` directly. Physics interpolation is off: do not enable it just because a checklist says so.
 - "Related skills" they name that are not in `.claude/skills/` were left out on purpose. World
   visuals stay with `game-look`, screens with `game-ui`.
 - Changed from the original: three example bugs fixed in `physics-system/references/`
