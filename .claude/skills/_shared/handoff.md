@@ -98,7 +98,7 @@ Rules for filling it:
 | `contracts` | `contracts/*.md` (+ `contract-check.md`) | `/tasks <slug>` |
 | `tasks` | `tasks/` + `tasks.json` | `/implement <slug>` |
 | `implement` | the committed diff + `tasks/tracker.md` / `tasks.json` | `/ship <slug>` on `quick` · `/review <slug>` on `standard`/`full` |
-| `review` | `_review/review-<date>.md` (+ `codex-<date>.md`) | `/ship <slug>` (PASS) · `/implement <slug>` (CHANGES REQUESTED, no `/clear`) |
+| `review` | `_review/review-<date>.md` <!-- CODEX PAUSED: (+ `codex-<date>.md`) --> | `/ship <slug>` (PASS) · `/implement <slug>` (CHANGES REQUESTED, no `/clear`) |
 | `ship` | `CHANGELOG.md`, `docs/roadmap.md`, promoted `docs/adr/` + `docs/contracts/`, the PR | **Done** — PR link; merge is your call. after merge → `/playtest <slug> before` |
 | `playtest` | `docs/playtests/<date>-<slug>.md` | before: go play; after: `/fix <slug>` or `/specify <slug>` for the top finding |
 | `config` | `.claude/sdd.local.md` (gitignored) | resume your stage |

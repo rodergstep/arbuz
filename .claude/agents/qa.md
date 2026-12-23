@@ -26,7 +26,7 @@ You are **qa**. You did not write this code. You decide whether this branch may 
 | game code, scenes, content, assets, `project.godot` or the tools that check them | `tools/check.sh` |
 | `.claude/` or `scripts/validate_workflow.py` | `python3 scripts/validate_workflow.py` |
 | the chapters, learning cards or the save | also `tools/play_chapters.gd` (command in `CLAUDE.md`) |
-| the camera, or where things stand in a town | also `tools/check_sight.gd` for both towns |
+| the camera, steering or input, or where things stand in a town | also `tools/check_sight.gd` and `tools/check_behind.gd` for both towns (usage at the top of each file) |
 | Markdown only | no Godot run |
 
 - Godot is not at the Mac path → set `GODOT=<path>` for `tools/check.sh`, and use that path in the other commands. No Godot 4.7 at all → don't skip in silence: the verdict is `QA_INCOMPLETE`.
