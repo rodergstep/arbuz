@@ -46,12 +46,13 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 
 ## Rules
 
-- A missing or corrupt file starts fresh with a warning; the game never crashes on a save.
-- A newer version than the game knows is read as-is with a warning.
+- A missing or corrupt file starts fresh with a warning, after a corrupt one is copied to `<profile>.damaged-<date>.json`; the game never crashes on a save.
+- A newer version than the game knows is read as-is with a warning, after a copy to `<profile>.newer-<date>.json` (the next save writes this game's version).
+- A first meeting is saved when its Ukrainian has been heard to the end, not when it is asked for.
 - Every format change bumps `version`, adds a `migrate` step and a fixture
   `tests/fixtures/saves/v<N>.json`; `tests/core/test_save_system.gd` must load every fixture.
   This is the one test the project insists on (saves are sacred). Standard route.
-- Dev tools write to `user://dev_saves`, never to `user://saves`; the game itself does too with the argument `--dev-save=<name>`.
+- Only the built app uses `user://saves`. Anything run with the Godot program (the editor, `--path`, `--script`, tests) starts in `user://dev_saves/dev`, and `SaveSystem` refuses to write into `user://saves` from there even when a script sets `save_dir` to it. The built app keeps away from the real save only with `--dev-save=<name>`: always use it to try a build.
 - The user folder moved from `Тигриця's Journey` to `Tygrytsa's Journey` (rename); on first start `SaveSystem` copies an existing save from the old folder.
 
 

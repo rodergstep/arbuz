@@ -190,6 +190,7 @@ func _ready() -> void:
 	screens = TownScreens.new()
 	add_child(screens)
 	screens.setup(learning)
+	screens.parent_screen.camera_switched.connect(_turning_cam.use)
 	_last_input_ms = Time.get_ticks_msec()
 	EventLog.log_event(&"session_start", {"scene": String(name)})
 	quest = QuestRunner.new()

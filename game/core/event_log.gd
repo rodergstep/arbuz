@@ -8,19 +8,21 @@ signal event_logged(kind: StringName)
 
 const DEFAULT_LOG_DIR: String = "user://logs"
 
-var log_dir: String = DEFAULT_LOG_DIR
+## Only the built app writes his play log, as with the save.
+var log_dir: String = _first_dir()
 var _file: FileAccess
 var _path: String = ""
 
 
-func _ready() -> void:
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--dev-save="):
-			log_dir = "user://dev_logs"
-
-
 func _exit_tree() -> void:
 	close()
+
+
+static func _first_dir() -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--dev-save="):
+			return "user://dev_logs"
+	return "user://dev_logs" if OS.has_feature("editor") else DEFAULT_LOG_DIR
 
 
 ## Writes one event. Failures to write are warned, never raised: errors never reach the child.

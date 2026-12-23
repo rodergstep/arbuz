@@ -1,8 +1,8 @@
 class_name SessionTimer
 extends CanvasLayer
-## Gentle sessions: counts play time (not while paused). Two minutes before the end Tygrytsa
-## warns; at the end she yawns, says goodbye, and a calm night screen stays until a parent
-## unlocks it (ParentGate → "play 15 more minutes").
+## Gentle sessions: counts play time, learning cards too (not the pause, the album or the parent's
+## screen). Two minutes before the end Tygrytsa warns; at the end she yawns, says goodbye, and a calm
+## night screen stays until a parent unlocks it (ParentGate → "play 15 more minutes").
 
 signal warned
 signal ended
@@ -13,6 +13,11 @@ const EXTEND_SECONDS: float = 15.0 * 60.0
 var played: float = 0.0
 var limit: float = 15.0 * 60.0
 
+## The learning cards: the town waits behind them, but he plays on.
+var learning: LearningDirector
+
+## "Play 15 more minutes" lasts to here, whatever the session length says.
+var _extended_to: float = 0.0
 var _warned: bool = false
 var _ended: bool = false
 var _tree_was_paused: bool = false
@@ -39,9 +44,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _ended or get_tree().paused:
+	if _ended or PauseOverlay.active:
+		return
+	var waits: bool = get_tree().paused
+	if waits and not (learning != null and learning.is_open()):
 		return
 	played += delta
+	if waits:
+		return  # Nobody talks over a card, and it is never cut off: a moment later is soon enough.
 	if not _warned and played >= limit - WARN_BEFORE:
 		_warned = true
 		Speech.line("session:warn")
@@ -52,10 +62,12 @@ func _process(delta: float) -> void:
 
 
 func extend() -> void:
-	limit = played + EXTEND_SECONDS
+	_extended_to = played + EXTEND_SECONDS
+	limit = _extended_to
 	_warned = false
 	if _ended:
 		_ended = false
+		Speech.stop()  # No goodbye after all.
 		visible = false
 		get_tree().paused = _tree_was_paused
 	EventLog.log_event(&"session_extended")
@@ -63,7 +75,8 @@ func extend() -> void:
 
 ## Re-reads the parent's session length (after the parent screen).
 func refresh_limit() -> void:
-	limit = maxf(played + 60.0, float(SaveSystem.settings.get("session_minutes", 15)) * 60.0)
+	var length: float = float(SaveSystem.settings.get("session_minutes", 15)) * 60.0
+	limit = maxf(maxf(played + 60.0, _extended_to), length)
 
 
 func _end() -> void:

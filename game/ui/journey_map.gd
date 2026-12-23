@@ -84,6 +84,11 @@ func _ready() -> void:
 	_page.add_child(_cross)
 
 
+## Started over while it is shown: an older show doesn't go on talking in the new game.
+func _exit_tree() -> void:
+	_show += 1
+
+
 ## The button steps aside while something else owns the screen.
 func show_button(on: bool) -> void:
 	_map_button.visible = on and not is_open and not coming
@@ -313,5 +318,5 @@ func _is_covered() -> bool:
 ## Waits, and longer while another screen covers the map.
 func _pause(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true).timeout
-	while _is_covered():
+	while is_inside_tree() and _is_covered():
 		await get_tree().process_frame

@@ -62,6 +62,29 @@ func test_corrupt_file_starts_fresh() -> void:
 	f.close()
 	_save.load_profile()
 	assert_false(_save.has_encountered("line:intro"))
+	_save.save_now()
+	assert_eq(_kept("damaged"), ["{not json"])
+
+
+func test_newer_save_is_copied_before_it_is_replaced() -> void:
+	DirAccess.make_dir_recursive_absolute(TEST_DIR)
+	var f: FileAccess = FileAccess.open(_save.path(), FileAccess.WRITE)
+	f.store_string('{"version": 99, "encountered": ["word:car"], "stickers": 3}')
+	f.close()
+	_save.load_profile()
+	assert_true(_save.has_encountered("word:car"))
+	_save.save_now()
+	assert_eq(_kept("newer").size(), 1)
+	assert_string_contains(_kept("newer")[0], "stickers")
+
+
+## What the copies of this kind hold.
+func _kept(why: String) -> Array[String]:
+	var out: Array[String] = []
+	for file_name: String in DirAccess.get_files_at(TEST_DIR):
+		if file_name.contains("." + why + "-"):
+			out.append(FileAccess.get_file_as_string(TEST_DIR + "/" + file_name))
+	return out
 
 
 func _clear() -> void:
@@ -70,3 +93,13 @@ func _clear() -> void:
 	for file_name: String in DirAccess.get_files_at(TEST_DIR):
 		DirAccess.remove_absolute(TEST_DIR + "/" + file_name)
 	DirAccess.remove_absolute(TEST_DIR)
+
+
+func test_a_run_from_godot_never_writes_the_real_save() -> void:
+	var fresh: Node = autofree(SaveSystemScript.new())
+	assert_ne(fresh.save_dir, SaveSystemScript.DEFAULT_DIR)
+	fresh.save_dir = SaveSystemScript.DEFAULT_DIR + "/"
+	fresh.profile_id = "guard_test"
+	assert_false(fresh.save_now())
+	assert_push_error("only the built app")
+	assert_false(FileAccess.file_exists(fresh.path()))

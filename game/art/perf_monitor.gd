@@ -1,7 +1,7 @@
 class_name PerfMonitor
 extends CanvasLayer
 ## Frame-rate check for the Intel MacBook budget (≥30 fps): writes average and lowest fps to the
-## playtest log every 30 s; F3 shows a small counter for parents and developers.
+## playtest log every 30 s; Ctrl + Shift + F3 shows a small counter for developers.
 
 const REPORT_SECONDS: float = 30.0
 
@@ -22,7 +22,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_F3:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo or not (key.ctrl_pressed and key.shift_pressed):
+		return
+	if key.physical_keycode == KEY_F3:
 		_label.visible = not _label.visible
 
 

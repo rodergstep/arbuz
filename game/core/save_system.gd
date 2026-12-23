@@ -9,12 +9,15 @@ const VERSION: int = 2
 const DEFAULT_DIR: String = "user://saves"
 ## Start the game with this argument and a name to keep a test's progress away from the real save.
 const DEV_SAVE: String = "--dev-save="
+## Where a run from the Godot program goes without that argument: only the built app has the real save.
+const DEV_DIR: String = "user://dev_saves/dev"
 const DEFAULT_PROFILE: String = "default"
 ## The game's user folder before the companion was renamed to Tygrytsa (2026-11-26). Saves found
 ## there are moved into the current folder once, so no progress is lost.
 const LEGACY_USER_DIR_NAME: String = "Тигриця's Journey"
 
-var save_dir: String = DEFAULT_DIR
+## Right from the start, not from _ready(): a --script run's _initialize() comes before that.
+var save_dir: String = _first_dir()
 var profile_id: String = DEFAULT_PROFILE
 
 ## Per-word learning stats, owned by LearningTracker: word id -> {heard, right, wrong, box, last_seen}.
@@ -26,17 +29,40 @@ var _encountered: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
+	load_profile()
+
+
+static func _first_dir() -> String:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with(DEV_SAVE):
-			save_dir = "user://dev_saves/%s" % arg.substr(DEV_SAVE.length()).validate_filename()
-	load_profile()
+			return "user://dev_saves/%s" % arg.substr(DEV_SAVE.length()).validate_filename()
+	return DEFAULT_DIR if _is_the_app() else DEV_DIR
+
+
+## The built app, not the Godot program running the project (the editor, a tool, a test script).
+static func _is_the_app() -> bool:
+	return not OS.has_feature("editor")
+
+
+## The child's real save must never be written by anything but the built app, even when a script asks.
+func _may_write() -> bool:
+	if _is_the_app():
+		return true
+	var real: String = ProjectSettings.globalize_path(DEFAULT_DIR).simplify_path().to_lower()
+	if not (ProjectSettings.globalize_path(save_dir).simplify_path().to_lower() + "/").begins_with(
+		real + "/"
+	):
+		return true
+	push_error("SaveSystem: only the built app writes the real save; use %s<name>" % DEV_SAVE)
+	return false
 
 
 func path() -> String:
 	return "%s/%s.json" % [save_dir, profile_id]
 
 
-## Loads the profile; a missing, unreadable or corrupt file starts fresh with a warning.
+## Loads the profile; a missing, unreadable or corrupt file starts fresh with a warning. A file this game
+## cannot keep whole (corrupt, or from a newer game) is copied first, because the next save replaces it.
 func load_profile() -> void:
 	_encountered.clear()
 	words.clear()
@@ -49,7 +75,10 @@ func load_profile() -> void:
 	var parsed: Variant = json.data if err == OK else null
 	if not parsed is Dictionary:
 		push_warning("SaveSystem: %s is not valid JSON; starting fresh" % path())
+		_keep_copy("damaged")
 		return
+	if int((parsed as Dictionary).get("version", 1)) > VERSION:
+		_keep_copy("newer")
 	var data: Dictionary = migrate(parsed)
 	var seen: Variant = data.get("encountered", [])
 	if seen is Array:
@@ -70,13 +99,8 @@ func load_profile() -> void:
 ## are cleared. Parent settings (session length, volume, microphone, music) are kept. Without a backup
 ## or a new save nothing is cleared: returns false.
 func start_over() -> bool:
-	if FileAccess.file_exists(path()):
-		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
-		var backup: String = "%s/%s.backup-%s.json" % [save_dir, profile_id, stamp]
-		var err: Error = DirAccess.copy_absolute(path(), backup)
-		if err != OK:
-			push_warning("SaveSystem: cannot back up to %s (error %d); not starting over" % [backup, err])
-			return false
+	if FileAccess.file_exists(path()) and not _keep_copy("backup"):
+		return false
 	var keep: Dictionary = {}
 	for key: String in ["session_minutes", "volume", "microphone", "music", "camera_behind"]:
 		if settings.has(key):
@@ -92,6 +116,18 @@ func start_over() -> bool:
 	words.assign(before[1])
 	settings = before[2]
 	return false
+
+
+## Copies the save file as it is to a dated file next to it. False when that fails.
+func _keep_copy(why: String) -> bool:
+	if not _may_write():
+		return false
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
+	var copy: String = "%s/%s.%s-%s.json" % [save_dir, profile_id, why, stamp]
+	var err: Error = DirAccess.copy_absolute(path(), copy)
+	if err != OK:
+		push_warning("SaveSystem: cannot copy the save to %s (error %d)" % [copy, err])
+	return err == OK
 
 
 ## Brings an older save up to VERSION, one step at a time. Never edit a shipped step.
@@ -116,6 +152,8 @@ func _v1_to_v2(data: Dictionary) -> Dictionary:
 
 
 func save_now() -> bool:
+	if not _may_write():
+		return false
 	var err: Error = DirAccess.make_dir_recursive_absolute(save_dir)
 	if err != OK:
 		push_warning("SaveSystem: cannot create %s (error %d)" % [save_dir, err])
@@ -144,7 +182,7 @@ func save_now() -> bool:
 
 ## Copies a save from the pre-rename user folder when this folder has none yet.
 func _adopt_legacy_save() -> void:
-	if save_dir != DEFAULT_DIR or FileAccess.file_exists(path()):
+	if not _is_the_app() or save_dir != DEFAULT_DIR or FileAccess.file_exists(path()):
 		return
 	var legacy_dir: String = OS.get_user_data_dir().get_base_dir().path_join(LEGACY_USER_DIR_NAME)
 	var legacy: String = legacy_dir.path_join("saves/%s.json" % profile_id)

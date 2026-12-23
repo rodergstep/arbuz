@@ -1,10 +1,12 @@
 class_name ParentScreen
 extends CanvasLayer
-## Parent-only settings behind the ParentGate. Text is allowed here (parents read Ukrainian):
-## session length, volume, music, "play 15 more minutes" after the goodbye, and "start over".
+## Parent-only settings behind the ParentGate. Text is allowed here (parents read Ukrainian): session
+## length, volume, music, microphone, camera, "play 15 more minutes" after the goodbye, "start over" and quit.
 
 signal closed
 signal extend_requested
+## True: the camera follows behind him; false: it always looks north.
+signal camera_switched(behind: bool)
 
 const PANEL_SIZE: Vector2 = Vector2(1180, 660)
 const LENGTHS: Array[int] = [10, 15, 20, 30]
@@ -20,6 +22,7 @@ var _length_buttons: Array[Button] = []
 var _volume_label: Label
 var _mic_button: Button
 var _music_button: Button
+var _camera_button: Button
 var _start_over: Button
 var _behind: WorldStill
 
@@ -76,7 +79,14 @@ func _ready() -> void:
 	_mic_button = _button("")
 	_mic_button.toggle_mode = true
 	_mic_button.toggled.connect(_set_microphone)
-	box.add_child(_mic_button)
+	var last: HBoxContainer = HBoxContainer.new()
+	last.add_theme_constant_override("separation", 16)
+	box.add_child(last)
+	last.add_child(_mic_button)
+	_camera_button = _button("")
+	_camera_button.toggle_mode = true
+	_camera_button.toggled.connect(_set_camera)
+	last.add_child(_camera_button)
 	var progress: ProgressView = ProgressView.new()
 	add_child(progress)
 	var progress_button: Button = _button("Прогрес: слова")
@@ -92,6 +102,10 @@ func _ready() -> void:
 	var close_button: Button = _button("Закрити")
 	close_button.pressed.connect(close)
 	actions.add_child(close_button)
+	# The game fills the whole screen: there is no window to close.
+	var quit: Button = _button("Вийти з гри")
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	actions.add_child(quit)
 	visible = false
 	active = false
 
@@ -119,6 +133,8 @@ func _on_start_over() -> void:
 	if not SaveSystem.start_over():
 		_start_over.text = START_OVER_FAILED
 		return
+	Speech.stop()
+	Speech.hold(false)
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://game/boot.tscn")
 
@@ -167,7 +183,16 @@ func _set_music(on: bool) -> void:
 	_refresh()
 
 
+func _set_camera(behind: bool) -> void:
+	SaveSystem.settings[TurningCamera.SETTING] = behind
+	SaveSystem.save_now()
+	camera_switched.emit(behind)
+	_refresh()
+
+
 func _refresh() -> void:
+	_camera_button.set_pressed_no_signal(PlayCamera.turning)
+	_camera_button.text = "Камера: за ним" if PlayCamera.turning else "Камера: збоку"
 	var current: int = int(SaveSystem.settings["session_minutes"])
 	for i: int in LENGTHS.size():
 		_length_buttons[i].button_pressed = LENGTHS[i] == current

@@ -4,15 +4,22 @@ extends CanvasLayer
 ## big play button; any click, Space or the pause key resumes. The only text is one small line for
 ## the parents: how to open their screen (settings, start over).
 
+## Away this long (seconds) it pauses. Going to the whole screen, the Mac says "away" and "back" at once.
+const AWAY: float = 0.4
 const PLAY_SIZE: float = 260.0
 const PARENT_HINT: String = "Для батьків: налаштування і нова гра — тримайте Ctrl + Shift + P 3 секунди"
 
 ## True while the pause screen is up; other always-processing UI (the learning card) waits.
 static var active: bool = false
+## The game was started to be played (boot.gd): it pauses when another program comes to the front. Dev tools
+## run behind other windows and must not stop.
+static var when_away: bool = false
 
 var _root: Control
 var _tree_was_paused: bool = false
 var _behind: WorldStill
+## For how long another program has been in front; below zero: none is.
+var _away_for: float = -1.0
 
 
 func _ready() -> void:
@@ -68,14 +75,37 @@ func set_paused(paused: bool) -> void:
 	if paused:
 		_tree_was_paused = get_tree().paused
 		get_tree().paused = true
-		Speech.stop()
+		Speech.hold(true)
+		VoiceListener.cancel()
 		_behind.freeze()
 	else:
 		_behind.thaw()
+		Speech.hold(false)
 		get_tree().paused = _tree_was_paused
 	visible = paused
 	active = paused
 	EventLog.log_event(&"pause" if paused else &"resume")
+
+
+## He clicked or switched to something else: the game waits, and nothing talks or listens meanwhile.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_away_for = 0.0
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away_for = -1.0
+
+
+func _process(delta: float) -> void:
+	if _away_for < 0.0:
+		return
+	# One long frame (a town being built) is not a long time away.
+	_away_for += minf(delta, 0.05)
+	if _away_for < AWAY:
+		return
+	_away_for = -1.0
+	# (Without input the title or the parent's screen is up, and the game waits already.)
+	if when_away and is_processing_input():
+		set_paused(true)
 
 
 func _input(event: InputEvent) -> void:

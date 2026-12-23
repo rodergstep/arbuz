@@ -132,7 +132,6 @@ func open(entry: WordEntry, focus: Vector3, view_from: Vector3) -> void:
 	_fit_word()
 	var key: String = "word:%s" % entry.id
 	_first_time = not SaveSystem.has_encountered(key)
-	SaveSystem.mark_encountered(key)
 	_word_uk.text = entry.uk
 	_word_uk.visible = _first_time
 	_sentence.text = ""
@@ -180,6 +179,8 @@ func _play(run: int) -> void:
 	# The first time he meets a word: Ukrainian first (and the Ukrainian word on the card).
 	if _first_time:
 		await _line(Speech.text("card:first", Speech.LANG_UK, _entry), Speech.LANG_UK, run)
+	if run == _run:
+		SaveSystem.mark_encountered("word:%s" % _entry.id)
 	await _line(Speech.text("card:this_is", Speech.LANG_EN, _entry), Speech.LANG_EN, run)
 	await _line(_entry.en, Speech.LANG_EN, run)
 	# Say it back: the card waits until he says the word (any sound counts, never judged),
@@ -212,6 +213,9 @@ func _play(run: int) -> void:
 			await get_tree().create_timer(stay, true).timeout
 	if run == _run:
 		await get_tree().create_timer(1.2, true).timeout
+	# Never closes behind the pause screen: that would leave the town paused with no card.
+	while run == _run and PauseOverlay.active:
+		await get_tree().create_timer(0.2, true).timeout
 	if run == _run:
 		close()
 
