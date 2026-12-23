@@ -36,6 +36,21 @@ EN_EXAGGERATION = 0.55
 EN_CFG = 0.5
 UK_SPEAKER = 0  # "lada"
 UK_LENGTH_SCALE = 1.0  # natural pace
+# Lines whose words are spoken apart and then joined closely: (what is spoken, length scale) each.
+# Run together, the voice closes the "о" of "гойдалка" to "у", which can sound like a swear word;
+# on its own the word is clear. The other lines here were unclear in the same way ("Шукай зірку!"
+# could also sound rude). Spoken without random variation, so every render sounds the same.
+# Only the sound changes: the file name still comes from the line's own text.
+UK_SPOKEN_APART = {
+    "Це гойдалка!": (("це...", 1.2), ("гойдалка.", 1.0)),
+    "Знайди гойдалку!": (("знайди", 1.0), ("гойдалку!", 1.0)),
+    "Знайди парасольку!": (("знайди", 1.0), ("парасольку!", 1.0)),
+    "Шукай гойдалку!": (("шукай!", 1.15), ("гойдалку!", 1.0)),
+    "Шукай зірку!": (("шукай!", 1.15), ("зірку!", 1.0)),
+    "Шукай ферму!": (("шукай!", 1.15), ("ферму.", 1.1)),
+    "Шукай фермера!": (("шукай!", 1.0), ("фермера!", 1.0)),
+}
+UK_WORD_GAP = 0.04  # seconds of silence between words spoken apart
 # When a voice setting changes, every file of that language is rendered again.
 SENTENCE_PAUSE = 0.45  # seconds of silence between sentences of one line
 STAMPS = {
@@ -59,6 +74,7 @@ def fill(template: str, word: dict) -> str:
         .replace("{word}", word["en"])
         .replace("{a_word}", article(word["en"]))
         .replace("{uk_word}", word["uk"])
+        .replace("{uk_acc}", word.get("uk_acc") or word["uk"])
     )
 
 
@@ -147,6 +163,8 @@ def render_en(model, text: str):
 
 
 def render_uk(piper_voice, text: str):
+    if text in UK_SPOKEN_APART:
+        return render_uk_apart(piper_voice, UK_SPOKEN_APART[text])
     parts = []
     rate = 22050
     for sentence in sentences(text):
@@ -155,14 +173,33 @@ def render_uk(piper_voice, text: str):
     return with_pauses(parts, rate)
 
 
-def render_uk_one(piper_voice, text: str):
+def render_uk_apart(piper_voice, words):
+    """Speaks each word on its own and joins them closely (see UK_SPOKEN_APART)."""
+    import numpy as np
+
+    out = []
+    rate = 22050
+    for i, (spoken, length_scale) in enumerate(words):
+        samples, rate = render_uk_one(piper_voice, spoken, length_scale, noise=0.0)
+        if i:
+            out.append(np.zeros(int(UK_WORD_GAP * rate), dtype="float32"))
+        out.append(trim(samples, rate, pad=0.03 if i else 0.08))
+    return np.concatenate(out), rate
+
+
+def render_uk_one(piper_voice, text: str, length_scale: float = UK_LENGTH_SCALE, noise: float | None = None):
+    """noise: None = the voice's own random variation, 0 = none."""
     import numpy as np
     from piper import SynthesisConfig
 
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         piper_voice.synthesize_wav(
-            text.lower(), w, syn_config=SynthesisConfig(speaker_id=UK_SPEAKER, length_scale=UK_LENGTH_SCALE)
+            text.lower(),
+            w,
+            syn_config=SynthesisConfig(
+                speaker_id=UK_SPEAKER, length_scale=length_scale, noise_scale=noise, noise_w_scale=noise
+            ),
         )
     buf.seek(0)
     with wave.open(buf, "rb") as r:

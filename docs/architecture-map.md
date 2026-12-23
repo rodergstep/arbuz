@@ -123,7 +123,7 @@ mirroring `game/`. This replaces the workflow template's generic `autoload/ scen
 | Store | Format | Version | Contract |
 |---|---|---|---|
 | `user://saves/<profile_id>.json` | JSON, `version` field, migration chain | 2 | `docs/contracts/save-format.md` |
-| `content/words/words.csv` | CSV `id,topic,uk,en,es,fr,model` | — | `docs/contracts/word-db.md` |
+| `content/words/words.csv` | CSV `id,topic,uk,uk_acc,en,es,fr,model,examples_en` | — | `docs/contracts/word-db.md` |
 | `content/chapters/*.tres` | Godot `Resource` | — | `docs/contracts/content-resources.md` |
 | `content/voice/lines.csv` | CSV `key,uk,en,speaker,words` | — | `docs/contracts/voice-lines.md` |
 | `content/talks/talks.csv` | CSV `talk,who,do,word,line` | — | `docs/contracts/content-resources.md` |
