@@ -33,16 +33,14 @@ The session cannot list which models the account has, so this is asked, never pr
 | **Tidy:** also lint and format check | `gate_lint: true` |
 | **With tests:** also run any GUT tests that exist | `gate_tests: true` |
 
-**Q4. Commits and Codex.** «How should work be committed, and when should Codex review?»
+**Q4. Commits.** «How should work be committed?»
+
+<!-- CODEX PAUSED: Q4 also asked when Codex should review. Options were: with the recommended one, `codex_review: auto` (full route); «Codex every time», `codex_review: always`; «No Codex», `codex_review: never`; multiSelect with the commit choice. -->
 
 | Option | Writes |
 |---|---|
-| **Recommended:** a feature branch, one commit per task and per document, Codex on the full route | `auto_commit: per_task`, `branch_strategy: feature`, `codex_review: auto` |
-| **Codex every time** | `codex_review: always` |
+| **Recommended:** a feature branch, one commit per task and per document | `auto_commit: per_task`, `branch_strategy: feature` |
 | **I commit myself** | `auto_commit: off` |
-| **No Codex** | `codex_review: never` |
-
-Q4 is multiSelect: the commit choice and the Codex choice combine.
 
 ## Not asked
 

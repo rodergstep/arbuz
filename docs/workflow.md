@@ -25,8 +25,8 @@ How a feature goes from an idea to a build the child plays. **Speed first:** thi
 | 6 | Contracts | `/contracts <slug>` | `contracts/*.md` | `contract-checker`; **you approve save-format changes** |
 | 7 | Task graph | `/tasks <slug>` | `tasks/`, `tasks.json` | self-check |
 | 8 | Build | `/implement <slug>` | code, one commit per task | smoke check (headless import) |
-| 9 | Review (standard and full only) | `/review <slug>` | `_review/review-<date>.md` | `reviewer` (clean context); on full also Codex |
-| 10 | Ship | `/ship <slug>` | `CHANGELOG.md`, promoted ADRs and contracts, the PR | you merge |
+| 9 | Review (standard and full only) | `/review <slug>` | `_review/review-<date>.md` | `reviewer` (clean context) <!-- CODEX PAUSED: ; on full also Codex --> |
+| 10 | Ship | `/ship <slug>` | `CHANGELOG.md`, promoted ADRs and contracts, the PR | `qa` on this machine before the push |
 | 11 | Playtest | `/playtest <slug> before` / `after` | `docs/playtests/<date>-<slug>.md` | `playtest-analyst` |
 
 Bugs: `/fix <slug>` (reproduce in the game → minimal fix → smoke check → spec patch). Decisions made outside `/design`: `/decide-adr`. Terms: `/glossary`.
@@ -37,7 +37,7 @@ Bugs: `/fix <slug>` (reproduce in the game → minimal fix → smoke check → s
 |---|---|---|
 | `quick` (**default**) | almost everything: values, sounds, bugs, new activities, scenes, screens, chapter content | spec-lite → tasks → implement → ship; other stages auto-skip |
 | `standard` | **any save-format or word-DB change**, **anything about child safety** | everything incl. review; optional stages offer a skip, you decide |
-| `full` | only when you ask for it | everything, plus ideation, contract-checker and Codex review |
+| `full` | only when you ask for it | everything, plus ideation and contract-checker <!-- CODEX PAUSED: and Codex review --> |
 
 Tests are optional on every route. The one test worth keeping is a fixture save that must still load after a save-format change, because the child's progress must survive.
 
@@ -45,7 +45,7 @@ Full table: [`.claude/skills/_shared/size-matrix.md`](../.claude/skills/_shared/
 
 ## Models
 
-Haiku scans (`explorer`). Sonnet writes code (`implementer`, for bigger tasks). Opus judges and reviews (`reviewer`, `critic`, `devils-advocate`, `strategist`, `analyst`). Change it with `/config`. Details: [`.claude/skills/_shared/agent-roster.md`](../.claude/skills/_shared/agent-roster.md).
+Haiku scans (`explorer`). Sonnet writes code (`implementer`, for bigger tasks). Opus judges and reviews (`reviewer`, `qa`, `critic`, `devils-advocate`, `strategist`, `analyst`). Change it with `/config`. Details: [`.claude/skills/_shared/agent-roster.md`](../.claude/skills/_shared/agent-roster.md).
 
 ## Context hygiene
 
@@ -57,6 +57,14 @@ Haiku scans (`explorer`). Sonnet writes code (`implementer`, for bigger tasks). 
 
 Code is the source of truth. At ship: ADRs move to `docs/adr/`, contract deltas merge into `docs/contracts/`, and `spec.md` + `sad.md` (+ `ux-flows.md`) stay in the feature folder marked shipped. `idea.md`, `tasks/` and `_review/` are deleted; git history keeps them.
 
-## Codex
+## Local QA before every PR
 
+Before a branch is pushed for a pull request, the `qa` agent runs the checks on this machine and reads the diff with fresh eyes. Blockers are fixed first; the verdict goes into the PR. It applies on every route. See [`.claude/skills/_shared/local-qa.md`](../.claude/skills/_shared/local-qa.md).
+
+## Codex (paused since 2026-12-23)
+
+Codex kept blocking the pipeline, so it is off and local QA takes its place. How to bring it back: [`.claude/skills/_shared/codex-review.md`](../.claude/skills/_shared/codex-review.md).
+
+<!-- CODEX PAUSED
 On the full route `/review` runs `codex exec --sandbox read-only` as a second-vendor reviewer and merges its cited findings. On any PR you can also comment `@codex review`. See [`.claude/skills/_shared/codex-review.md`](../.claude/skills/_shared/codex-review.md).
+-->

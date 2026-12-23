@@ -26,7 +26,7 @@ It is a recording utility, not a Socratic design stage — it does **not** run t
 
 ## Owner
 
-The parent (solo maintainer). An ADR can stay `Proposed` while a cross-check runs (the clean-context `critic` or Codex per [`../_shared/codex-review.md`](../_shared/codex-review.md)); the parent alone moves it to `Accepted`.
+The parent (solo maintainer). An ADR can stay `Proposed` while a cross-check runs (the clean-context `critic`)<!-- CODEX PAUSED: or Codex per ../_shared/codex-review.md -->; the parent alone moves it to `Accepted`.
 
 ## Inputs
 
