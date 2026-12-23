@@ -20,6 +20,8 @@ const PRACTICE_LOOPS: int = 3
 var _town: Node3D
 var _quest: Node
 var _clicks: int = 0
+## Clicks at any free place, because the way there was not in the picture: many of them mean trouble.
+var _random: int = 0
 var _astray: int = 0
 var _dodge: int = 0
 ## Where he was after each of his last clicks.
@@ -56,6 +58,10 @@ func _initialize() -> void:
 			_stop = arg.substr(7)
 		elif arg.begins_with("--from="):
 			var first: int = CHAPTERS.find(arg.substr(7))
+			if first < 0 and arg != "--from=practice":
+				print("PLAYED invalid: no chapter called ", arg.substr(7))
+				quit(2)
+				return
 			for i: int in CHAPTERS.size() if first < 0 else first:
 				save.call("mark_encountered", _done_key(CHAPTERS[i]))
 	_town = (load("res://game/world/england/harbour_town.tscn") as PackedScene).instantiate()
@@ -101,6 +107,7 @@ func _step(chapter: Resource, index: int) -> void:
 	var began: float = _time
 	var step: Resource = (chapter.get("steps") as Array)[index]
 	_clicks = 0
+	_random = 0
 	_astray = 0
 	_known.clear()
 	var quiet: int = Time.get_ticks_msec()
@@ -140,8 +147,18 @@ func _step(chapter: Resource, index: int) -> void:
 	var word: String = str(step.get("word")) + str(step.get("places"))
 	print(
 		(
-			"STEP %s %d %s %s: %.0f s, %d clicks, %d on something else, stood %.1f s"
-			% [chapter.get("id"), index, step.get("kind"), word, _time - began, _clicks, _astray, longest]
+			"STEP %s %d %s %s: %.0f s, %d clicks, %d on something else, %d at random, stood %.1f s"
+			% [
+				chapter.get("id"),
+				index,
+				step.get("kind"),
+				word,
+				_time - began,
+				_clicks,
+				_astray,
+				_random,
+				longest
+			]
 		)
 	)
 	_picture("%s_%d" % [chapter.get("id"), index])
@@ -336,6 +353,7 @@ func _ahead(goal: Vector3) -> Vector2:
 	for i: int in 40:
 		var any: Vector2 = SCREEN.position + Vector2(randf(), randf()) * SCREEN.size
 		if (_town.get("pointer") as Node).call("_pick", any) == null and _leads_on(any):
+			_random += 1
 			return any
 	return low
 
