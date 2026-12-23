@@ -56,6 +56,7 @@ func _on_gate_unlocked() -> void:
 		_learning.card.parent_close()
 		if not from_pause:
 			return
+	ParentScreen.active = true  # From now on, so the map can't close in the two frames below.
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	pause.set_process_input(false)

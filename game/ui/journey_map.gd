@@ -28,6 +28,8 @@ var coming: bool = false:
 		coming = value
 		show_button(not coming)
 
+## Held from the start: reading them from the disk when the map opens stops the picture for a moment.
+var _pictures: Array[Texture2D] = [preload("res://assets/ui/map/board.png")]
 var _map_button: BigButton
 var _page: Control
 var _board: Control
@@ -56,6 +58,9 @@ func _ready() -> void:
 	_map_button.position = Vector2(EDGE, EDGE)
 	_map_button.pressed.connect(open)
 	add_child(_map_button)
+	for place: Array in Journey.PLACES:
+		for look: String in ["", "_wood"]:
+			_pictures.append(load("res://assets/ui/map/%s%s.png" % [place[0], look]))
 	_page = Control.new()
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_page.visible = false
@@ -152,7 +157,7 @@ func _open(by_button: bool) -> void:
 ## Everything as he last saw it: what is new since then comes in _present().
 func _lay_out() -> void:
 	var mat: TextureRect = TextureRect.new()
-	mat.texture = load("res://assets/ui/map/board.png")
+	mat.texture = _pictures[0]
 	mat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mat.size = SIZE
 	mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
