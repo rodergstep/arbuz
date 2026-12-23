@@ -12,6 +12,8 @@ var map: JourneyMap
 ## True while the town still fades in.
 var fading: bool = false
 var _learning: LearningDirector
+var _title: TitleScreen
+var _album: Album
 var _was_paused: bool = false
 
 
@@ -19,18 +21,18 @@ func setup(learning: LearningDirector) -> void:
 	_learning = learning
 	pause = PauseOverlay.new()
 	add_child(pause)
-	var album: Album = Album.new()  # The book button in the corner; it hides behind cards.
-	add_child(album)
-	learning.card.opened.connect(album.show_button.bind(false))
-	learning.card.closed.connect(album.show_button.bind(true).unbind(2))
+	_album = Album.new()  # The book button in the corner; it hides behind cards.
+	add_child(_album)
+	learning.card.opened.connect(_album.show_button.bind(false))
+	learning.card.closed.connect(_album.show_button.bind(true).unbind(2))
 	map = JourneyMap.new()  # Its button is in the other corner. Album and map hide each other's button.
 	add_child(map)
 	learning.card.opened.connect(map.show_button.bind(false))
 	learning.card.closed.connect(map.show_button.bind(true).unbind(2))
-	album.opened.connect(map.show_button.bind(false))
-	album.closed.connect(map.show_button.bind(true))
-	map.opened.connect(album.show_button.bind(false))
-	map.closed.connect(album.show_button.bind(true))
+	_album.opened.connect(map.show_button.bind(false))
+	_album.closed.connect(map.show_button.bind(true))
+	map.opened.connect(_album.show_button.bind(false))
+	map.closed.connect(_album.show_button.bind(true))
 	session = SessionTimer.new()
 	add_child(session)
 	parent_screen = ParentScreen.new()
@@ -63,7 +65,7 @@ func _on_gate_unlocked() -> void:
 
 
 func _on_parent_closed() -> void:
-	pause.set_process_input(true)
+	pause.set_process_input(_title == null)
 	session.refresh_limit()
 	get_tree().paused = _was_paused or session.visible
 
@@ -72,6 +74,28 @@ func _on_extend() -> void:
 	_was_paused = false
 	session.extend()
 	parent_screen.close()
+
+
+## The title screen instead of everything else: no album, no pause, and the rest timer doesn't run.
+func open_title(friend: Companion) -> TitleScreen:
+	_title = TitleScreen.new()
+	_title.setup(friend)
+	add_child(_title)
+	_show_play_things(false)
+	return _title
+
+
+func close_title() -> void:
+	_title.close()
+	_title = null
+	_show_play_things(true)
+
+
+func _show_play_things(on: bool) -> void:
+	_album.show_button(on)
+	map.show_button(on)
+	pause.set_process_input(on)
+	session.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
 
 
 func fade_in() -> void:

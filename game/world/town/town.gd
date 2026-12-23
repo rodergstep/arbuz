@@ -21,6 +21,9 @@ const CAR_VIEW: Vector3 = Vector3(4, 3, 5)
 const THING_PICK: Vector3 = Vector3(2.0, 2.5, 2.0)
 const HOUSE_PICK: Vector3 = Vector3(5.6, 4.5, 5.2)
 
+## The next town to open shows the title screen first (set by boot.gd).
+static var with_title: bool = false
+
 # --- The layout: a town sets these in _configure() ----------------------------------------
 
 ## The sky's colours (RealLook.sky).
@@ -43,6 +46,9 @@ var treasures: Array[Array] = []
 var learning_spots: Array[Array] = []
 ## Tygrytsa says this when the town opens.
 var arrive_line: String = "line:intro"
+## Where the title screen's camera stands and what it looks at, from where the hero starts.
+var title_eye: Vector3 = Vector3(1.7, 1.3, 4.7)
+var title_aim: Vector3 = Vector3(1.7, 1.12, 0.0)
 ## What the town sounds like (Soundscape): its music, its water, what is heard from far away by day and by
 ## night, and where a clock ticks.
 var sound_tune: String = "village"
@@ -76,6 +82,12 @@ var is_raining: bool = false
 ## True while a scene plays by itself (the ferry): clicks and keys wait.
 var cutscene: bool = false
 
+## True while the title screen is up: the town lives, but he doesn't play yet, and no time passes.
+var waiting: bool = false
+var sounds: Soundscape
+
+var _title: TitleScreen
+var _title_cam: PhantomCamera3D
 var _walk_cam: PhantomCamera3D
 var _drive_cam: PhantomCamera3D
 var _turning_cam: TurningCamera
@@ -163,7 +175,7 @@ func _ready() -> void:
 	var car_words: CarWords = CarWords.new()
 	add_child(car_words)
 	car_words.setup(car, learning)
-	var sounds: Soundscape = Soundscape.new()
+	sounds = Soundscape.new()
 	add_child(sounds)
 	sounds.setup(self)
 	_build_pointer()
@@ -178,14 +190,43 @@ func _ready() -> void:
 	quest = QuestRunner.new()
 	add_child(quest)
 	quest.step_started.connect(_on_step_started)
+	if with_title:
+		with_title = false
+		_open_title()
+	else:
+		_begin()
+
+
+## The title screen in front of the living town: the two of them, seen from the front.
+func _open_title() -> void:
+	waiting = true
+	hero.keyboard_enabled = false
+	_title_cam = PlayCamera.make_still(self, hero_start + title_eye, hero_start + title_aim, 30)
+	sounds.play_tune(sound_tune)
+	_title = screens.open_title(companion)
+	_title.played.connect(_on_play)
+
+
+## He pressed Play. Once he has finished something, the map shows the way first.
+func _on_play() -> void:
+	Speech.stop()
+	if Journey.begun():
+		await show_journey()
 	_begin()
 
 
-## The game starts here: after the ferry the map shows the way first.
+## The story starts here; the title screen, if there is one, goes.
 func _begin() -> void:
-	if Journey.arriving:
+	if waiting:
+		waiting = false
+		hero.keyboard_enabled = true
+		screens.close_title()
+		_title = null
+		_title_cam.priority = 0
+	if Journey.arriving:  # Off the ferry.
 		Journey.arriving = false
 		await show_journey()
+	_last_input_ms = Time.get_ticks_msec()
 	Speech.line(arrive_line, null, true)
 	quest.start(_first_chapter(), self)
 
@@ -288,9 +329,9 @@ func _build_pointer() -> void:
 # --- Input ----------------------------------------------------------------------------------
 
 
-## True while a story sequence owns the input: a talk or the ferry.
+## True while a story sequence owns the input: a talk or the ferry, or the title screen.
 func is_busy() -> bool:
-	return cutscene or talks.running
+	return waiting or cutscene or talks.running
 
 
 func _unhandled_input(event: InputEvent) -> void:

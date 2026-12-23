@@ -50,6 +50,9 @@ func _configure() -> void:
 	var tower: Vector2 = HarbourLand.PLOTS[&"clock"][0]
 	_square = Vector3(tower.x, land.floors[&"clock"], tower.y) + Festival.BEHIND_TOWER
 	hero_start = land.on(-4.6, -29.4)
+	# From here the lamp behind her stands clear of her head.
+	title_eye = Vector3(3.5, 1.3, 4.2)
+	title_aim.x = 1.25
 	car_start = land.on(-10.4, -28.6)
 	car_yaw = PI / 2.0
 	door_pos = _by(&"bakery", Vector2(-1.4, 2.6))

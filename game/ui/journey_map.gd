@@ -44,7 +44,7 @@ var _show: int = 0
 
 
 func _ready() -> void:
-	layer = 6
+	layer = 8  # Over the title screen, under the pause screen.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_map_button = BigButton.make(preload("res://assets/ui/map/button.png"))
 	_map_button.position = Vector2(EDGE, EDGE)

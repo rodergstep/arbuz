@@ -34,7 +34,7 @@ func setup(the_town: Town) -> void:
 
 
 func _process(delta: float) -> void:
-	if get_tree().paused:
+	if get_tree().paused or town.waiting:
 		return
 	_clock += delta
 	if town.hero != null:

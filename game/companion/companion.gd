@@ -36,6 +36,8 @@ const WAY: Texture2D = preload("res://assets/ui/way_light.png")
 const WAY_AHEAD: float = 1.9
 const WAY_AHEAD_CAR: float = 3.8
 const WAY_HIDDEN: float = 3.0
+## So long she looks at the camera after a wave (seconds): on the title screen, all the time.
+const GREETS: float = 8.0
 const FOLLOW_OFFSET: Vector3 = Vector3(1.4, 0.0, 1.0)
 
 var follow: Node3D
@@ -51,6 +53,7 @@ var _best_distance: float = INF
 var _level: int = 0
 var _way: Decal
 var _point_time: float = 0.0
+var _greet_time: float = 0.0
 var _resting: bool = true
 var _place: Vector3 = Vector3.ZERO
 var _replan: float = 0.0
@@ -95,7 +98,14 @@ func set_goal(new_goal: Node3D, line: String = "", word: WordEntry = null) -> vo
 	reset_progress()
 
 
+## Looks at the camera and waves.
+func greet() -> void:
+	_greet_time = GREETS
+	PeopleModel.greet(_model)
+
+
 func reset_progress() -> void:
+	_greet_time = 0.0
 	_idle = 0.0
 	_level = 0
 	_best_distance = INF
@@ -313,6 +323,9 @@ func _look_round(delta: float) -> void:
 	if _point_time > 0.0 and goal != null:
 		at = goal.global_position
 	var to: Vector3 = _flat(at - global_position)
+	if _greet_time > 0.0:
+		_greet_time -= delta
+		to = _flat(get_viewport().get_camera_3d().global_position - global_position)
 	if to.length() > 0.3:
 		var yaw: float = atan2(-to.x, -to.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, yaw, 1.0 - exp(-5.0 * delta))
