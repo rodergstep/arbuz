@@ -51,6 +51,8 @@ var arrive_line: String = "line:intro"
 ## Where the title screen's camera stands and what it looks at, from where the hero starts.
 var title_eye: Vector3 = Vector3(1.7, 1.3, 4.7)
 var title_aim: Vector3 = Vector3(1.7, 1.12, 0.0)
+## Where Tygrytsa stands on the title screen, from him.
+var title_friend: Vector3 = Companion.FOLLOW_OFFSET
 ## What the town sounds like (Soundscape): its music, its water, what is heard from far away by day and by
 ## night, and where a clock ticks.
 var sound_tune: String = "village"
@@ -204,6 +206,7 @@ func _ready() -> void:
 func _open_title() -> void:
 	waiting = true
 	hero.keyboard_enabled = false
+	companion.global_position = Land.place(hero_start * Vector3(1, 0, 1) + title_friend)
 	_title_cam = PlayCamera.make_still(self, hero_start + title_eye, hero_start + title_aim, 30)
 	sounds.play_tune(sound_tune)
 	_title = screens.open_title(companion)
