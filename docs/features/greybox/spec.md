@@ -16,7 +16,7 @@ updated_at: "2026-11-26"
 - **AC-01 Walk.** Given the village, when he clicks the ground the hero walks there around
   obstacles; holding the button makes the hero follow the cursor; arrow keys walk directly.
 - **AC-02 Drive.** Given the hero near the car, when he clicks the car (from anywhere: the hero
-  walks over first) or presses Space, he gets in and the camera blends higher and wider. Arrow
+  walks over first) or presses Enter, he gets in and the camera blends higher and wider. Arrow
   keys point the way to drive; a click on the ground drives there. Bumping bounces softly with a
   funny sound. Clicking the car while driving honks (H too); Space gets out.
 - **AC-03 Guidance.** A glowing marker shows the next spot (car → a drive spot → the door).

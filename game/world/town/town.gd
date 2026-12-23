@@ -13,6 +13,8 @@ const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
 ## The big button opens the card of a thing this close (metres).
 const USE_REACH: float = 1.6
+## Between one spoken "Jump!" and the next (milliseconds).
+const JUMP_WORD_EVERY: int = 20000
 ## From where a card looks at the car.
 const CAR_VIEW: Vector3 = Vector3(4, 3, 5)
 ## The click area of a thing, and of a house.
@@ -80,6 +82,7 @@ var _turning_cam: TurningCamera
 var _nav: NavigationRegion3D
 var _pending_enter: bool = false
 var _last_input_ms: int = 0
+var _next_jump_word: int = 0
 var _taught_car: bool = false
 var _word_places: Dictionary[StringName, Array] = {}
 
@@ -295,7 +298,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed(&"use"):
 			door.pick_focused()
 		return
-	if event.is_action_pressed(&"use"):
+	# Space is in both: on foot he jumps, in the car it means "get out".
+	if event.is_action_pressed(&"jump") and not car.driving:
+		_jump()
+	elif event.is_action_pressed(&"use"):
 		if car.driving:
 			exit_car()
 		elif _beside_car():
@@ -306,6 +312,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				on_pickable_clicked(thing)
 	elif event.is_action_pressed(&"horn") and car.driving:
 		car.honk()
+
+
+func _jump() -> void:
+	if is_busy() or not hero.jump() or Speech.is_speaking():
+		return
+	# He hears the word for what he does, now and then.
+	var now: int = Time.get_ticks_msec()
+	if now >= _next_jump_word:
+		_next_jump_word = now + JUMP_WORD_EVERY
+		Speech.line("line:jump")
 
 
 func _on_ground_clicked(point: Vector3) -> void:
@@ -362,6 +378,7 @@ func _beside_car() -> bool:
 func enter_car() -> void:
 	_pending_enter = false
 	hero.stop()
+	hero.land()
 	hero.visible = false
 	hero.process_mode = Node.PROCESS_MODE_DISABLED
 	car.driving = true

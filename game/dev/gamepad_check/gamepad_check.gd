@@ -37,7 +37,7 @@ const AXIS_NAMES: Dictionary[JoyAxis, String] = {
 	JOY_AXIS_TRIGGER_RIGHT: "RT",
 }
 const ACTIONS: Array[StringName] = [
-	&"move_left", &"move_right", &"move_up", &"move_down", &"use", &"horn", &"pause"
+	&"move_left", &"move_right", &"move_up", &"move_down", &"use", &"jump", &"horn", &"pause"
 ]
 const SEEN_COLOR: Color = Color(0.55, 0.85, 0.55)
 const PRESSED_COLOR: Color = Color(1.0, 0.85, 0.3)

@@ -1,7 +1,7 @@
 class_name Walker
 extends CharacterBody3D
 ## Somebody on two feet, the boy or Tygrytsa: a solid body that gathers speed, brakes, turns into its way,
-## leans, keeps its feet on slopes and goes round whoever stands in the way. Its steps are made by
+## leans, keeps its feet on slopes, goes round whoever stands in the way, and can jump. Its steps are made by
 ## PeopleGait from the speed it really has. Hero and Companion decide where to go.
 
 const RUN: float = 3.6
@@ -16,6 +16,11 @@ const LOOK: float = 1.5
 const DODGES: Array[float] = [30.0, 60.0, 90.0]
 ## It leans into speeding up and into bends, at most this much (radians).
 const MAX_LEAN: float = 0.14
+## A jump: how high (metres), how long in the air, and the bend of the knees before and after (seconds).
+const JUMP_HIGH: float = 0.75
+const JUMP_LONG: float = 0.62
+const JUMP_PUSH: float = 0.07
+const JUMP_LAND: float = 0.18
 
 var _body: Node3D
 var _model: Node3D
@@ -25,6 +30,8 @@ var _side: float = 1.0
 var _shape: CollisionShape3D
 var _was_flat: Vector3 = Vector3.ZERO
 var _lean: Vector2 = Vector2.ZERO
+## Seconds since the jump began; INF: on the ground.
+var _jumped: float = INF
 
 
 ## The solid capsule and the holder that turns; the model is put into _body by the owner.
@@ -48,6 +55,47 @@ func pace() -> float:
 	return _flat(get_real_velocity()).length()
 
 
+## Jumps, also while running. Only what is seen of it leaves the ground: its body stays below, so nobody
+## jumps over a fence, into the water or onto something he can't get down from. False while in the air.
+func jump() -> bool:
+	if _jumped < JUMP_PUSH + JUMP_LONG or not is_on_floor():
+		return false
+	_jumped = 0.0
+	return true
+
+
+## Back on the ground at once (he gets into the car in the middle of a jump).
+func land() -> void:
+	_jumped = INF
+	_body.position.y = 0.0
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	if gait != null:
+		gait.air = 0.0
+		gait.squat = 0.0
+
+
+func _fly(delta: float) -> void:
+	if _jumped == INF:
+		return
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	var was: float = _jumped - JUMP_PUSH
+	_jumped += delta
+	var up: float = _jumped - JUMP_PUSH
+	var k: float = clampf(up / JUMP_LONG, 0.0, 1.0)
+	var down: float = (up - JUMP_LONG) / JUMP_LAND
+	_body.position.y = JUMP_HIGH * 4.0 * k * (1.0 - k)
+	if gait != null:
+		gait.air = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.7, 1.0, k))
+		if up < 0.0:
+			gait.squat = 0.8 * _jumped / JUMP_PUSH
+		else:
+			gait.squat = 0.8 * maxf(0.0, 1.0 - k * 5.0) if k < 0.8 else sin(PI * clampf(down, 0.0, 1.0))
+		if was < JUMP_LONG and up >= JUMP_LONG:
+			gait.stepped.emit()
+	if down >= 1.0:
+		land()
+
+
 ## One step of moving: `wish` is the velocity it would like (flat). Call once each physics frame.
 func _go(delta: float, wish: Vector3) -> void:
 	var flat: Vector3 = _flat(velocity)
@@ -63,6 +111,7 @@ func _go(delta: float, wish: Vector3) -> void:
 	if wish.length() > 0.1:
 		_turn_to(wish, delta)
 	_lean_into(delta)
+	_fly(delta)
 
 
 func _turn_to(way: Vector3, delta: float) -> void:

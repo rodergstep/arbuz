@@ -183,10 +183,12 @@ func solids(town: HarbourTown) -> void:
 			solid(tree[0], tree[1], tree[3], tree[2])
 	for lamp: Vector2 in lamps:
 		solid("lamp", lamp)
-		_prop("lamp", lamp)
+		SeeThrough.watch(_prop("lamp", lamp))
 	for row: Array in FURNITURE:
 		solid(row[0], row[1], row[2])
-		_prop(row[0], row[1], row[2])
+		var thing: MeshInstance3D = _prop(row[0], row[1], row[2])
+		if thing.get_aabb().size.y > 1.6:
+			SeeThrough.watch(thing)
 	var ring: PackedVector2Array = PackedVector2Array()
 	for k: int in 14:
 		ring.append(HarbourLand.POND + Vector2.from_angle(TAU * k / 14.0) * 2.4)

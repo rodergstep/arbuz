@@ -4,7 +4,7 @@ extends SceneTree
 ## 64x64 screen). Scenarios run on their own, so several can go at once:
 ## --town=england checks the other town.
 ## godot --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_controls.gd -- --case=map|walk|hold|drive|cards|keyboard
+##   --script res://tools/check_controls.gd -- --camera=north --case=map|walk|hold|drive|cards|keyboard
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
