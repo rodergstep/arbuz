@@ -49,6 +49,8 @@ static func make(thing: StringName) -> Node3D:
 			_cloud(root)
 		&"moon":
 			_moon(root)
+		&"puddle":
+			root.add_child(Puddle.make_water(Puddle.IN_CARD, func(_p: Vector2) -> float: return 0.0))
 		&"table":
 			_table(root)
 		_:
@@ -59,7 +61,7 @@ static func make(thing: StringName) -> Node3D:
 	return root
 
 
-## Those that move have their moving part apart ("Leaf", "Hand", wings).
+## Those that move have their moving part apart ("Leaf", "Hand", "Hang", wings).
 static func _real(root: Node3D, thing: String) -> void:
 	match thing:
 		"bird_flying":
@@ -89,6 +91,12 @@ static func _real(root: Node3D, thing: String) -> void:
 			var hand: MeshInstance3D = _part(root, "clock_hand")
 			hand.name = "Hand"
 			hand.position = Vector3(0, 0.98, 0.094)
+		"swing":
+			# What hangs turns round the beam ("Hang").
+			_part(root, thing)
+			var hang: MeshInstance3D = _part(root, "swing_seat")
+			hang.name = "Hang"
+			hang.position.y = Swing.HIGH
 		"bus":
 			# The town's own red bus, at the size of the scenes.
 			var bus: MeshInstance3D = _part(root, thing)

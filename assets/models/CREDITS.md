@@ -29,7 +29,7 @@ The hata, trees, poplar, wattle fence, grass, flowers, the car, hats, paint pots
 café table, planter, kerb, quay, river ferry and its ramp: `tools/blender/build_england.py`; the cow, sheep, pig and
 loaf: `tools/blender/farm_animals.py`; the festival balloons, cake, table, flag and pole: `tools/blender/party.py`; the bridges,
 boat, gate, well sweep, stork nest, plank door, reeds, bank stones, wheat, pumpkin and yellow flower:
-`tools/blender/river_things.py`; the windmill, rail fence, boulders, far wheat, rock outcrops, village barn, shed, cellar, woodpile, cabbages and lily pads: `tools/blender/land_things.py`; the teddy, kite, star, umbrella and teapot: `tools/blender/treasures.py`; the cat, lion and bird: `tools/blender/card_animals.py`; the food,
+`tools/blender/river_things.py`; the windmill, rail fence, boulders, far wheat, rock outcrops, village barn, shed, cellar, woodpile, cabbages and lily pads: `tools/blender/land_things.py`; the swing: `tools/blender/play_things.py`; the teddy, kite, star, umbrella and teapot: `tools/blender/treasures.py`; the cat, lion and bird: `tools/blender/card_animals.py`; the food,
 sun, door, letter, clock, toy train, cup, arrows, newspaper, shoes and the butterfly's body: `tools/blender/card_things.py`), and so is the cloth texture
 (`tools/prepare_textures.py`); the bucket and basket there are the scans listed above.
 

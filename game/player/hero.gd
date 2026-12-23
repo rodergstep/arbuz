@@ -31,6 +31,8 @@ var _tries: int = 0
 var _way_yaw: float = 0.0
 var _let_go: float = INF
 var _turned_back: bool = false
+## The swing he sits on.
+var _seat: Swing
 
 
 func _ready() -> void:
@@ -48,6 +50,7 @@ func _ready() -> void:
 
 
 func go_to(point: Vector3) -> void:
+	get_off()
 	# While the button is held this comes many times a second: only a new goal starts the patience anew.
 	if not _has_target or _path.end().distance_to(point) > 1.0:
 		_nearest = INF
@@ -72,6 +75,10 @@ func _physics_process(delta: float) -> void:
 	var input: Vector2 = Vector2.ZERO
 	if keyboard_enabled:
 		input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	if _seat != null:
+		if input.length() <= 0.1:
+			return  # The swing moves him.
+		get_off()
 	var wish: Vector3 = Vector3.ZERO
 	if input.length() > 0.1:
 		_has_target = false
@@ -81,6 +88,62 @@ func _physics_process(delta: float) -> void:
 	_let_go = 0.0 if input.length() > 0.1 else _let_go + delta
 	_go(delta, wish)
 	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
+
+
+## Sits down on a swing. Only what is seen of him swings: he himself stays in the middle, so the camera and
+## Tygrytsa keep still.
+func sit(swing: Swing) -> void:
+	stop()
+	land()
+	velocity = Vector3.ZERO
+	_shape.disabled = true
+	global_position = Land.place(Vector3(swing.global_position.x, 0, swing.global_position.z))
+	_seat = swing
+	swing.take(self)
+
+
+func is_seated() -> bool:
+	return _seat != null
+
+
+## Down from the swing, to a free place in front of it; nothing happens when he doesn't sit.
+func get_off() -> void:
+	if _seat == null:
+		return
+	var swing: Swing = _seat
+	_seat = null
+	swing.let_go()
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	if gait != null:
+		gait.ride = 0.0
+	_body.transform = Transform3D(Basis(Vector3.UP, swing.global_rotation.y + PI), Vector3.ZERO)
+	global_position = TownPaths.place_beside(self, global_position, swing.step(), [get_rid()])
+	_shape.disabled = false
+	_let_go = INF
+
+
+## The swing puts him on its seat; `legs`: 1 stretched out in front, -1 pulled in.
+func ride(seat: Transform3D, legs: float) -> void:
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	if gait == null:
+		return
+	gait.ride = 1.0
+	gait.legs = legs
+	var turned: Basis = seat.basis.orthonormalized() * Basis(Vector3.UP, PI)
+	_body.global_transform = Transform3D(turned, seat.origin - turned.y * gait.seat_height() * _model.scale.y)
+	PeopleModel.move(_model, 0.0)
+
+
+## From the swing Space only gets him down.
+func jump() -> bool:
+	if _seat != null:
+		get_off()
+		return false
+	return super.jump()
+
+
+func pace() -> float:
+	return 0.0 if _seat != null else super.pace()
 
 
 ## Which way he looks (radians, like PlayCamera.yaw).

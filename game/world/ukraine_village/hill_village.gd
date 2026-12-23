@@ -58,6 +58,12 @@ func _configure() -> void:
 		[&"dog", land.on(0.4, 8.4)],
 		[&"house", land.on(4, 4)],
 	]
+	toy_spots = [
+		[&"puddle", land.on(-7.0, 9.0), Vector2(1.5, 1.0)],
+		[&"puddle", land.on(-27.3, -3.4), Vector2(1.6, 1.1)],
+		[&"puddle", land.on(-7.4, 36.2), Vector2(1.7, 1.2)],
+		[&"swing", land.on(-16.4, 14.0), 180.0],
+	]
 	places = {
 		&"postman": land.on(-17.5, 5.2),
 		&"meet_postman": land.on(-16.4, 7.4),
@@ -115,8 +121,11 @@ func _plan_plants() -> void:
 	var away: Vector3 = land.river.points[maxi(dock - FerryTrip.SAIL, 0)]
 	for spot: Vector3 in places.values() + [hero_start, car_start, FerryTrip.berth(land), away]:
 		plants.keep_clear.append(Vector2(spot.x, spot.z))
-	for row: Array in treasures + learning_spots + click_things:
+	for row: Array in treasures + learning_spots + click_things + toy_spots:
 		plants.keep_clear.append(Vector2(row[1].x, row[1].z))
+	for toy: Array in toy_spots:
+		if toy[0] == &"puddle":
+			plants.pools.append(Vector3(toy[1].x, toy[1].z, maxf(toy[2].x, toy[2].y)))
 	plants.plan()
 
 

@@ -70,6 +70,7 @@ const PROPS: Array[String] = [
 	"sun_hat",
 	"crown",
 	"ball",
+	"swing",
 	"bulb_horn",
 	"bell",
 	"paint_pot_red",

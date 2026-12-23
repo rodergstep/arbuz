@@ -3,7 +3,7 @@ extends Node3D
 ## What both towns share: the hero, his car, Tygrytsa, the camera, input, and the quest's stage (QuestRunner
 ## calls it). A town sets its layout in _configure() and builds its land, houses and life in the _build_*
 ## methods (HillVillage, HarbourTown). What happens there has a part of its own, a child node each:
-## DoorQuestions, FindAndCount, Talks, TreasureHunt, Soundscape and TownScreens.
+## DoorQuestions, FindAndCount, Talks, TreasureHunt, Toys, Soundscape and TownScreens.
 
 const VILLAGE: String = "res://game/world/ukraine_village/hill_village.tscn"
 const ENGLAND: String = "res://game/world/england/harbour_town.tscn"
@@ -44,6 +44,8 @@ var door_words: Array[StringName] = []
 var click_things: Array[Array] = []
 ## Hidden treasures to find freely: [word id, position], tucked behind houses and fields.
 var treasures: Array[Array] = []
+## Toys to play with (Toys): puddles, a swing. The ball is one of the click_things.
+var toy_spots: Array[Array] = []
 ## Places that teach a word when he walks or drives past: [word, position, radius, camera offset].
 var learning_spots: Array[Array] = []
 ## Tygrytsa says this when the town opens.
@@ -78,6 +80,7 @@ var questions: DoorQuestions
 var finding: FindAndCount
 var talks: Talks
 var treasure_hunt: TreasureHunt
+var toys: Toys
 var screens: TownScreens
 var quest: QuestRunner
 ## Set by DayNight and Weather.
@@ -160,6 +163,9 @@ func _ready() -> void:
 	questions.setup(self)
 	_build_actors()
 	_build_clickables()
+	toys = Toys.new()
+	add_child(toys)
+	toys.setup(self, toy_spots)
 	var life: TownLife = TownLife.new()
 	add_child(life)
 	life.setup(self)
@@ -328,7 +334,7 @@ func _build_pointer() -> void:
 	pointer = PointerInput.new()
 	add_child(pointer)
 	pointer.ground_clicked.connect(_on_ground_clicked)
-	pointer.ground_held.connect(_on_ground_clicked)
+	pointer.ground_held.connect(_on_ground_held)
 	pointer.pickable_clicked.connect(on_pickable_clicked)
 	pointer.card_hovered.connect(questions.door.hover)
 	pointer.any_input.connect(_on_any_input)
@@ -385,15 +391,23 @@ func _on_ground_clicked(point: Vector3) -> void:
 	if is_busy():
 		return
 	_pending_enter = false
+	toys.forget()
 	if car.driving:
 		car.drive_to(point)
 	else:
 		hero.go_to(point)
 
 
+## Small hands press long: a press on a toy is still a click on it.
+func _on_ground_held(point: Vector3) -> void:
+	if not toys.is_held():
+		_on_ground_clicked(point)
+
+
 func on_pickable_clicked(area: Area3D) -> void:
 	if is_busy():
 		return
+	toys.forget()
 	if area is PasswordCard:
 		questions.door.pick(area)
 	elif area is CollectItem:
@@ -402,6 +416,8 @@ func on_pickable_clicked(area: Area3D) -> void:
 		treasure_hunt.on_click(area)
 	elif area is Clickable and finding.target != null:
 		finding.on_find_click(area)
+	elif area is Clickable and toys.play(area):
+		_pending_enter = false
 	elif area is Clickable:
 		var thing: Clickable = area
 		thing.activate(false)
@@ -442,6 +458,7 @@ func _beside_car() -> bool:
 
 func enter_car() -> void:
 	_pending_enter = false
+	hero.get_off()
 	hero.stop()
 	hero.land()
 	_car_door_ms = Time.get_ticks_msec()

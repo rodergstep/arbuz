@@ -4,7 +4,7 @@ extends SceneTree
 ## bodies of the boy, Tygrytsa and the car are measured against everything solid. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_movement.gd -- --town=ukraine|england \
-##   --case=things|tour|drive|ball|together
+##   --case=things|tour|drive|ball|together|toys
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -63,6 +63,8 @@ func _run() -> void:
 			await _ball()
 		"together":
 			await _together()
+		"toys":
+			await _toys()
 		_:
 			_judge("unknown case", false)
 	print("MOVEMENT %s %s fails=%d" % [_town_name, _case, _fails])
@@ -357,6 +359,61 @@ func _touching(who: CharacterBody3D, mask: int) -> PackedStringArray:
 			out.append("%s at %s" % [body.name, part.global_position.snappedf(0.1)])
 		out.append(str(space.collide_shape(query, 16)))
 	return out
+
+
+## A click on every toy from a few metres away: he jumps into the puddle, swings and gets off, kicks the ball.
+func _toys() -> void:
+	(_town.get("learning").get("_taught") as Array).append_array([&"puddle", &"swing", &"ball"])
+	for toy: Node3D in (_town.get("toys") as Node3D).get_children():
+		await _start_beside(toy)
+		_town.call("on_pickable_clicked", toy)
+		if toy.get("word_id") == &"puddle":
+			await _wait_for(func() -> bool: return _hero.get("_jumped") != INF, 600)
+			await _wait_for(func() -> bool: return _hero.get("_jumped") == INF, 120)
+			_judge(
+				"he jumps into the puddle at %s" % toy.position.snappedf(0.1),
+				toy.call("holds", _spot_of(_hero))
+			)
+			continue
+		var seated: Callable = func() -> bool: return _hero.call("is_seated")
+		_judge("he sits on the swing", await _wait_for(seated, 900))
+		await _steps(120)
+		_town.call("on_pickable_clicked", toy)
+		_judge("he gets off by himself", await _wait_for(func() -> bool: return not seated.call(), 1800))
+		await _steps(5)
+		_judge("he stands beside it", _hero.global_position.distance_to(toy.call("step")) < 0.3)
+	for thing: Node in _town.get_children():
+		if thing is Area3D and thing.get("word_id") == &"ball":
+			var ball: Node3D = thing as Node3D
+			await _start_beside(ball)
+			var from: Vector3 = ball.global_position
+			_town.call("on_pickable_clicked", ball)
+			await _steps(240)
+			_judge("the ball rolls away", ball.global_position.distance_to(from) > 1.5)
+
+
+func _start_beside(toy: Node3D) -> void:
+	for far: float in [3.2, 4.0, 5.0]:
+		for turn: int in 8:
+			var spot: Vector3 = toy.global_position + Vector3(0, 0, far).rotated(Vector3.UP, TAU * turn / 8.0)
+			if _free(spot, 0.5):
+				_hero.global_position = _on_ground(spot)
+				_hero.velocity = Vector3.ZERO
+				await _steps(20)
+				return
+
+
+func _spot_of(who: Node3D) -> Vector3:
+	return who.global_position
+
+
+## True when it happened within so many steps.
+func _wait_for(happened: Callable, steps: int) -> bool:
+	for i: int in steps:
+		if happened.call():
+			return true
+		await physics_frame
+	return false
 
 
 ## Names and places of the solid things around a spot.

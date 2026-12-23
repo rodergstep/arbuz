@@ -75,7 +75,7 @@ gdlint game tests tools && gdformat -l 110 --check game tests tools
 python3 tools/check_content.py
 # sight check: nothing ever hides him or his car from the play camera (no window; --town=ukraine|england)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
-# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball|together; towns ukraine|england)
+# movement check: nobody goes through anything, nobody gets stuck (no window; cases things|tour|drive|ball|together|toys; towns ukraine|england)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/check_movement.gd -- --town=ukraine --case=tour
 # chapter check: plays the English chapters with real clicks on a fresh dev save (no window; --from= --stop=)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/play_chapters.gd
@@ -88,6 +88,8 @@ tools/build_mac.sh
 audio_gen/.venv-chatterbox/bin/python audio_gen/generate_voices.py
 # sounds: after changing tools/sounds/sounds.csv or a tune (sources: audio/CREDITS.md)
 python3 tools/sounds/build_sounds.py <folder with the sources> && python3 tools/sounds/build_music.py <Meta-open-sound checkout>
+# the toys' splashes and creaks, computed, no sources needed
+python3 tools/sounds/build_toys.py
 # models: rebuild the village's from their Blender script (which script makes what: assets/models/CREDITS.md)
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/build_village.py
 # regenerate the input map in project.godot

@@ -4,6 +4,9 @@ extends RigidBody3D
 ## It carries its Clickable with it, so the word, the card and the find task go where the ball goes. When
 ## it has rolled far from its place and nobody looks, it is back where it was.
 
+## Somebody kicked it.
+signal kicked
+
 const HOP: float = 1.1
 const FAR: float = 12.0
 const KICK_PAUSE: float = 0.35
@@ -63,8 +66,8 @@ func _ready() -> void:
 	global_position = _home + Vector3(0, _radius, 0)
 
 
-## Sent off along `way` by somebody who runs at `speed`.
-func kick(way: Vector3, speed: float) -> void:
+## Sent off along `way` by somebody who runs at `speed`; `hop`: how fast it goes up.
+func kick(way: Vector3, speed: float, hop: float = HOP) -> void:
 	way.y = 0.0
 	if way.length() < 0.1:
 		return
@@ -76,9 +79,10 @@ func kick(way: Vector3, speed: float) -> void:
 	apply_central_impulse(way * missing * mass)
 	if _pause <= 0.0:
 		_pause = KICK_PAUSE
-		apply_central_impulse(Vector3.UP * HOP * mass)
+		apply_central_impulse(Vector3.UP * hop * mass)
 		Sfx.play_at(&"ball", global_position)
 		EventLog.log_event(&"ball_kick")
+		kicked.emit()
 
 
 func _physics_process(delta: float) -> void:

@@ -65,6 +65,8 @@ var _ferry: float = INF
 ## Where swimming things float.
 var _water_y: float = 0.0
 var _alone: bool = false
+## The puddle's water, for its rings.
+var _pool: ShaderMaterial
 
 
 ## True when this sentence has a scene.
@@ -95,12 +97,13 @@ func show_sentence(sentence: String, camera: Camera3D) -> void:
 		remove_child(child)
 		child.queue_free()
 	_actors.clear()
+	_pool = null
 	_time = 0.0
 	var row: PackedStringArray = _scenes.get(sentence.strip_edges(), PackedStringArray())
 	if row.is_empty():
 		return
 	var ground: String = row[1].strip_edges()
-	_build_ground(ground)
+	_build_ground(ground, row[2].contains("puddle "))
 	_water_y = CardSet.RIVER_LEVEL if ground == "river" else 0.0
 	_has_bridge = row[2].contains("bridge ")
 	_ferry = INF
@@ -136,13 +139,13 @@ func _process(delta: float) -> void:
 # --- grounds -------------------------------------------------------------------------
 
 
-func _build_ground(kind: String) -> void:
+func _build_ground(kind: String, puddle: bool) -> void:
 	if kind == "farm":
 		for x: float in [-4.2, -2.1, 0.0, 2.1, 4.2]:
 			var fence: Node3D = Props.make(&"fence")
 			fence.position = Vector3(x, 0, -3.0)
 			add_child(fence)
-	CardSet.build(self, kind)
+	CardSet.build(self, kind, puddle)
 	if kind == "rain":
 		_add_rain()
 
@@ -204,6 +207,14 @@ func _add_actor(parts: PackedStringArray) -> void:
 	if thing == "ferry" and action == "stand":
 		_ferry = start.z + FERRY_EDGE
 	var actor: Dictionary = {"node": node, "action": action, "start": start, "walker": WALKERS.has(thing)}
+	if thing == "puddle":
+		_pool = (node.get_child(0) as MeshInstance3D).material_override
+	if action == "splash":
+		actor["drops"] = Puddle.make_drops(Puddle.DROPS_BIG, Puddle.FAST_BIG)
+		add_child(actor["drops"])
+		(actor["drops"] as Node3D).position = start + Vector3(0, 0.05, 0)
+	if action == "ride" and not _actors.is_empty():
+		actor["hang"] = (_actors[-1]["node"] as Node3D).find_child("Hang", true, false)
 	if thing == "duck":
 		actor["sinks"] = AnimalMoves.SWIMS
 	var animal: AnimalMoves = AnimalMoves.of(node)
@@ -357,6 +368,12 @@ func _animate(actor: Dictionary) -> void:
 		(actor["wing_r"] as Node3D).rotation.z = beat
 		(actor["wing_l"] as Node3D).rotation.z = -beat
 	var person: Node3D = node.get_meta("person") if node.has_meta("person") else null
+	if person != null and actor["action"] == "splash":
+		_jump_in(actor, person, t)
+		return
+	if person != null and actor["action"] == "ride" and actor.get("hang") != null:
+		_swing(actor, person, t)
+		return
 	if person != null and actor["action"] in ["wave", "say", "grow"]:
 		var player: AnimationPlayer = PeopleModel.player_of(person)
 		if player.has_animation(&"wave"):
@@ -422,6 +439,41 @@ func _animate(actor: Dictionary) -> void:
 			if hand != null:
 				hand.rotation.z = -floorf(t * 2.0) * TAU / 12.0
 			node.rotation.z = sin(t * PI * 2.0) * 0.02
+
+
+## Jumps up and down in the puddle: each time the water flies.
+func _jump_in(actor: Dictionary, person: Node3D, t: float) -> void:
+	const ROUND: float = 1.7
+	const UP: float = 0.62
+	var node: Node3D = actor["node"]
+	var gait: PeopleGait = person.get_meta(PeopleModel.GAIT)
+	var at: float = fmod(t, ROUND)
+	var k: float = clampf((at - 0.2) / UP, 0.0, 1.0)
+	var down: float = at - 0.2 - UP
+	node.position.y = 2.4 * k * (1.0 - k)
+	gait.air = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.7, 1.0, k))
+	gait.squat = 0.8 * at / 0.2 if at < 0.2 else 0.9 * sin(PI * clampf(down / 0.3, 0.0, 1.0))
+	if down >= 0.0 and not actor.get("wet", false):
+		(actor["drops"] as CPUParticles3D).restart()
+		if _pool != null:
+			_pool.set_shader_parameter(&"rings", PackedVector4Array([Vector4(0, 0, t, 1.0)]))
+	actor["wet"] = down >= 0.0
+	if _pool != null:
+		_pool.set_shader_parameter(&"now", t)
+
+
+## Sits on the swing that stands there, to and fro.
+func _swing(actor: Dictionary, person: Node3D, t: float) -> void:
+	var node: Node3D = actor["node"]
+	var hang: Node3D = actor["hang"]
+	var gait: PeopleGait = person.get_meta(PeopleModel.GAIT)
+	var turn: float = t * sqrt(9.8 / Swing.LONG)
+	hang.rotation.x = -0.42 * sin(turn)
+	gait.ride = 1.0
+	gait.legs = cos(turn)
+	var seat: Transform3D = hang.global_transform.translated_local(Vector3(0, -Swing.LONG, 0))
+	seat.origin -= seat.basis.y * gait.seat_height() * person.scale.y
+	node.global_transform = seat
 
 
 ## Along the path from start to end (looping; "arrive" stops at the end for a while), facing

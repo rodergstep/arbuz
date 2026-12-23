@@ -57,6 +57,15 @@ const SHAPES: Dictionary[String, Array] = {
 	"taxi": [["box", 1.95, 1.6, 4.1]],
 	"bench": [["box", 1.8, 0.95, 0.65]],
 	"cafe_table": [["box", 1.9, 1.0, 0.8]],
+	# Four legs, and the seat that hangs between them.
+	"swing":
+	[
+		["post", 0.12, 2.4, -1.24, -0.62],
+		["post", 0.12, 2.4, -1.24, 0.62],
+		["post", 0.12, 2.4, 1.24, -0.62],
+		["post", 0.12, 2.4, 1.24, 0.62],
+		["box", 0.9, 0.7, 0.34],
+	],
 	"cake_table": [["post", 1.1, 0.9]],
 	"planter": [["box", 2.0, 0.8, 0.6]],
 	"party_pole": [["post", 0.17, 2.9]],

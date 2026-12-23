@@ -4,6 +4,9 @@ extends CharacterBody3D
 ## leans, keeps its feet on slopes, goes round whoever stands in the way, and can jump. Its steps are made by
 ## PeopleGait from the speed it really has. Hero and Companion decide where to go.
 
+## Back on the ground after a jump.
+signal landed
+
 const RUN: float = 3.6
 const ACCEL: float = 11.0
 const BRAKE: float = 15.0
@@ -92,6 +95,7 @@ func _fly(delta: float) -> void:
 			gait.squat = 0.8 * maxf(0.0, 1.0 - k * 5.0) if k < 0.8 else sin(PI * clampf(down, 0.0, 1.0))
 		if was < JUMP_LONG and up >= JUMP_LONG:
 			gait.stepped.emit()
+			landed.emit()
 	if down >= 1.0:
 		land()
 
