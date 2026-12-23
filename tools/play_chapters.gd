@@ -357,7 +357,7 @@ func _ahead(goal: Vector3) -> Vector2:
 			# What he has just clicked by mistake he now clicks beside.
 			for aside: float in [0.0, 200.0, -200.0, 340.0, -340.0]:
 				var beside: Vector2 = spot + Vector2(aside, 0)
-				if ALBUM.has_point(beside):
+				if _on_button(beside):
 					continue
 				if aside == 0.0 or ((_dodge > 0 or _is_known(spot)) and SCREEN.has_point(beside)):
 					var thing: Object = (_town.get("pointer") as Node).call("_pick", beside)
@@ -369,7 +369,7 @@ func _ahead(goal: Vector3) -> Vector2:
 		_short -= 1
 		for flat: Vector3 in way:
 			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
-			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on) or ALBUM.has_point(step_on):
+			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on) or _on_button(step_on):
 				continue
 			if (_town.get("pointer") as Node).call("_pick", step_on) == null and _leads_on(step_on):
 				return step_on
@@ -391,7 +391,7 @@ func _ahead(goal: Vector3) -> Vector2:
 	# His car is there, or that did not move him: anywhere else, as a child would.
 	for i: int in 40:
 		var any: Vector2 = SCREEN.position + Vector2(randf(), randf()) * SCREEN.size
-		if ALBUM.has_point(any):
+		if _on_button(any):
 			continue
 		if (_town.get("pointer") as Node).call("_pick", any) == null and _leads_on(any):
 			_random += 1
