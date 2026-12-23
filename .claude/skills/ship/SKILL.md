@@ -2,7 +2,7 @@
 name: ship
 model: inherit
 effort: medium
-agents: [explorer]
+agents: [explorer, qa]
 description: >
   Use to finish a reviewed feature: re-run the full gate, build and smoke-run the game, write the
   changelog, promote the lasting artifacts (spec, SAD, ADRs, contracts), clean up the temporary
@@ -38,14 +38,16 @@ Questions follow [`../_shared/ask-style.md`](../_shared/ask-style.md).
 6. **Clean up temporary artifacts.** Delete `idea.md`, `tasks/`, `tasks.json`, `_review/`, `contracts/contract-check.md`, and the now-promoted `adr/` and `contracts/` folders under `docs/features/<slug>/`. They live on in git history. List what was deleted in the handoff.
 7. **Roadmap.** If `docs/roadmap.md` exists, mark the feature shipped.
 8. **Commit** on the feature branch (never the default branch) per [`../_shared/write-and-commit.md`](../_shared/write-and-commit.md): `ship: <slug> changelog`, `ship: <slug> promote artifacts`, `ship: <slug> cleanup`, `ship: <slug> roadmap` (skipped when nothing changed).
-9. **PR.** Write the body from [`./templates/pr-body.md`](./templates/pr-body.md) to `build/pr-<slug>.md`. Remote is GitHub (`origin`): **propose** `git push -u origin <branch>` and `gh pr create --base main --body-file build/pr-<slug>.md`. Run them only after the human says go. Never merge. The body suggests `@codex review` for an external AI review; posting it is the human's call.
-10. **Handoff** per [`../_shared/handoff.md`](../_shared/handoff.md), terminal variant: what was verified and what was not, the build path, what was promoted and deleted, the commits, and the PR command or URL. Run next: merge (the human's call), then `/playtest <slug>` after the first sessions with the child.
+9. **Local QA.** Run the [`qa`](../../agents/qa.md) agent on the committed branch per [`../_shared/local-qa.md`](../_shared/local-qa.md). No push and no PR before `QA_PASS`; this applies on every route, `quick` too.
+10. **PR.** Write the body from [`./templates/pr-body.md`](./templates/pr-body.md) to `build/pr-<slug>.md`. Remote is GitHub (`origin`): **propose** `git push -u origin <branch>` and `gh pr create --base main --body-file build/pr-<slug>.md`. Run them only after the human says go. Never merge. The body carries the QA verdict. <!-- CODEX PAUSED: The body suggests `@codex review` for an external AI review; posting it is the human's call. -->
+11. **Handoff** per [`../_shared/handoff.md`](../_shared/handoff.md), terminal variant: what was verified and what was not, the build path, what was promoted and deleted, the commits, and the PR command or URL. Run next: merge (the human's call), then `/playtest <slug>` after the first sessions with the child.
 
 ## Definition of Done
 
 - The full gate is green; the build was produced or its absence is stated with the reason.
 - The feature was exercised beyond unit tests (playthrough and/or windowed run), or the gap is stated.
 - `CHANGELOG.md` has an entry; ADRs and contracts are promoted; temporary artifacts are deleted; all committed on the feature branch.
+- The `qa` agent returned `QA_PASS` for the commit being pushed.
 - A PR body exists and the push/PR command was proposed (or run with the human's go-ahead).
 
 ## Anti-patterns

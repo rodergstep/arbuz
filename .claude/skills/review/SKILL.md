@@ -8,15 +8,15 @@ description: >
   contracts and the toddler-UX rules before shipping. Triggers on "review {slug}", "code review
   {slug}", "is {slug} ready to ship", "/review {slug}", "переглянь зміни {slug}", "код-рев'ю фічі
   {slug}". Dispatches the reviewer subagent over the whole feature diff (stage 1 spec, contracts
-  and child safety; stage 2 quality, toddler UX, performance), adds a Codex cross-vendor pass on
-  the full route, and resolves each cited finding with you. Refuses if nothing is implemented.
+  and child safety; stage 2 quality, toddler UX, performance)
+  and resolves each cited finding with you. Refuses if nothing is implemented.
 ---
 
 # Skill: review
 
 The independent review gate. After `implement` has written and committed the code (on `standard` and `full`; `quick` skips review), `review` looks at the **whole change at once, with fresh eyes**. The per-task smoke check proves each task loads; review asks whether the feature as a whole does what the spec says, keeps the save and word contracts, and is safe and pleasant for a three-year-old.
 
-It uses the clean-context discipline in [`../_shared/critic.md`](../_shared/critic.md), the read-only [`reviewer`](../../agents/reviewer.md) agent, and on the full route a Codex pass per [`../_shared/codex-review.md`](../_shared/codex-review.md). Questions follow [`../_shared/ask-style.md`](../_shared/ask-style.md).
+It uses the clean-context discipline in [`../_shared/critic.md`](../_shared/critic.md), the read-only [`reviewer`](../../agents/reviewer.md) agent. <!-- CODEX PAUSED: and on the full route a Codex pass per ../_shared/codex-review.md --> Questions follow [`../_shared/ask-style.md`](../_shared/ask-style.md).
 
 ## Inputs
 
@@ -32,7 +32,7 @@ It uses the clean-context discipline in [`../_shared/critic.md`](../_shared/crit
    - **stage 1** (blocks ship): AC compliance; the end-to-end trace of the whole §4/§5 set (not only the trailers); contract fidelity; save compatibility; child safety and privacy.
    - **stage 2** (usually non-blocking): conventions and patterns, toddler UX, performance budget, content.
    For a large diff, fan out one reviewer per stage and merge.
-4. **Codex pass** when [`../_shared/codex-review.md`](../_shared/codex-review.md) says so. Merge its cited findings tagged `source: codex`.
+4. **Codex pass:** paused, skip it ([`../_shared/codex-review.md`](../_shared/codex-review.md)). <!-- CODEX PAUSED: run it when that file says so; merge its cited findings tagged `source: codex`. -->
 5. **Resolve each finding with the human, writing as you go.** Before the first question, create `docs/features/<slug>/_review/review-<date>.md` (scope, diff stat, gate `pending`). After **each** resolution append the finding and its verdict. Options: **Fix now** (a follow-up task back through `/implement`) / **Defer** (spec §8 row with owner and due) / **Not an issue** (record why). Never ship with an open stage-1 finding.
 6. **Finalize** the record with `PASS` or `CHANGES REQUESTED`.
 7. **Commit** per [`../_shared/write-and-commit.md`](../_shared/write-and-commit.md): `review: <slug> review-<date>.md` (and `review: <slug> spec.md deferred findings` if a Defer changed the spec).
@@ -40,7 +40,7 @@ It uses the clean-context discipline in [`../_shared/critic.md`](../_shared/crit
 
 ## Definition of Done
 
-- The clean-context reviewer ran over the whole feature diff; on full, Codex ran too (or its absence is recorded).
+- The clean-context reviewer ran over the whole feature diff. <!-- CODEX PAUSED: on full, Codex ran too (or its absence is recorded). -->
 - The whole §4 story set and §5 AC set was traced spec → flows → contracts → tasks → code and test.
 - Contract drift was checked when contracts were touched.
 - Every finding is resolved; no open stage-1 finding.
@@ -53,10 +53,12 @@ It uses the clean-context discipline in [`../_shared/critic.md`](../_shared/crit
 - **Trusting the trailers as the full AC set.** An AC no task claimed is the most dangerous gap.
 - **Waving through a save-format change without a fixture test.** Old saves must load; that is stage 1.
 - **Judging toddler UX by adult taste.** Check against the design-system rules (voiced instruction, no fail state, target size, hint ladder), not preference.
+<!-- CODEX PAUSED
 - **Letting the two reviewers vote.** Codex and Claude disagreeing is a reason to look closer; the human decides.
+-->
 
 ## References
 
 - [`./references/review-dimensions.md`](./references/review-dimensions.md): dimensions and dispatch shape.
-- [`../_shared/codex-review.md`](../_shared/codex-review.md): the cross-vendor pass.
+- [`../_shared/codex-review.md`](../_shared/codex-review.md): the cross-vendor pass (paused).
 - [`../_shared/critic.md`](../_shared/critic.md): clean-context dispatch discipline.

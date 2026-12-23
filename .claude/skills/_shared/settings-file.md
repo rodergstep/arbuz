@@ -43,7 +43,7 @@ cmd_test_unit: ""          # empty = autodetect (GUT headless, see implement/ref
 cmd_lint: ""
 cmd_vet: ""
 cmd_export: ""             # empty = autodetect from export_presets.cfg
-codex_review: auto         # auto (full route only) | always | never
+codex_review: never        # CODEX PAUSED: ignored for now, was auto. auto (full route only) | always | never
 model_implementer: sonnet  # per-role model; inherit = session model
 model_reviewer: opus
 judgment_model: opus       # haiku | sonnet | opus | fable | inherit | full model id — all judgment agents
@@ -65,7 +65,7 @@ effort_reviewer: high
   where you are.
 - **`godot_bin`** — path to the Godot 4.7 binary when it isn't on PATH.
 - **`cmd_*`** — explicit command overrides. Empty is better: detection reads the repo.
-- **`codex_review`** — when `review` also runs a Codex pass → `codex-review.md`.
+- **`codex_review`** — when `review` also runs a Codex pass → `codex-review.md`. Paused: ignored for now.
 - **`model_*` / `effort_*`** — per-role model and effort for the execution agents and the reviewer.
 - **`judgment_model`** — one switch for all judgment agents; `opus` default is a floor, not a pin.
 

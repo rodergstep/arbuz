@@ -59,7 +59,7 @@ when no core system, autoload API or scene architecture changes.
 | `contracts` | only if a contract changes | skip offered if N/A | yes + `contract-checker` |
 | `tasks` | yes (often 1–3 tasks) | yes | yes |
 | `implement` | yes | yes | yes |
-| `review` | skipped (the parent plays the build) | yes | yes + Codex cross-review |
+| `review` | skipped (the parent plays the build) | yes | yes <!-- CODEX PAUSED: + Codex cross-review --> |
 | `ship` | yes | yes | yes |
 | `playtest` | — | when the feature reaches a gate | yes |
 
