@@ -22,6 +22,11 @@ const SEW_SECONDS: float = 1.4
 const STAR_SECONDS: float = 0.7
 
 var is_open: bool = false
+## It opens by itself in a moment: until then there is no button.
+var coming: bool = false:
+	set(value):
+		coming = value
+		show_button(not coming)
 
 var _map_button: BigButton
 var _page: Control
@@ -34,6 +39,7 @@ var _places: Array[MapPlace] = []
 ## Where the car is on the road, counted in places.
 var _car_at: float = 0.0
 var _car_tween: Tween
+var _sewing: Tween
 var _next: int = 0
 var _leaving: bool = false
 var _was_paused: bool = false
@@ -75,7 +81,7 @@ func _ready() -> void:
 
 ## The button steps aside while something else owns the screen.
 func show_button(on: bool) -> void:
-	_map_button.visible = on and not is_open
+	_map_button.visible = on and not is_open and not coming
 
 
 ## From the button in the corner: he looks, and closes it or drives on.
@@ -91,6 +97,7 @@ func open() -> void:
 func travel() -> void:
 	if is_open:
 		return
+	coming = false
 	_open(false)
 	_present()
 
@@ -193,7 +200,8 @@ func _present() -> void:
 		await _pause(STAR_SECONDS + 0.2)
 		if _show != show_now or i + 1 >= _places.size():
 			continue
-		_board.create_tween().tween_property(_road, "sewn", float(i + 1), SEW_SECONDS)
+		_sewing = _board.create_tween()
+		_sewing.tween_property(_road, "sewn", float(i + 1), SEW_SECONDS)
 		_drive_car(float(i), SEW_SECONDS)
 		await _pause(SEW_SECONDS)
 		if _show != show_now:
@@ -237,6 +245,8 @@ func _leave() -> void:
 		if Journey.is_done(i):
 			Journey.give_star(i)
 		_places[i].show_state(true, Journey.is_done(i))
+	if _sewing != null:
+		_sewing.kill()
 	_road.sewn = float(_next)
 	_places[_next].call_him(0)
 	_places[_next].hop()
@@ -273,12 +283,12 @@ func _wake() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_open and not PauseOverlay.active and event.is_pressed():
+	if is_open and not _is_covered() and event.is_pressed():
 		_wake()
 
 
 func _process(delta: float) -> void:
-	if not is_open or _leaving or PauseOverlay.active or Speech.is_speaking():
+	if not is_open or _leaving or _is_covered() or Speech.is_speaking():
 		return
 	_idle += delta
 	if _hints < HINTS.size() and _idle >= HINTS[_hints]:
@@ -290,8 +300,13 @@ func _process(delta: float) -> void:
 		_say_where()
 
 
-## Waits, and longer while the pause screen is up.
+## The pause screen or the parents' screen is up: the map stands still under it.
+func _is_covered() -> bool:
+	return PauseOverlay.active or ParentScreen.active
+
+
+## Waits, and longer while another screen covers the map.
 func _pause(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true).timeout
-	while PauseOverlay.active:
+	while _is_covered():
 		await get_tree().process_frame

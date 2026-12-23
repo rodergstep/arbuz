@@ -167,9 +167,23 @@ func _play_all() -> void:
 ## The map's own play is in tools/capture_map.gd; here only how it sits in the town.
 func _play_map(album: Node) -> void:
 	var map: Node = _town.get("screens").get("map")
+	var world_was_off: bool = root.disable_3d
 	await _click(map.get("_map_button"))
 	_judge("a click on the map opens it", bool(map.get("is_open")) and paused)
 	_judge("the book steps aside", not (album.get("_book_button") as Control).visible)
+	# The parents' screen over it: nothing may go on underneath, and nothing stay stopped after it.
+	var parent: Node = _child("ParentScreen")
+	await _hold_parent_keys(3.4)
+	_judge("parents: their screen opens over the map", bool(parent.get("visible")))
+	map.set("_hints", 2)
+	map.set("_idle", 60.0)
+	await _wait(4.0)
+	_judge("the map waits under it", bool(map.get("is_open")) and not bool(map.get("_leaving")))
+	await _click(_find_text(parent, "Закрити"))
+	_judge("and is still there after it", bool(map.get("is_open")) and paused)
+	await _click(map.get("_cross"))
+	_judge("the world goes on and is drawn", not paused and root.disable_3d == world_was_off)
+	await _click(map.get("_map_button"))
 	await _click(map.get("_cross"))
 	_judge("its cross closes it", not bool(map.get("is_open")) and not paused)
 	_judge("the book is back", (album.get("_book_button") as Control).visible)

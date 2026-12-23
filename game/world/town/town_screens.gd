@@ -68,10 +68,11 @@ func _on_parent_closed() -> void:
 	pause.set_process_input(_title == null)
 	session.refresh_limit()
 	get_tree().paused = _was_paused or session.visible
+	_was_paused = false
 
 
 func _on_extend() -> void:
-	_was_paused = false
+	_was_paused = map.is_open  # The game still waits behind the map.
 	session.extend()
 	parent_screen.close()
 

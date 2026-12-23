@@ -9,6 +9,13 @@ extends SceneTree
 const CHAPTERS: Array[String] = [
 	"chapter1_bakery", "chapter2_balloons", "chapter3_animals", "chapter4_clock", "chapter5_festival"
 ]
+## Where the map must lead for each chapter.
+const PLACES: Dictionary[String, String] = {
+	"chapter2_balloons": "Toys",
+	"chapter3_animals": "Farm",
+	"chapter4_clock": "Clock",
+	"chapter5_festival": "Party",
+}
 const SCREEN: Rect2 = Rect2(60, 60, 1160, 650)
 ## The album book in one corner, the map in the other.
 const ALBUM: Rect2 = Rect2(1040, 0, 240, 200)
@@ -52,6 +59,7 @@ func _initialize() -> void:
 	)
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
+	save.call("mark_encountered", "chapter:prologue")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--pictures":
 			_pictures = true
@@ -122,8 +130,10 @@ func _travel() -> void:
 	var there: String = place.name
 	await _click(place.get_global_rect().get_center())
 	await _wait(3.0)
-	_fails += int(map.get("is_open") == true)
-	print("MAP to %s, open after: %s" % [there, map.get("is_open")])
+	var id: String = (_quest.get("chapter") as Resource).get("id")
+	var right: bool = PLACES.get(id, "Party") == there and not map.get("is_open")
+	_fails += int(not right)
+	print("MAP %s: to %s, then %s" % ["ok" if right else "FAIL", there, id])
 
 
 func _on_button(spot: Vector2) -> bool:
@@ -278,7 +288,7 @@ func _act(step: Resource) -> void:
 		_astray += 1
 		_dodge = 1
 		_remember(step)
-		if _busy():
+		if _busy() or not is_instance_valid(goal):  # Reached meanwhile.
 			return
 	# Not in sight, or something else is in front of it: go along the way there.
 	_heard = null

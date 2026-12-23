@@ -500,6 +500,7 @@ func car_position() -> Vector3:
 
 ## The map of his journey, as soon as nothing else is going on; back when he has clicked the way on.
 func show_journey() -> void:
+	screens.map.coming = true
 	await get_tree().process_frame  # The town is built and drawn by now.
 	while Speech.is_speaking() or learning.is_open() or screens.fading or get_tree().paused:
 		await get_tree().process_frame
