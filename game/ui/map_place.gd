@@ -9,7 +9,7 @@ const RISE: float = 56.0
 ## The pictures of tools/blender/render_map.py, and the ground point in them.
 const PICTURE: Vector2 = Vector2(360, 300)
 const FOOT: Vector2 = Vector2(180, 200)
-const LIGHT: Vector2 = Vector2(330, 226)
+const LIGHT: Vector2 = Vector2(300, 206)
 const STAR: float = 68.0
 const STAR_AT: Vector2 = Vector2(118, -14)
 
@@ -51,7 +51,7 @@ func _build(place: int) -> void:
 	_star.visible = false
 	add_child(_star)
 	light = _image(preload("res://assets/ui/goal_light.png"), LIGHT)
-	light.position = ground - LIGHT / 2.0 - Vector2(0, 14)
+	light.position = ground - LIGHT / 2.0
 	light.pivot_offset = LIGHT / 2.0
 	light.visible = false
 
@@ -110,8 +110,10 @@ func call_him(strength: int) -> void:
 	_breath = light.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	_breath.tween_property(light, "modulate:a", 1.0, 0.7)
 	_breath.parallel().tween_property(light, "scale", Vector2.ONE * swell, 0.7)
-	_breath.tween_property(light, "modulate:a", 0.65, 0.7)
+	_breath.tween_property(light, "modulate:a", 0.8, 0.7)
 	_breath.parallel().tween_property(light, "scale", Vector2.ONE, 0.7)
+	_breath.tween_interval(0.5)
+	_breath.tween_callback(hop)
 
 
 ## Its answer to a tap, and to being painted: a hop.

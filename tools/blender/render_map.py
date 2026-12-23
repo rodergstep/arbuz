@@ -14,6 +14,7 @@ import re
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -287,6 +288,23 @@ def sprite(place, bare, draft):
     bpy.context.object.is_shadow_catcher = True
 
 
+def clear_haze(name):
+    """The unseen ground under a toy darkens the whole picture a little: takes that away again, so the
+    picture has no edges and only the shadow is left."""
+    path = os.path.join(ui.ROOT, "assets", "ui", "map", name + ".png")
+    image = bpy.data.images.load(path, check_existing=False)
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    alpha = pixels.reshape(image.size[1], image.size[0], 4)[..., 3]
+    haze = max(alpha[0].max(), alpha[-1].max(), alpha[:, 0].max(), alpha[:, -1].max())
+    if haze < 0.5:
+        alpha[:] = np.clip((alpha - haze) / (1 - haze), 0, 1)
+        image.pixels.foreach_set(pixels)
+        image.filepath_raw, image.file_format = path, "PNG"
+        image.save()
+    print("HAZE", name, round(float(haze), 3))
+
+
 def button(draft):
     """The button in the corner: the map, unfolded a little, with a road and a star on it."""
     ui.setup(272, 272, 0.55, 2.3, 24 if draft else 96)
@@ -324,8 +342,6 @@ def button(draft):
         sheet("road", [(x + c * u - s * v, y + s * u + c * v) for u, v in ((-0.09, -0.035), (0.09, -0.035), (0.09, 0.035), (-0.09, 0.035))], 0.09, red)
     star = ui.prism("star", ui.star(5, 0.34, 0.165), 0, 0.09, ui.material("gold", (1.0, 0.62, 0.10), 0.3, 0.5), 0.035)
     star.location = (0.68, 0.10, 0.30)
-    bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, -0.02))
-    bpy.context.object.is_shadow_catcher = True
 
 
 def clip(points, edge, side):
@@ -356,3 +372,5 @@ if __name__ == "__main__":
             else:
                 sprite(one, wooden, rough)
             ui.render("map/" + one + ("_wood" if wooden else ""))
+            if one in PLACES:
+                clear_haze(one + ("_wood" if wooden else ""))
