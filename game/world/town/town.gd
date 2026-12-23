@@ -273,7 +273,6 @@ func _build_pointer() -> void:
 	pointer.ground_clicked.connect(_on_ground_clicked)
 	pointer.ground_held.connect(_on_ground_clicked)
 	pointer.pickable_clicked.connect(on_pickable_clicked)
-	pointer.hero_clicked.connect(_jump)
 	pointer.card_hovered.connect(questions.door.hover)
 	pointer.any_input.connect(_on_any_input)
 

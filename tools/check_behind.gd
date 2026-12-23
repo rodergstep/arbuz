@@ -160,28 +160,22 @@ func _hold(who: Node3D) -> void:
 	who.global_transform = start
 
 
-## Space and a click on him make him jump, standing and running; what is solid stays on the ground.
+## Space makes him jump, standing and running; what is solid stays on the ground.
 func _jump() -> void:
 	var body: Node3D = _hero.get("_body")
 	var model: Node3D = _hero.get("_model")
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var hand: int = skeleton.find_bone("hand_l")
-	for how: String in ["standing", "running", "clicked"]:
+	for how: String in ["standing", "running"]:
 		var ground: float = _hero.global_position.y
 		var from: Vector3 = _hero.global_position
 		if how == "running":
 			Input.action_press(&"move_up")
 			await _wait(0.6)
-		if how == "clicked":
-			var at: Vector2 = root.get_camera_3d().unproject_position(from + Vector3(0, 0.9, 0))
-			_mouse(at, true)
-			await process_frame
-			_mouse(at, false)
-		else:
-			var key: InputEventKey = InputEventKey.new()
-			key.physical_keycode = KEY_SPACE
-			key.pressed = true
-			Input.parse_input_event(key)
+		var key: InputEventKey = InputEventKey.new()
+		key.physical_keycode = KEY_SPACE
+		key.pressed = true
+		Input.parse_input_event(key)
 		var top: float = 0.0
 		var reach: float = 0.0
 		var rose: float = 0.0
