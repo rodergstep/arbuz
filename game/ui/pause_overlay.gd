@@ -45,6 +45,11 @@ func _build() -> void:
 	var breath: Tween = play.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	breath.tween_property(play, "scale", Vector2.ONE * 1.05, 1.1)
 	breath.tween_property(play, "scale", Vector2.ONE, 1.1)
+	_root.add_child(parent_hint())
+
+
+## The small line at the bottom for the parents (also on the title screen).
+static func parent_hint() -> Label:
 	var hint: Label = Label.new()
 	hint.text = PARENT_HINT
 	hint.theme_type_variation = &"ParentText"
@@ -54,7 +59,7 @@ func _build() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 28)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(hint)
+	return hint
 
 
 func set_paused(paused: bool) -> void:

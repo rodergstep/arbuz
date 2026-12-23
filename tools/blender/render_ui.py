@@ -1,5 +1,5 @@
 """Renders the interface's crafted pieces to assets/ui: learning card, album book, microphone, the open
-album, panel, picture frames, round buttons, country hoops, star sticker, door card and cloth buttons.
+album, panel, picture frames, round buttons, country hoops, star sticker, title sign, door card and cloth buttons.
 
 Run tools/paint_ui_cloth.py first, then:
 Blender --background --factory-startup --python tools/blender/render_ui.py -- [card book mic album panel ...]
@@ -370,6 +370,23 @@ def sticker():
     render("sticker_star")
 
 
+def title_sign():
+    """The game's name on the title screen, 760 x 150: gold letters on blue linen in a wooden frame."""
+    flat(760, 150, 0.6, 2.2)
+    box("cloth", (-3.6, -0.6, -0.1), (3.6, 0.6, 0.0), cloth("linen"), 0, lambda c: (c.x * 0.4, c.y * 0.4))
+    frame(-3.76, -0.71, 3.76, 0.71, 0.17, 0, 0.18, wood(), 0.05)
+    brass_pins(3.675, 0.625, 0.18, 0.05)
+    bpy.ops.object.text_add(location=(0, 0, 0.0))
+    text = bpy.context.object
+    text.data.body, text.data.size = "Tygrytsa's Journey", 0.86
+    text.data.font = bpy.data.fonts.load(os.path.join(ROOT, "assets", "fonts", "nunito", "Nunito.ttf"))
+    text.data.align_x, text.data.align_y = "CENTER", "CENTER"
+    text.data.space_character = 1.06
+    text.data.extrude, text.data.bevel_depth, text.data.offset = 0.05, 0.014, 0.022
+    text.data.materials.append(material("gold", (1.0, 0.62, 0.10), 0.3, 0.55))
+    render("title_sign")
+
+
 def door_card():
     """The face of a door card, 380 x 460, for a 1.9 x 2.3 m card in the world."""
     flat(380, 460, 0.7, 1.9)
@@ -405,10 +422,11 @@ def button(colour, thread):
 
 PIECES = {
     "card": card, "book": book, "mic": mic, "album": album, "panel": panel, "tile": tile, "pocket": pocket, "close": close, "play": play,
-    "ukraine": lambda: hoop("ukraine"), "england": lambda: hoop("england"), "sticker": sticker, "door_card": door_card, "door_frame": door_frame,
+    "ukraine": lambda: hoop("ukraine"), "england": lambda: hoop("england"), "sticker": sticker, "door_card": door_card, "door_frame": door_frame, "title_sign": title_sign,
     "linen": lambda: button("linen", (0.88, 0.80, 0.62)), "gold": lambda: button("gold", (0.45, 0.03, 0.04)),
 }
-names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PIECES)
-for one in names:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    PIECES[one]()
+if __name__ == "__main__":
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PIECES)
+    for one in names:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        PIECES[one]()

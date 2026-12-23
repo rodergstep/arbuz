@@ -9,9 +9,17 @@ extends SceneTree
 const CHAPTERS: Array[String] = [
 	"chapter1_bakery", "chapter2_balloons", "chapter3_animals", "chapter4_clock", "chapter5_festival"
 ]
+## Where the map must lead for each chapter.
+const PLACES: Dictionary[String, String] = {
+	"chapter2_balloons": "Toys",
+	"chapter3_animals": "Farm",
+	"chapter4_clock": "Clock",
+	"chapter5_festival": "Party",
+}
 const SCREEN: Rect2 = Rect2(60, 60, 1160, 650)
-## The album book in the corner.
+## The album book in one corner, the map in the other.
 const ALBUM: Rect2 = Rect2(1040, 0, 240, 200)
+const MAP: Rect2 = Rect2(0, 0, 240, 220)
 ## A step that takes longer than this has failed (seconds of game time).
 const STEP_LIMIT: float = 240.0
 const TALK_LIMIT_MS: int = 150000
@@ -51,6 +59,7 @@ func _initialize() -> void:
 	)
 	save.call("load_profile")
 	root.get_node("EventLog").set("log_dir", "user://dev_logs")
+	save.call("mark_encountered", "chapter:prologue")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--pictures":
 			_pictures = true
@@ -94,13 +103,41 @@ func _play() -> void:
 			break
 		var index: int = _quest.get("index")
 		if index < 0:
-			await _wait(0.25)
+			await _travel()
 			continue
 		await _step(chapter, index)
 		if chapter.get("id") == &"england_practice" and index == (chapter.get("steps") as Array).size() - 1:
 			loops += 1
 	print("PLAYED fails=%d game time %.0f s" % [_fails, _time])
 	quit(mini(_fails, 1))
+
+
+## Between two chapters the map opens: he clicks the light on it.
+func _travel() -> void:
+	var map: Node = _town.get("screens").get("map")
+	var tick: int = Time.get_ticks_msec()
+	await _wait(0.25)
+	# The voices before it run in real time.
+	OS.delay_msec(maxi(0, 250 - (Time.get_ticks_msec() - tick)))
+	_time -= 0.25
+	if not map.get("is_open") or map.get("_leaving"):
+		return
+	await _wait(4.0)
+	if not map.get("is_open"):
+		return
+	_picture("map")
+	var place: Control = (map.get("_places") as Array)[map.get("_next")]
+	var there: String = place.name
+	await _click(place.get_global_rect().get_center())
+	await _wait(3.0)
+	var id: String = (_quest.get("chapter") as Resource).get("id")
+	var right: bool = PLACES.get(id, "Party") == there and not map.get("is_open")
+	_fails += int(not right)
+	print("MAP %s: to %s, then %s" % ["ok" if right else "FAIL", there, id])
+
+
+func _on_button(spot: Vector2) -> bool:
+	return ALBUM.has_point(spot) or MAP.has_point(spot)
 
 
 func _step(chapter: Resource, index: int) -> void:
@@ -238,7 +275,7 @@ func _act(step: Resource) -> void:
 	var aim: Vector3 = goal.global_position + Vector3(0, up, 0)
 	var spot: Vector2 = _on_screen(aim)
 	var near: bool = goal.global_position.distance_to(_who().global_position) < 14.0
-	var free: bool = SCREEN.has_point(spot) and not ALBUM.has_point(spot) and not _is_known(spot)
+	var free: bool = SCREEN.has_point(spot) and not _on_button(spot) and not _is_known(spot)
 	if near and _dodge == 0 and free and _in_sight(aim):
 		await _click(spot)
 		await _wait(0.1)
@@ -251,7 +288,7 @@ func _act(step: Resource) -> void:
 		_astray += 1
 		_dodge = 1
 		_remember(step)
-		if _busy():
+		if _busy() or not is_instance_valid(goal):  # Reached meanwhile.
 			return
 	# Not in sight, or something else is in front of it: go along the way there.
 	_heard = null
@@ -316,11 +353,11 @@ func _ahead(goal: Vector3) -> Vector2:
 	for flat: Vector3 in way:
 		var p: Vector3 = ground.call("place", Vector3(flat.x, 0.05, flat.z))
 		var spot: Vector2 = _on_screen(p)
-		if SCREEN.has_point(spot) and not ALBUM.has_point(spot) and p.distance_to(from) > 0.7:
+		if SCREEN.has_point(spot) and not _on_button(spot) and p.distance_to(from) > 0.7:
 			# What he has just clicked by mistake he now clicks beside.
 			for aside: float in [0.0, 200.0, -200.0, 340.0, -340.0]:
 				var beside: Vector2 = spot + Vector2(aside, 0)
-				if ALBUM.has_point(beside):
+				if _on_button(beside):
 					continue
 				if aside == 0.0 or ((_dodge > 0 or _is_known(spot)) and SCREEN.has_point(beside)):
 					var thing: Object = (_town.get("pointer") as Node).call("_pick", beside)
@@ -332,7 +369,7 @@ func _ahead(goal: Vector3) -> Vector2:
 		_short -= 1
 		for flat: Vector3 in way:
 			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
-			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on) or ALBUM.has_point(step_on):
+			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on) or _on_button(step_on):
 				continue
 			if (_town.get("pointer") as Node).call("_pick", step_on) == null and _leads_on(step_on):
 				return step_on
@@ -354,7 +391,7 @@ func _ahead(goal: Vector3) -> Vector2:
 	# His car is there, or that did not move him: anywhere else, as a child would.
 	for i: int in 40:
 		var any: Vector2 = SCREEN.position + Vector2(randf(), randf()) * SCREEN.size
-		if ALBUM.has_point(any):
+		if _on_button(any):
 			continue
 		if (_town.get("pointer") as Node).call("_pick", any) == null and _leads_on(any):
 			_random += 1

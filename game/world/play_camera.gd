@@ -87,6 +87,17 @@ static func make_follow(parent: Node, target: Node3D, offset: Vector3, prio: int
 	return pcam
 
 
+## A camera that stands still.
+static func make_still(parent: Node, eye: Vector3, aim: Vector3, prio: int) -> PhantomCamera3D:
+	var pcam: PhantomCamera3D = PhantomCamera3D.new()
+	pcam.position = eye
+	pcam.basis = Basis.looking_at(aim - eye)
+	pcam.tween_on_load = false
+	parent.add_child(pcam)
+	pcam.priority = prio
+	return pcam
+
+
 ## How much higher the camera has to stand behind `at`, so that neither it nor its line of sight dips into
 ## a hill.
 static func lift(at: Vector3, offset: Vector3) -> float:

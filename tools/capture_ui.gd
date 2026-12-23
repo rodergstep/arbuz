@@ -6,7 +6,16 @@ extends SceneTree
 ## Shots land in build/look/ui_<tag>_<shot>.png. Uses its own save folder.
 
 const SHOTS: PackedStringArray = [
-	"album", "album_focus", "door", "door_wrong", "door_glow", "pause", "parent", "parent_focus", "progress"
+	"album",
+	"album_focus",
+	"map",
+	"door",
+	"door_wrong",
+	"door_glow",
+	"pause",
+	"parent",
+	"parent_focus",
+	"progress"
 ]
 
 var _tag: String = "x"
@@ -123,6 +132,7 @@ func _play_all() -> void:
 	_judge("keys: the arrows reach the cross", root.gui_get_focus_owner() == cross)
 	await _key(&"ui_accept")
 	_judge("keys: space closes the album", not bool(album.get("is_open")))
+	await _play_map(album)
 	var pause: Node = _town.get("screens").get("pause")
 	await _key(&"pause")
 	_judge("the pause key pauses", bool(pause.get("visible")) and paused)
@@ -152,6 +162,31 @@ func _play_all() -> void:
 	_judge("parents: close", not bool(parent.get("visible")) and root.disable_3d == world_was_off)
 	await _play_door()
 	await _play_start_over()
+
+
+## The map's own play is in tools/capture_map.gd; here only how it sits in the town.
+func _play_map(album: Node) -> void:
+	var map: Node = _town.get("screens").get("map")
+	var world_was_off: bool = root.disable_3d
+	await _click(map.get("_map_button"))
+	_judge("a click on the map opens it", bool(map.get("is_open")) and paused)
+	_judge("the book steps aside", not (album.get("_book_button") as Control).visible)
+	# The parents' screen over it: nothing may go on underneath, and nothing stay stopped after it.
+	var parent: Node = _child("ParentScreen")
+	await _hold_parent_keys(3.4)
+	_judge("parents: their screen opens over the map", bool(parent.get("visible")))
+	map.set("_hints", 2)
+	map.set("_idle", 60.0)
+	await _wait(4.0)
+	_judge("the map waits under it", bool(map.get("is_open")) and not bool(map.get("_leaving")))
+	await _click(_find_text(parent, "Закрити"))
+	_judge("and is still there after it", bool(map.get("is_open")) and paused)
+	await _click(map.get("_cross"))
+	_judge("the world goes on and is drawn", not paused and root.disable_3d == world_was_off)
+	await _click(map.get("_map_button"))
+	await _click(map.get("_cross"))
+	_judge("its cross closes it", not bool(map.get("is_open")) and not paused)
+	_judge("the book is back", (album.get("_book_button") as Control).visible)
 
 
 ## Pause, the parents' keys, a first press that is forgotten, then really from the beginning.
@@ -196,6 +231,64 @@ func _play_start_over() -> void:
 	_judge("start over: the old save is kept", now == backups + 1)
 	await _wait(3.0)
 	_judge("start over: the village opens", _scene_path().contains("ukraine_village"))
+	_town.free()  # This tool added it itself, so the change of scene left it lying over the new town.
+	await _play_title()
+
+
+## Where the game begins (and begins again): nothing goes on until he presses play, by click or key.
+func _play_title() -> void:
+	var town: Node = current_scene
+	var quest: Node = town.get("quest")
+	var session: Node = town.get("screens").get("session")
+	var hero: Node3D = town.get("hero")
+	_judge("title: it waits", bool(town.get("waiting")) and int(quest.get("index")) < 0)
+	var at: Vector3 = hero.global_position
+	await _key(&"pause")
+	_judge("title: no pause over it", not paused)
+	Input.action_press(&"move_up")
+	await _wait(0.6)
+	Input.action_release(&"move_up")
+	_judge("title: arrows don't walk him", hero.global_position.distance_to(at) < 0.2)
+	_judge("title: the rest timer stands still", is_zero_approx(float(session.get("played"))))
+	var title: Node = town.get("screens").get("_title")
+	await _click(title.get("_button"))
+	await _wait(0.8)
+	_judge(
+		"title: a click on play starts the story", int(quest.get("index")) == 0 and not town.get("waiting")
+	)
+	_judge("title: it is gone", not is_instance_valid(title) and float(session.get("played")) > 0.0)
+	await _open_with_title()
+	town = current_scene
+	await _key(&"jump")
+	_judge("title: space starts too", int((town.get("quest") as Node).get("index")) == 0)
+	_judge("title: and he doesn't jump", (town.get("hero") as CharacterBody3D).is_on_floor())
+	await _play_title_and_map()
+
+
+func _open_with_title() -> void:
+	(load("res://game/world/town/town.gd") as GDScript).set("with_title", true)
+	change_scene_to_file("res://game/world/england/harbour_town.tscn")
+	await _wait(3.0)
+
+
+## With something finished, Play opens the map first, and the light on it starts the story.
+func _play_title_and_map() -> void:
+	var save: Node = root.get_node("SaveSystem")
+	save.call("mark_encountered", "chapter:prologue")
+	await _open_with_title()
+	var town: Node = current_scene
+	var map: Node = town.get("screens").get("map")
+	_judge("title: no map button over it", not (map.get("_map_button") as Control).visible)
+	await _click(town.get("screens").get("_title").get("_button"))
+	await _wait(5.0)
+	_judge("title: play opens the map", bool(map.get("is_open")) and int(town.get("quest").get("index")) < 0)
+	await _click((map.get("_places") as Array)[1])
+	await _wait(3.5)
+	_judge(
+		"title: its light starts the story",
+		not map.get("is_open") and int(town.get("quest").get("index")) == 0
+	)
+	_judge("title: the map button is back", (map.get("_map_button") as Control).visible and not paused)
 
 
 ## Over a card the parents' keys close only the card; from the pause screen they open their screen.
@@ -301,6 +394,12 @@ func _take(shot: String) -> void:
 				await _wait(0.4)
 			await _save(shot)
 			album.call("close")
+		"map":
+			var map: Node = _town.get("screens").get("map")
+			map.call("open")
+			await _wait(4.5)
+			await _save(shot)
+			map.call("close")
 		"door":
 			await _door(shot)
 		"pause":

@@ -13,6 +13,9 @@ const START_OVER: String = "Почати гру спочатку"
 const START_OVER_SURE: String = "Точно? Натисніть ще раз"
 const START_OVER_FAILED: String = "Не вдалося зберегти копію"
 
+## True while it is up; what plays by itself underneath (the journey map) waits.
+static var active: bool = false
+
 var _length_buttons: Array[Button] = []
 var _volume_label: Label
 var _mic_button: Button
@@ -90,6 +93,7 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	actions.add_child(close_button)
 	visible = false
+	active = false
 
 
 ## The wooden frame with paper that the parents' screens stand on; returns the place for the contents.
@@ -123,12 +127,14 @@ func open() -> void:
 	_start_over.text = START_OVER  # A first press from an earlier visit doesn't count.
 	_refresh()
 	visible = true
+	active = true
 	_behind.freeze()
 	_length_buttons[maxi(0, LENGTHS.find(int(SaveSystem.settings["session_minutes"])))].grab_focus()
 
 
 func close() -> void:
 	visible = false
+	active = false
 	_behind.thaw()
 	closed.emit()
 

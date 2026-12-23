@@ -44,6 +44,10 @@ England chapters chain by `next_chapter`: `chapter1_bakery` → `chapter2_balloo
 their `done_key`s are `chapter:bakery`, `chapter:balloons`, `chapter:animals`, `chapter:clock`,
 `chapter:festival`.
 
+Between two chapters `QuestRunner` waits for the town's `show_journey()`: the map opens, and the next
+chapter starts when he has clicked the way on. Meanwhile `index` is -1 and there is no current step.
+A new chapter needs a place in `Journey.PLACES` (and a stop in `MapRoad`, a toy in `render_map.py`).
+
 ## Talks (`content/talks/talks.csv`)
 
 One row for each thing that happens, played top to bottom by `Talks` (`game/world/town/talks.gd`).
@@ -69,7 +73,7 @@ One row for each thing that happens, played top to bottom by `Talks` (`game/worl
 
 ## Host API (the scene running a chapter)
 
-`place_marker(pos: Vector3)`, `place(name: StringName) -> Vector3`, `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
-`say_when_free(line_key: String, word: WordEntry = null)`, `car_position() -> Vector3`, `in_car() -> bool`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, and a `marker`
+`place_marker(pos: Vector3)`, `place(name: StringName) -> Vector3` (`car`: where his car stands), `clear_marker()`, `set_hint(goal: Node3D, line_key: String)`,
+`say_when_free(line_key: String, word: WordEntry = null)`, `in_car() -> bool`, `exit_car()`, `start_find()`, `start_talk(talk_id)`, `play_ferry()`, `start_collect(step)`, `show_journey()` (awaited: the map between two chapters), and a `marker`
 property. The scene reports `notify_car_entered()`, `notify_marker_reached(&"hero"|&"car")`,
 `notify_door_question()`, `notify_door_opened()`, `notify_door_left()` (he walked away while it asked: back to the walk step), `notify_found()`, `notify_talk_done()`, `notify_ferry_done()`, `notify_collected()`.

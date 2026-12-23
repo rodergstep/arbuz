@@ -3,8 +3,8 @@ extends Node
 ## Runs a ChapterData in a scene. The scene reports what happened (car entered, marker reached,
 ## door opened); the runner decides when a step is done and what comes next. It talks to the
 ## scene only through the QuestHost methods: place_marker, clear_marker, set_hint, say_when_free,
-## exit_car, car_position, in_car, place(name), start_find, start_talk(talk_id), play_ferry,
-## start_collect(step).
+## exit_car, in_car, place(name), start_find, start_talk(talk_id), play_ferry, start_collect(step),
+## show_journey.
 
 signal step_started(index: int, step: QuestStep)
 signal chapter_finished(chapter_id: StringName)
@@ -137,6 +137,9 @@ func _advance() -> void:
 	if not chapter.next_chapter.is_empty():
 		_visits.clear()
 		chapter = load(chapter.next_chapter)
+		# Between two chapters: the map shows how far he has come, then the next one starts.
+		index = -1
+		await host.call("show_journey")
 		_go(0)
 		return
 	if chapter.loop:
@@ -165,7 +168,7 @@ func _go(next: int) -> void:
 		host.call("say_when_free", step.start_line)
 	match step.kind:
 		QuestStep.Kind.GET_IN_CAR:
-			host.call("place_marker", host.call("car_position") + Vector3(-2.2, 0, 0), &"car")
+			host.call("place_marker", host.call("place", &"car") + Vector3(-2.2, 0, 0), &"car")
 		QuestStep.Kind.DRIVE_TO, QuestStep.Kind.WALK_TO, QuestStep.Kind.TALK_TO:
 			if not step.places.is_empty():
 				var place: StringName = step.places[visit % step.places.size()]

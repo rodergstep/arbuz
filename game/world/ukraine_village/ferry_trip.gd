@@ -61,6 +61,7 @@ func play() -> void:
 	await _sail().finished
 	await town.screens.fade_out()
 	town.quest.notify_ferry_done()
+	Journey.arriving = true
 	get_tree().change_scene_to_file(Town.ENGLAND)
 
 

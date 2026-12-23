@@ -79,6 +79,8 @@ python3 tools/check_content.py
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/check_movement.gd -- --town=ukraine --case=tour
 # chapter check: plays the English chapters with real clicks on a fresh dev save (no window; --from= --stop=)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/play_chapters.gd
+# the journey map alone, in seconds (--check plays it, also with --headless; without: pictures in build/look)
+/Applications/Godot.app/Contents/MacOS/Godot --headless --audio-driver Dummy --path . --script res://tools/capture_map.gd -- --check
 # builds (macOS: always via the script; it keeps only the latest app at build/macos/, old builds go to the Trash)
 tools/build_mac.sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "Windows" build/windows/arbuz.exe

@@ -15,7 +15,7 @@ const STILL: float = 0.12
 const WALK_UP_TO: float = 0.60
 const RUN_FROM: float = 0.95
 ## Clips in which the feet stand on the ground.
-const STANDING: Array[StringName] = [&"idle", &"point", &"wave"]
+const STANDING: Array[StringName] = [&"idle", &"point", &"wave", &"greet"]
 const SIDES: Array[String] = ["_l", "_r"]
 const X: Vector3 = Vector3.RIGHT
 const SIDEWAYS: Vector3 = Vector3.FORWARD

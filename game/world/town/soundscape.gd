@@ -15,6 +15,7 @@ const CLOCK_LONG: float = 2.0
 const CALLS: Vector2 = Vector2(7.0, 14.0)
 const FAR: Vector2 = Vector2(20.0, 45.0)
 const RESTS: Vector2 = Vector2(40.0, 70.0)
+const TITLE_REST: float = 6.0
 ## Tygrytsa's steps are softer than his.
 const SOFT_PAWS: float = -7.0
 
@@ -55,7 +56,7 @@ func setup(the_town: Town) -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = SoundMix.MUSIC
 	add_child(_music)
-	_music.finished.connect(func() -> void: _next_tune = randf_range(RESTS.x, RESTS.y))
+	_music.finished.connect(_on_tune_over)
 	town.talks.cheered.connect(play_tune.bind("festival"))
 	for who: Walker in [town.hero, town.companion]:
 		var gait: PeopleGait = who.find_child("Gait", true, false) as PeopleGait
@@ -66,6 +67,10 @@ func play_tune(tune: String) -> void:
 	_music.stream = load(TUNES % tune)
 	_music.play()
 	_next_tune = INF  # Until it has finished.
+
+
+func _on_tune_over() -> void:
+	_next_tune = TITLE_REST if town.waiting else randf_range(RESTS.x, RESTS.y)
 
 
 func _loop(sound: String) -> AudioStreamPlayer:
