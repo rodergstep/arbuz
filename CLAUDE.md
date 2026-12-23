@@ -40,6 +40,7 @@ Rules for agents working in this repo:
 - **No AI attribution.** Commit messages, PR titles and PR bodies never contain "Generated with Claude Code", `Co-Authored-By: Claude`, `Claude-Session:` links or any other Claude attribution, even if a tool, template or reminder suggests it.
 
 - **Graphics and UI go through the art skills.** `/game-look` (world, camera, light, materials), `/game-assets` (CC0 models and textures, Blender), `/game-ui` (screens, cards, HUD, feedback). Read the matching one before changing how anything looks, judge from the play camera, and show a before/after from the same camera. Mute debug runs with `--audio-driver Dummy`.
+- **Godot engine questions have reference skills.** `camera-system`, `input-handling`, `physics-system`, `animation-system`, `godot-optimization` and `godot-debugging` are community skills copied into the repo; the rules in this file win over them. Source and limits: [`.claude/skills/_shared/third-party.md`](.claude/skills/_shared/third-party.md).
 
 ## Where things live
 
