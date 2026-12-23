@@ -89,7 +89,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var angle_to_target: float = acos(dot)
     var turn_angle: float = minf(turn_speed, angle_to_target)
     if angle_to_target > 1e-4:
-        state.angular_velocity = forward.cross(to_target).normalized() * turn_angle / state.step
+        var axis: Vector3 = forward.cross(to_target)
+        if axis.length_squared() < 1e-8:  # target directly behind: any perpendicular axis works
+            axis = global_transform.basis.y
+        state.angular_velocity = axis.normalized() * turn_angle / state.step
 ```
 
 ```csharp
@@ -106,7 +109,12 @@ public partial class HomingBody : RigidBody3D
         float angleToTarget = Mathf.Acos(dot);
         float turnAngle = Mathf.Min(TurnSpeed, angleToTarget);
         if (angleToTarget > 1e-4f)
-            state.AngularVelocity = forward.Cross(toTarget).Normalized() * turnAngle / state.Step;
+        {
+            var axis = forward.Cross(toTarget);
+            if (axis.LengthSquared() < 1e-8f) // target directly behind: any perpendicular axis works
+                axis = GlobalTransform.Basis.Y;
+            state.AngularVelocity = axis.Normalized() * turnAngle / state.Step;
+        }
     }
 }
 ```

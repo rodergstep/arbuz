@@ -36,14 +36,17 @@ const RAY_LENGTH := 1000.0
 
 # Store mouse position from input event
 var _mouse_pos: Vector2 = Vector2.ZERO
+var _click_pending := false
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed:
         _mouse_pos = event.position
+        _click_pending = true
 
 func _physics_process(_delta: float) -> void:
-    if _mouse_pos == Vector2.ZERO:
+    if not _click_pending:
         return
+    _click_pending = false
 
     var camera: Camera3D = get_viewport().get_camera_3d()
     var origin: Vector3 = camera.project_ray_origin(_mouse_pos)
@@ -56,23 +59,26 @@ func _physics_process(_delta: float) -> void:
     var result: Dictionary = space.intersect_ray(query)
     if result:
         print("Clicked: ", result.collider.name, " at ", result.position)
-
-    _mouse_pos = Vector2.ZERO
 ```
 
 ```csharp
 private const float RayLength = 1000f;
 private Vector2 _mousePos;
+private bool _clickPending;
 
 public override void _UnhandledInput(InputEvent @event)
 {
     if (@event is InputEventMouseButton mb && mb.Pressed)
+    {
         _mousePos = mb.Position;
+        _clickPending = true;
+    }
 }
 
 public override void _PhysicsProcess(double delta)
 {
-    if (_mousePos == Vector2.Zero) return;
+    if (!_clickPending) return;
+    _clickPending = false;
 
     var camera = GetViewport().GetCamera3D();
     var origin = camera.ProjectRayOrigin(_mousePos);
@@ -85,8 +91,6 @@ public override void _PhysicsProcess(double delta)
     var result = space.IntersectRay(query);
     if (result.Count > 0)
         GD.Print($"Clicked: {((Node)result["collider"]).Name} at {result["position"]}");
-
-    _mousePos = Vector2.Zero;
 }
 ```
 

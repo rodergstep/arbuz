@@ -15,7 +15,7 @@ No scripts from these repositories are used.
 Read for background only, nothing copied: `gd-agentic-skills` (LGPL-3.0), Claude Code Game
 Studios `art-bible` (MIT), `godogen` (MIT; its generators need paid keys or an NVIDIA GPU).
 
-## Godot engine reference, copied unchanged
+## Godot engine reference, copied
 
 `camera-system`, `input-handling`, `physics-system`, `animation-system`, `godot-optimization` and
 `godot-debugging` come from [GodotPrompter](https://github.com/jame581/GodotPrompter), commit
@@ -27,4 +27,7 @@ the Godot team publishes no agent skills that we could find.
 - We use Godot 4.7 and GDScript: skip the C# examples and anything marked 4.8+.
 - "Related skills" they name that are not in `.claude/skills/` were left out on purpose. World
   visuals stay with `game-look`, screens with `game-ui`.
-- To update: copy the same six folders from a newer commit, read the diff, change the commit here.
+- Changed from the original: three example bugs fixed in `physics-system/references/`
+  (`interpolation-camera.md`, `rigidbody-recipes.md`, `raycasting-recipes.md`).
+- To update: copy the same six folders from a newer commit, read the diff (keep our three fixes if
+  they are still missing), change the commit here.
