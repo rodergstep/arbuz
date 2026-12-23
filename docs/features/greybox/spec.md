@@ -18,7 +18,8 @@ updated_at: "2026-11-26"
 - **AC-02 Drive.** Given the hero near the car, when he clicks the car (from anywhere: the hero
   walks over first) or presses Enter, he gets in and the camera blends higher and wider. Arrow
   keys point the way to drive; a click on the ground drives there. Bumping bounces softly with a
-  funny sound. Clicking the car while driving honks (H too); Space gets out.
+  funny sound. Clicking the car while driving honks (H too); in a task on foot
+  that click lets him out instead. Space always gets out.
 - **AC-03 Guidance.** A glowing marker shows the next spot (car → a drive spot → the door).
   Tygrytsa follows and points at it. After ~15 s without getting closer she gives a voiced hint
   and the marker brightens; after +10 s she runs to the marker.

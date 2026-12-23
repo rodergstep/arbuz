@@ -27,6 +27,14 @@ func current() -> QuestStep:
 	return chapter.steps[index]
 
 
+## True while the task is on foot: his car can't finish it.
+func wants_him_on_foot() -> bool:
+	var step: QuestStep = current()
+	if step == null:
+		return false
+	return not step.kind in [QuestStep.Kind.GET_IN_CAR, QuestStep.Kind.DRIVE_TO, QuestStep.Kind.FERRY]
+
+
 func notify_car_entered() -> void:
 	if _is(QuestStep.Kind.GET_IN_CAR):
 		_advance()

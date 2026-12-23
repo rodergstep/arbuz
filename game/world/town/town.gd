@@ -13,6 +13,8 @@ const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
 ## The big button opens the card of a thing this close (metres).
 const USE_REACH: float = 1.6
+## So long after he got in a click on the car only honks (milliseconds).
+const SETTLE: int = 800
 ## Between one spoken "Jump!" and the next (milliseconds).
 const JUMP_WORD_EVERY: int = 20000
 ## From where a card looks at the car.
@@ -83,6 +85,7 @@ var _nav: NavigationRegion3D
 var _pending_enter: bool = false
 var _last_input_ms: int = 0
 var _next_jump_word: int = 0
+var _got_in_ms: int = 0
 var _taught_car: bool = false
 var _word_places: Dictionary[StringName, Array] = {}
 
@@ -352,7 +355,12 @@ func on_pickable_clicked(area: Area3D) -> void:
 			thing.say_name()
 	elif area.has_meta(&"car"):
 		if car.driving:
-			car.honk()
+			# Got in by mistake: the mouse alone must take him out again. (A second click just after
+			# getting in is no wish to get out.)
+			if quest.wants_him_on_foot() and Time.get_ticks_msec() - _got_in_ms > SETTLE:
+				exit_car()
+			else:
+				car.honk()
 		elif _beside_car():
 			enter_car()
 		else:
@@ -379,6 +387,7 @@ func enter_car() -> void:
 	_pending_enter = false
 	hero.stop()
 	hero.land()
+	_got_in_ms = Time.get_ticks_msec()
 	hero.visible = false
 	hero.process_mode = Node.PROCESS_MODE_DISABLED
 	car.driving = true
