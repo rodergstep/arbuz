@@ -1,5 +1,8 @@
 # Codex cross-vendor review
 
+> **PAUSED since 2026-12-23** (parent's decision: it kept blocking the pipeline). Do not run Codex or post `@codex review`, whatever `codex_review` says in `.claude/sdd.local.md`. The local [`qa`](./local-qa.md) agent takes its place.
+> To bring it back, go through the diff of the commit that paused it (`git log --reverse -S"CODEX PAUSED" --oneline` lists it first): restore the lines marked `CODEX PAUSED`, set the `codex_review` default back to `auto`, and drop the "paused" wording in `CLAUDE.md`, `local-qa.md`, `settings-file.md`, `review`, `docs/workflow.md` and the `qa` agent. Local QA stays unless the parent says otherwise.
+
 A second reviewer from a different vendor catches what a same-family model shares as a blind spot. `review` runs it in addition to the Claude `reviewer`, never instead of it.
 
 ## When

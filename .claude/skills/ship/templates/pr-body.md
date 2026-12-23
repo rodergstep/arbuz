@@ -35,4 +35,7 @@
 ## Review
 
 - Claude reviewer: `PASS` (record deleted at ship; see git history)
+- Local QA: <`QA_PASS`, or `QA_INCOMPLETE` accepted by the parent, at commit; checks that ran; open minor findings>
+<!-- CODEX PAUSED
 - Codex: <ran on full route | not run>. For an external pass, comment `@codex review` on this PR.
+-->

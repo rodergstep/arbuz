@@ -25,6 +25,7 @@ strongest model. Skills run on the session model.
 | `contract-checker` | drift between contracts, data files, code and spec | `sonnet` | `medium` | Read, Grep, Glob, Bash |
 | `playtest-analyst` | read the playtest event log + notes, find confusion points, draft fixes | `sonnet` (`opus` on `full`) | `medium` | Read, Grep, Glob, Bash |
 | `reviewer` | independent clean-context review of the whole change | `opus` | `high` | Read, Grep, Glob, Bash |
+| `qa` | local checks + bug hunt on the branch before every push and PR → [`local-qa.md`](./local-qa.md) | `opus` | `high` | Read, Grep, Glob, Bash |
 | `critic` | contradictions and gaps in a spec or SAD | `opus` | `high` | Read, Grep, Glob |
 | `devils-advocate` | ambiguity and toddler failure modes | `opus` | `high` | Read, Grep, Glob |
 | `strategist` | three real alternative approaches (`full` route only) | `opus` | `high` | Read, Grep, Glob |
@@ -34,14 +35,16 @@ strongest model. Skills run on the session model.
 written inline or by one `implementer`, checked by the headless smoke check and by playing it.
 The playtest with the child is the real test.
 
+<!-- CODEX PAUSED
 **Cross-vendor review.** For blind spots shared by one model family, `full`-route features also
 get a Codex review → [`codex-review.md`](./codex-review.md).
+-->
 
 ## Dispatching
 
 Project agents are dispatched by their bare name: `subagent_type: "explorer"`,
 `"implementer"`, `"contract-checker"`, `"playtest-analyst"`,
-`"reviewer"`, `"critic"`, `"devils-advocate"`, `"researcher"`, `"strategist"`, `"analyst"`.
+`"reviewer"`, `"qa"`, `"critic"`, `"devils-advocate"`, `"researcher"`, `"strategist"`, `"analyst"`.
 If a named agent isn't available at runtime, fall back to `general-purpose` (or `Explore` for
 read-only scans) with the same prompt. A fallback agent never reads `.claude/agents/*.md`, so
 everything it needs must be in the prompt.
@@ -53,7 +56,7 @@ env var  >  per-invocation (the Agent call)  >  model_<role>  >  judgment_model 
 ```
 
 - **`judgment_model`** (`.claude/sdd.local.md`) — one switch for the judgment agents (`reviewer`,
-  `critic`, `devils-advocate`, `strategist`, `analyst`). Values: `haiku | sonnet | opus | fable`,
+  `qa`, `critic`, `devils-advocate`, `strategist`, `analyst`). Values: `haiku | sonnet | opus | fable`,
   `inherit`, or a full model id. Default `opus`. Set `fable` to run reviews on Fable.
 - **The default is a floor, not a pin:** if `judgment_model` is unset and the session runs a
   stronger tier than `opus` (order `haiku < sonnet < opus < fable`), judgment agents use
@@ -77,7 +80,7 @@ stage.
 
 1. **Clean context.** The agent sees only its prompt. The dispatching skill passes paths, the
    draft or diff, and the decisions; the agent re-reads upstream files itself. Only its final
-   message returns. Never use fork mode for `reviewer` / `critic` / `devils-advocate` — their
+   message returns. Never use fork mode for `reviewer` / `qa` / `critic` / `devils-advocate` — their
    value is independence.
 2. **The report must reach the dispatcher.** In background mode, append to the prompt: «also send
    your full final report as a message to your dispatcher». A completion signal without content

@@ -33,6 +33,7 @@ All non-trivial work goes through the spec-driven workflow in `.claude/`. Read [
 Rules for agents working in this repo:
 
 - **Speed over tests.** No TDD and no test suite to maintain. After each task run the smoke check (headless import, no script errors); the parent plays the build and the playtest with the child is the real test. Write a GUT test only when it is cheaper than checking by hand, mainly a fixture save that must still load after a save-format change.
+- **Local QA before every PR.** Before pushing a branch for a pull request, run the `qa` agent on this machine and fix its blockers first: [`.claude/skills/_shared/local-qa.md`](.claude/skills/_shared/local-qa.md). The Codex review is paused: don't post `@codex review` or wait for it.
 - **Follow the map.** `docs/architecture-map.md` holds the conventions and pattern few-shots; `docs/design-system.md` holds the UI components and tokens. A new UI component needs a justification and the parent's approval in `docs/design-system.md` before it is built.
 - **Contracts are documented.** Save format, word DB, content Resources, autoload APIs and tool CLIs live in `docs/contracts/`. Change the contract with the code, never only the code.
 - **Commit per task** with `SDD-Task:` and `SDD-AC:` trailers, on a feature branch. Never push or merge without the parent's go-ahead.
