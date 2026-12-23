@@ -226,8 +226,10 @@ func _teach(toy: Clickable, later: float = 0.0) -> void:
 	if town.learning.was_taught(toy.word_id):
 		_say(toy.word_id, "", LINE_EVERY)
 		return
-	_card_in[toy] = CARD_AFTER[toy.word_id] + later
-	_asked[toy] = true
+	# Asked for again before it came: it keeps its time, or many quick clicks would push it away for good.
+	if not _asked.has(toy):
+		_card_in[toy] = CARD_AFTER[toy.word_id] + later
+		_asked[toy] = true
 
 
 ## The fun comes first: a card waits until its time, and until he is down again.
@@ -239,10 +241,11 @@ func _watch_cards(delta: float) -> void:
 		var asked: bool = _asked.get(toy, false)
 		_card_in.erase(toy)
 		_asked.erase(toy)
-		if town.learning.was_taught(toy.word_id):
+		# Off the swing again he is on his way to something else: the next ride teaches it.
+		var left: bool = toy is Swing and (toy as Swing).rider == null
+		if left or town.learning.was_taught(toy.word_id):
 			continue
-		# Off the swing again he is on his way to something else.
-		if asked and not (toy is Swing and (toy as Swing).rider == null):
+		if asked:
 			_open_card(toy)
 		else:
 			town.learning.offer(toy.word_id, toy.picture_focus(), toy.picture_view())
