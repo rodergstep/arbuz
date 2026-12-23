@@ -3,7 +3,7 @@ extends SceneTree
 ## side, and that he stays in the middle of the picture. No window needed. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_behind.gd -- --camera=behind \
-##   --town=ukraine|england --case=walk|drive|hold|things|jump
+##   --town=ukraine|england --case=walk|drive|hold|things|jump|out
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -69,6 +69,8 @@ func _run() -> void:
 			await _things()
 		"jump":
 			await _jump()
+		"out":
+			await _out()
 		_:
 			_judge("unknown case", false)
 	print("BEHIND %s fails=%d" % [_case, _fails])
@@ -191,6 +193,63 @@ func _jump() -> void:
 		ok = ok and (went > 3.0) == (how == "running")
 		_judge("jump %s: %.2f m high, hand at %.2f m, %.1f m on" % [how, top, reach, went], ok)
 		await _wait(0.8)
+
+
+## With the mouse alone: a click on the car while he is in it lets him out in a task on foot, else it honks.
+func _out() -> void:
+	var step_kind: GDScript = load("res://game/core/quest_step.gd")
+	var chapter_kind: GDScript = load("res://game/core/chapter_data.gd")
+	var quest: Node = _town.get("quest")
+	var honks: Array[int] = [0]
+	_car.connect("honked", func() -> void: honks[0] += 1)
+	# He starts beside his car, so the camera needn't come from afar.
+	await _get_in()
+	_town.call("exit_car")
+	await _wait(1.5)
+	for kind: int in [2, 5, 7, 1]:  # QuestStep.Kind: WALK_TO, TALK_TO, COLLECT, DRIVE_TO
+		var step: Resource = step_kind.new()
+		step.set("kind", kind)
+		var chapter: Resource = chapter_kind.new()
+		(chapter.get("steps") as Array).append(step)
+		quest.set("chapter", chapter)
+		quest.set("index", 0)
+		_town.call("enter_car")
+		var before: int = honks[0]
+		await _click_car()
+		_judge("task %d: a click just after getting in only honks" % kind, bool(_car.get("driving")))
+		OS.delay_msec(900)
+		await _wait(2.0)
+		await _click_car()
+		var out: bool = not bool(_car.get("driving"))
+		_judge("task %d: then a click lets him out: %s" % [kind, out], out == (kind != 1))
+		if out:
+			await _click_car()
+			_judge(
+				"task %d: the second half of a double click leaves him out" % kind, not _car.get("driving")
+			)
+		_judge("task %d: honks %d" % [kind, honks[0] - before], honks[0] - before == (1 if out else 2))
+		if not out:
+			_town.call("exit_car")
+		await _wait(1.5)
+	# Still in the car when the next task is to get in: it is done already.
+	var ride: Resource = chapter_kind.new()
+	for kind: int in [2, 0, 1]:
+		var next: Resource = step_kind.new()
+		next.set("kind", kind)
+		(ride.get("steps") as Array).append(next)
+	quest.set("chapter", ride)
+	quest.set("index", 0)
+	_town.call("enter_car")
+	quest.call("_go", 1)
+	_judge("in the car already: on to the drive", quest.get("index") == 2)
+
+
+func _click_car() -> void:
+	var at: Vector2 = root.get_camera_3d().unproject_position(_car.global_position + Vector3(0, 0.8, 0))
+	_mouse(at, true)
+	await process_frame
+	_mouse(at, false)
+	await _wait(0.2)
 
 
 ## Every thing answers a click on it from eight sides.

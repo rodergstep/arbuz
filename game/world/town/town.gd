@@ -13,6 +13,8 @@ const ENTER_DISTANCE: float = 3.5
 const IDLE_LOG_SECONDS: float = 5.0
 ## The big button opens the card of a thing this close (metres).
 const USE_REACH: float = 1.6
+## So long after he got in or out a click on the car changes nothing (milliseconds).
+const SETTLE: int = 800
 ## Between one spoken "Jump!" and the next (milliseconds).
 const JUMP_WORD_EVERY: int = 20000
 ## From where a card looks at the car.
@@ -83,6 +85,7 @@ var _nav: NavigationRegion3D
 var _pending_enter: bool = false
 var _last_input_ms: int = 0
 var _next_jump_word: int = 0
+var _car_door_ms: int = -SETTLE
 var _taught_car: bool = false
 var _word_places: Dictionary[StringName, Array] = {}
 
@@ -351,8 +354,16 @@ func on_pickable_clicked(area: Area3D) -> void:
 		if not learning.request(thing.word_id, thing.picture_focus(), thing.picture_view()):
 			thing.say_name()
 	elif area.has_meta(&"car"):
+		# The second half of a double click is no wish to get out, or in, again.
+		var just_now: bool = Time.get_ticks_msec() - _car_door_ms < SETTLE
 		if car.driving:
-			car.honk()
+			# Got in by mistake: the mouse alone must take him out again.
+			if quest.wants_him_on_foot() and not just_now:
+				exit_car()
+			else:
+				car.honk()
+		elif just_now:
+			pass
 		elif _beside_car():
 			enter_car()
 		else:
@@ -379,6 +390,7 @@ func enter_car() -> void:
 	_pending_enter = false
 	hero.stop()
 	hero.land()
+	_car_door_ms = Time.get_ticks_msec()
 	hero.visible = false
 	hero.process_mode = Node.PROCESS_MODE_DISABLED
 	car.driving = true
@@ -392,6 +404,7 @@ func enter_car() -> void:
 
 
 func exit_car() -> void:
+	_car_door_ms = Time.get_ticks_msec()
 	car.driving = false
 	car.stop()
 	# On the driver's side, or wherever there is room to stand.
@@ -447,6 +460,10 @@ func say_when_free(key: String, word: WordEntry = null) -> void:
 
 func car_position() -> Vector3:
 	return car.global_position
+
+
+func in_car() -> bool:
+	return car.driving
 
 
 func start_find() -> void:
