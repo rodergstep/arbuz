@@ -22,6 +22,7 @@ func _init() -> void:
 		[_key(KEY_DOWN), _key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0), _button(JOY_BUTTON_DPAD_DOWN)]
 	)
 	_set_action(&"use", [_key(KEY_SPACE), _key(KEY_ENTER), _button(JOY_BUTTON_A)])
+	_set_action(&"jump", [_key(KEY_SPACE), _button(JOY_BUTTON_B)])
 	_set_action(&"horn", [_key(KEY_H), _button(JOY_BUTTON_X), _button(JOY_BUTTON_Y)])
 	_set_action(&"pause", [_key(KEY_ESCAPE), _key(KEY_P), _button(JOY_BUTTON_START)])
 	var err: Error = ProjectSettings.save()

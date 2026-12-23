@@ -48,6 +48,8 @@ func _run() -> void:
 	_hero = _town.get("hero")
 	_friend = _town.get("companion")
 	_car = _town.get("car")
+	# _push() means compass directions; steering with the camera behind him has its own check_behind.gd.
+	(_town.get("_turning_cam") as Node).call("_use", false)
 	(_town.get("learning") as Node).set("is_busy", func() -> bool: return true)
 	await _steps(30)
 	match _case:

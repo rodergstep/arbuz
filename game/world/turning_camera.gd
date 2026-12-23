@@ -1,9 +1,10 @@
 class_name TurningCamera
 extends Node
-## Turns the play camera so that it follows behind him or his car. Off until a parent switches it on with
-## F2 or Cmd/Ctrl + C (remembered in the settings); `--camera=behind` starts with it. It only says where
-## the camera looks (PlayCamera.yaw) and what it follows. Nobody has to steer it: it swings round while he
-## moves, and is still while he stands, aims at a thing with the pointer, bumps or rolls back.
+## Turns the play camera so that it follows behind him or his car. A parent switches it off and on with F2
+## or Cmd/Ctrl + C (remembered in the settings); `--camera=north` starts without it. It only says where
+## the camera looks (PlayCamera.yaw), how near it is, and what it follows. Nobody has to
+## steer it: it swings round while he moves, and is still while he stands, aims at a thing with the pointer,
+## bumps or rolls back.
 
 const SWITCH_KEY: Key = KEY_F2
 ## The same with Cmd (Mac) or Ctrl: on a Mac keyboard F2 changes the brightness.
@@ -29,6 +30,8 @@ const ROUND: float = 2.4
 const LOST: float = 1.0
 ## What it follows glides after him, this many seconds behind.
 const GLIDE: float = 0.16
+## How fast it steps back for a door or a talk, and comes near again (shares of the way a second).
+const STEP_BACK: float = 1.2
 ## Farther than this he was put somewhere else: it jumps there.
 const JUMP: float = 12.0
 
@@ -49,8 +52,9 @@ func setup(the_town: Town) -> void:
 	process_priority = -10
 	_walk = _pivot(town.hero)
 	_drive = _pivot(town.car)
-	if SaveSystem.settings.has(SETTING) and not PlayCamera.asked_for():
-		PlayCamera.turning = bool(SaveSystem.settings[SETTING])
+	PlayCamera.turning = PlayCamera.asked_for() != "north"
+	if PlayCamera.asked_for().is_empty():
+		PlayCamera.turning = bool(SaveSystem.settings.get(SETTING, true))
 	if PlayCamera.turning:
 		_use(true)
 
@@ -66,6 +70,7 @@ func _pivot(who: Node3D) -> Node3D:
 func _use(on: bool) -> void:
 	PlayCamera.turning = on
 	PlayCamera.yaw = 0.0
+	PlayCamera.near = 1.0
 	_rate = 0.0
 	_show = INF
 	for row: Array in [[town._walk_cam, _walk, town.hero], [town._drive_cam, _drive, town.car]]:
@@ -140,7 +145,9 @@ func _turn(delta: float) -> void:
 		var lost: bool = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > LOST
 		going = car.rolls_on() or (lost and car.moves())
 	_moving_for = _moving_for + delta if going else 0.0
-	if town.is_busy() or town.questions.door.is_active():
+	var watching: bool = town.is_busy() or town.questions.door.is_active()
+	PlayCamera.near = move_toward(PlayCamera.near, 0.0 if watching else 1.0, STEP_BACK * delta)
+	if watching:
 		# Doors, talks and the ferry are laid out for the view to the north.
 		goal = 0.0
 		_show = INF

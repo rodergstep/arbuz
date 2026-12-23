@@ -46,6 +46,7 @@ func _ready() -> void:
 	board.mesh = RealMaterials.mesh(leaf)
 	board.rotation.y = PI
 	_panel.add_child(board)
+	SeeThrough.watch(board)
 	_build_picture()
 	_cards_root = Node3D.new()
 	_cards_root.position = Vector3(0, 0, 3.2)

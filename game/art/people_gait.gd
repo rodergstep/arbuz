@@ -37,6 +37,9 @@ class Leg:
 ## Metres a second it really goes, and the way the ground faces (in the world).
 var speed: float = 0.0
 var ground: Vector3 = Vector3.UP
+## A jump (Walker): how far off the ground it feels, and how deep it bends its knees before and after, 0..1.
+var air: float = 0.0
+var squat: float = 0.0
 
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -129,6 +132,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_step(delta, lean)
 	elif not level and STANDING.has(clip):
 		_stand(lean)
+	if air > 0.0 or squat > 0.0:
+		_jump(lean)
 
 
 ## The ground's rise for a metre to the left (x) and ahead (z), in the skeleton's own directions.
@@ -151,6 +156,29 @@ func _stand(lean: Vector3) -> void:
 	_hips(drop, 1.0)
 
 
+## Knees bent to push off and to land; in the air the feet come up under it and the arms fly up.
+func _jump(lean: Vector3) -> void:
+	_turns.clear()
+	var hip: float = _hip_height
+	var bob: float = -0.24 * hip * squat
+	for i: int in _legs.size():
+		var leg: Leg = _legs[i]
+		var apart: float = 0.16 if i == 0 else -0.10
+		var rise: float = (lean.x * leg.side + lean.z * leg.ankle.x) * (1.0 - air)
+		_bend(i, leg.ankle + Vector2(apart * hip * air, 0.30 * hip * air + rise), bob, 24.0 * air)
+		var side: float = 1.0 if i == 0 else -1.0
+		_turn("upperarm" + SIDES[i], [[SIDEWAYS, 13.0 * side], [X, 30.0 * squat - 125.0 * air]])
+		_turn("lowerarm" + SIDES[i], [[X, -20.0 - 15.0 * squat]])
+	_turn("spine_01", [[X, 14.0 * squat - 3.0 * air]])
+	_turn("spine_03", [[X, 8.0 * squat - 3.0 * air]])
+	_turn("neck_01", [[X, -10.0 * squat]])
+	_turn("head", [[X, -8.0 * squat - 6.0 * air]])
+	# It slides over quickly from whatever the steps were just doing.
+	var share: float = minf(1.0, 3.0 * maxf(air, squat))
+	_put(share, share)
+	_hips(bob, share)
+
+
 func _step(delta: float, lean: Vector3) -> void:
 	var size: float = maxf(_skeleton.global_basis.get_scale().x, 0.01)
 	var hip: float = _hip_height
@@ -164,7 +192,7 @@ func _step(delta: float, lean: Vector3) -> void:
 	var was: float = _phase
 	_phase = fposmod(_phase + _pace * delta / size * stand / reach, 1.0)
 	# Each foot lands when its own cycle begins; the right one is half a cycle behind.
-	if _phase < was or (was < 0.5 and _phase >= 0.5):
+	if air <= 0.0 and (_phase < was or (was < 0.5 and _phase >= 0.5)):
 		stepped.emit()
 	var t: float = _phase * TAU
 	var mid: float = 2.0 * t - TAU * stand

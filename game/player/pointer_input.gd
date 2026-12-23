@@ -7,6 +7,7 @@ extends Node
 signal ground_clicked(point: Vector3)
 signal ground_held(point: Vector3)
 signal pickable_clicked(area: Area3D)
+signal hero_clicked
 signal card_hovered(card: PasswordCard)
 signal any_input
 
@@ -115,9 +116,19 @@ func _click(screen_pos: Vector2) -> void:
 		EventLog.log_event(&"click", {"on": String(area.name), "kind": area.get_class()})
 		pickable_clicked.emit(area)
 		return
+	if _on_hero(screen_pos):
+		EventLog.log_event(&"click", {"on": "hero"})
+		hero_clicked.emit()
+		return
 	var p: Vector3 = _ground_point(screen_pos)
 	EventLog.log_event(&"click", {"on": "ground", "x": snappedf(p.x, 0.1), "z": snappedf(p.z, 0.1)})
 	ground_clicked.emit(p)
+
+
+## The pointer is on the boy himself, and nothing stands before him.
+func _on_hero(screen_pos: Vector2) -> bool:
+	var hit: Dictionary = _raycast(screen_pos, Blocks.LAYER_HERO, false)
+	return not hit.is_empty() and not _hidden(screen_pos, hit["position"])
 
 
 ## Where a click sends him. Every click answers: past the edge of the village or in the sky it

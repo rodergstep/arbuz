@@ -233,7 +233,9 @@ func _build_sea() -> void:
 	var sea: MeshInstance3D = HarbourLand.sea_mesh()
 	_sea = LandLook.sea(sea, land)
 	add_child(sea)
-	add_child(Blocks.prop("ferry", Vector3(BERTH.x, HarbourLand.WATER + 0.55, BERTH.y)))
+	var ferry: MeshInstance3D = Blocks.prop("ferry", Vector3(BERTH.x, HarbourLand.WATER + 0.55, BERTH.y))
+	add_child(ferry)
+	SeeThrough.watch(ferry)
 
 
 func _build_houses() -> void:

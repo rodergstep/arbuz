@@ -1,9 +1,9 @@
 extends SceneTree
-## Dev check of the camera that follows behind him (--camera=behind): keys, holding and clicking from every
+## Dev check of the camera that follows behind him, and of his jump: keys, holding and clicking from every
 ## side, and that he stays in the middle of the picture. No window needed. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
 ##   --script res://tools/check_behind.gd -- --camera=behind \
-##   --town=ukraine|england --case=walk|drive|hold|things
+##   --town=ukraine|england --case=walk|drive|hold|things|jump
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -67,6 +67,8 @@ func _run() -> void:
 			await _hold(_car)
 		"things":
 			await _things()
+		"jump":
+			await _jump()
 		_:
 			_judge("unknown case", false)
 	print("BEHIND %s fails=%d" % [_case, _fails])
@@ -156,6 +158,45 @@ func _hold(who: Node3D) -> void:
 			ok
 		)
 	who.global_transform = start
+
+
+## Space and a click on him make him jump, standing and running; what is solid stays on the ground.
+func _jump() -> void:
+	var body: Node3D = _hero.get("_body")
+	var model: Node3D = _hero.get("_model")
+	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var hand: int = skeleton.find_bone("hand_l")
+	for how: String in ["standing", "running", "clicked"]:
+		var ground: float = _hero.global_position.y
+		var from: Vector3 = _hero.global_position
+		if how == "running":
+			Input.action_press(&"move_up")
+			await _wait(0.6)
+		if how == "clicked":
+			var at: Vector2 = root.get_camera_3d().unproject_position(from + Vector3(0, 0.9, 0))
+			_mouse(at, true)
+			await process_frame
+			_mouse(at, false)
+		else:
+			var key: InputEventKey = InputEventKey.new()
+			key.physical_keycode = KEY_SPACE
+			key.pressed = true
+			Input.parse_input_event(key)
+		var top: float = 0.0
+		var reach: float = 0.0
+		var rose: float = 0.0
+		for i: int in 60:
+			await _wait(0.017)
+			top = maxf(top, body.position.y)
+			rose = maxf(rose, absf(_hero.global_position.y - ground))
+			var palm: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
+			reach = maxf(reach, palm.y - body.global_position.y)
+		Input.action_release(&"move_up")
+		var went: float = from.distance_to(_hero.global_position)
+		var ok: bool = top > 0.7 and is_zero_approx(body.position.y) and (rose < 0.05 or how == "running")
+		ok = ok and (went > 3.0) == (how == "running")
+		_judge("jump %s: %.2f m high, hand at %.2f m, %.1f m on" % [how, top, reach, went], ok)
+		await _wait(0.8)
 
 
 ## Every thing answers a click on it from eight sides.

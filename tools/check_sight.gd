@@ -2,7 +2,8 @@ extends SceneTree
 ## Is he, or his car, ever hidden from the play camera? Sight lines run from where the camera stands to
 ## his head and middle (or the car's roof and middle) at every named place, thing, bush and door, along all
 ## walkable ways and along every street, and are cut with the real triangles of everything that does not
-## fade out by itself. Lists the hidden points; nothing is drawn and the real save is not touched.
+## fade out by itself, from all eight sides, because the camera turns with him.
+## Lists the hidden points; nothing is drawn and the real save is not touched.
 ##   Godot --headless --audio-driver Dummy --path . --script res://tools/check_sight.gd -- --town=ukraine
 
 ## Metres between the points along a way.
@@ -55,8 +56,11 @@ func _run() -> void:
 				walks[key] = points[i]
 				if way[2]:
 					drives[key] = points[i]
-	var hidden: int = _look(walks, on_foot, [1.15, 0.6], "walk")
-	hidden += _look(drives, in_car, [1.25, 0.7], "drive")
+	var hidden: int = 0
+	for side: int in 8:
+		var turn: Basis = Basis(Vector3.UP, side * PI / 4.0)
+		hidden += _look(walks, turn * on_foot, [1.15, 0.6], "walk %d°" % (side * 45))
+		hidden += _look(drives, turn * in_car, [1.25, 0.7], "drive %d°" % (side * 45))
 	print("SIGHT %s: %d points, %d hidden" % [wanted, walks.size() + drives.size(), hidden])
 	quit(mini(hidden, 1))
 

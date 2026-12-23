@@ -14,11 +14,17 @@ const PRESETS: Dictionary = {
 const ACTIVE: String = "play"
 ## The camera keeps at least this far above the ground.
 const ABOVE_GROUND: float = 1.5
+## The camera behind him stands this much nearer (a share of the "walk" distance), under the same angle.
+const NEAR: float = 0.8
+## The height on him that keeps its place in the picture.
+const MIDDLE: Vector3 = Vector3(0, 0.9, 0)
 
 ## What the play camera looks at: him or his car (kept by ViewClear).
 static var focus: Vector3 = Vector3.ZERO
 ## True: the camera follows behind him and turns with him (TurningCamera); false: it always looks north.
-static var turning: bool = asked_for()
+static var turning: bool = asked_for() != "north"
+## 1: as near as behind him, 0: far enough to see a door with its cards or a talk (TurningCamera).
+static var near: float = 1.0
 ## Where the camera looks: 0 is north, turning to the left counts up (radians).
 static var yaw: float = 0.0
 
@@ -29,16 +35,20 @@ static func name_in_use() -> String:
 
 
 static func walk_offset() -> Vector3:
-	return PRESETS[name_in_use()]["walk"]
+	var far: Vector3 = PRESETS[name_in_use()]["walk"]
+	return far.lerp(MIDDLE + (far - MIDDLE) * NEAR, near if turning else 0.0)
 
 
 static func drive_offset() -> Vector3:
 	return PRESETS[name_in_use()]["drive"]
 
 
-## Started with --camera=behind: that wins over the saved choice.
-static func asked_for() -> bool:
-	return OS.get_cmdline_user_args().has("--camera=behind")
+## Started with --camera=behind or --camera=north: that wins over the saved choice. "" without it.
+static func asked_for() -> String:
+	for wanted: String in ["behind", "north"]:
+		if OS.get_cmdline_user_args().has("--camera=" + wanted):
+			return wanted
+	return ""
 
 
 ## The way the camera looks over the ground.
