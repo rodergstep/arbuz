@@ -116,6 +116,7 @@ func _turn(delta: float) -> void:
 	if driving != _was_driving:
 		_was_driving = driving
 		_moving_for = 0.0
+		_lost = false
 		_way = Vector3.ZERO
 		# "Forward" on the keys is where the car points, so the camera gets behind it at once.
 		_show = car.rotation.y if driving else INF
@@ -124,7 +125,7 @@ func _turn(delta: float) -> void:
 	if driving:
 		# After a few bumps in a narrow place it must not be left looking at the car's side.
 		_lost = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > (FOUND if _lost else LOST)
-		going = car.rolls_on() or _lost
+		going = car.rolls_on() or (_lost and _show == INF)
 		step = -car.global_basis.z * Car.MAX_SPEED
 	if going:
 		_way = _way.lerp(Vector3(step.x, 0.0, step.z), 1.0 - exp(-delta / LATELY))

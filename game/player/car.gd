@@ -276,7 +276,8 @@ func _update_engine() -> void:
 	_engine.volume_db = lerpf(ENGINE_IDLE_DB, ENGINE_FAST_DB, k)
 
 
-## Notices starting, stopping and a real turn (half a second of steady turning while moving).
+## Notices starting, stopping and a real turn: half a second of steady turning while it drives forward.
+## (Rolling back, its nose swings the other way than the key he holds.)
 func _watch_motion(delta: float) -> void:
 	if not driving:
 		_moving = false
@@ -289,7 +290,7 @@ func _watch_motion(delta: float) -> void:
 		stopped.emit()
 	var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
 	_last_yaw = rotation.y
-	if absf(_speed) > 1.0 and absf(yaw_rate) > TURNS:
+	if _speed > 1.0 and absf(yaw_rate) > TURNS:
 		_turn_time += delta * signf(yaw_rate)
 		if absf(_turn_time) > 0.5:
 			# Counter-clockwise seen from above (positive yaw) is a left turn.

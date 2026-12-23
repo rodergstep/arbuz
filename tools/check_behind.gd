@@ -96,7 +96,12 @@ func _keys(who: Node3D) -> void:
 	if who == _car:
 		_car.connect("turned", func(left: bool) -> void: turns.append(left))
 	for keys: Array in [
-		["move_up"], ["move_up", "move_left"], ["move_up", "move_right"], ["move_left"], ["move_down"]
+		["move_up"],
+		["move_up", "move_left"],
+		["move_up", "move_right"],
+		["move_left"],
+		["move_down"],
+		["move_down", "move_right"]
 	]:
 		who.global_transform = start
 		_camera.set("yaw", start.basis.get_euler().y)
@@ -117,14 +122,16 @@ func _keys(who: Node3D) -> void:
 		var side: float = way.dot(right)
 		var on: float = way.dot(ahead)
 		var ok: bool = way.length() > 1.0
-		if who == _car and (keys.has("move_left") or keys.has("move_right")):
+		if who == _car and keys.has("move_down"):
+			_judge("keys %s: no word for a turn while it rolls back" % [keys], turns.is_empty())
+		elif who == _car and (keys.has("move_left") or keys.has("move_right")):
 			_judge("keys %s: the car says it turned" % [keys], turns.has(keys.has("move_left")))
-		if keys.has("move_left"):
+		if keys.has("move_down"):
+			ok = ok and on < -0.8
+		elif keys.has("move_left"):
 			ok = ok and side < -0.4
 		elif keys.has("move_right"):
 			ok = ok and side > 0.4
-		elif keys == ["move_down"]:
-			ok = ok and on < -0.8
 		else:
 			ok = ok and on > 2.0
 		_judge(
