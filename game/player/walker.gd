@@ -64,6 +64,16 @@ func jump() -> bool:
 	return true
 
 
+## Back on the ground at once (he gets into the car in the middle of a jump).
+func land() -> void:
+	_jumped = INF
+	_body.position.y = 0.0
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	if gait != null:
+		gait.air = 0.0
+		gait.squat = 0.0
+
+
 func _fly(delta: float) -> void:
 	if _jumped == INF:
 		return
@@ -83,9 +93,7 @@ func _fly(delta: float) -> void:
 		if was < JUMP_LONG and up >= JUMP_LONG:
 			gait.stepped.emit()
 	if down >= 1.0:
-		_jumped = INF
-		if gait != null:
-			gait.squat = 0.0
+		land()
 
 
 ## One step of moving: `wish` is the velocity it would like (flat). Call once each physics frame.

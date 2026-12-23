@@ -378,6 +378,7 @@ func _beside_car() -> bool:
 func enter_car() -> void:
 	_pending_enter = false
 	hero.stop()
+	hero.land()
 	hero.visible = false
 	hero.process_mode = Node.PROCESS_MODE_DISABLED
 	car.driving = true
