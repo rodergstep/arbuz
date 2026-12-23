@@ -37,6 +37,9 @@ var _sent_to: Vector3
 var _said: Dictionary[StringName, int] = {}
 var _turn: Dictionary[StringName, int] = {}
 var _car_in: Puddle
+## Seconds until a toy's card, and whether he asked for it (else it only comes when one is due).
+var _card_in: Dictionary[Clickable, float] = {}
+var _asked: Dictionary[Clickable, bool] = {}
 ## The button is still down from the click on a toy: that isn't "follow the pointer".
 var _held: bool = false
 
@@ -114,9 +117,10 @@ func _send() -> void:
 	town.hero.go_to(_sent_to)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_held = _held and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_watch_car()
+	_watch_cards(delta)
 	if _goal == null:
 		return
 	var steers: bool = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").length() > 0.1
@@ -129,7 +133,7 @@ func _physics_process(_delta: float) -> void:
 	if _ball_of(toy) != null and way.length() < KICK_AT:
 		_goal = null
 		town.hero.stop()
-		_ball_of(toy).kick(way, KICK_SPEED, KICK_HOP)
+		_ball_of(toy).kick(_ball_of(toy).open_way(way), KICK_SPEED, KICK_HOP)
 		_teach(toy)
 	elif toy is Puddle and (way.length() < JUMP_AT or (there and (toy as Puddle).holds(_hero_at()))):
 		# He may be in the air already: then he jumps as soon as he is down.
@@ -208,7 +212,8 @@ func _watch_car() -> void:
 ## It happened while he was on his way: a card only when one is due, or a word now and then.
 func _by_chance(toy: Clickable, line: String = "") -> void:
 	if not town.learning.was_taught(toy.word_id):
-		town.learning.offer(toy.word_id, toy.picture_focus(), toy.picture_view())
+		if not _card_in.has(toy):
+			_card_in[toy] = CARD_AFTER[toy.word_id]
 	elif not town.learning.is_open():
 		_say(toy.word_id, line, LINE_BY_CHANCE)
 
@@ -221,9 +226,26 @@ func _teach(toy: Clickable, later: float = 0.0) -> void:
 	if town.learning.was_taught(toy.word_id):
 		_say(toy.word_id, "", LINE_EVERY)
 		return
-	await get_tree().create_timer(CARD_AFTER[toy.word_id] + later, false).timeout
-	if not town.learning.was_taught(toy.word_id):
-		_open_card(toy)
+	_card_in[toy] = CARD_AFTER[toy.word_id] + later
+	_asked[toy] = true
+
+
+## The fun comes first: a card waits until its time, and until he is down again.
+func _watch_cards(delta: float) -> void:
+	for toy: Clickable in _card_in.keys():
+		_card_in[toy] -= delta
+		if _card_in[toy] > 0.0 or town.hero.is_jumping():
+			continue
+		var asked: bool = _asked.get(toy, false)
+		_card_in.erase(toy)
+		_asked.erase(toy)
+		if town.learning.was_taught(toy.word_id):
+			continue
+		# Off the swing again he is on his way to something else.
+		if asked and not (toy is Swing and (toy as Swing).rider == null):
+			_open_card(toy)
+		else:
+			town.learning.offer(toy.word_id, toy.picture_focus(), toy.picture_view())
 
 
 func _open_card(toy: Clickable) -> void:

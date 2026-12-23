@@ -9,6 +9,8 @@ signal kicked
 
 const HOP: float = 1.1
 const FAR: float = 12.0
+## So much room a kick wants before a wall (metres).
+const OPEN: float = 2.5
 const KICK_PAUSE: float = 0.35
 ## A kick sends it off a bit faster than he runs, and never faster than this.
 const LIVELY: float = 1.35
@@ -83,6 +85,18 @@ func kick(way: Vector3, speed: float, hop: float = HOP) -> void:
 		Sfx.play_at(&"ball", global_position)
 		EventLog.log_event(&"ball_kick")
 		kicked.emit()
+
+
+## Where it can roll: `way`, or as near to it as the walls allow, so a ball in a corner comes out again.
+func open_way(way: Vector3) -> Vector3:
+	way = Vector3(way.x, 0.0, way.z).normalized()
+	for turn: int in [0, 45, -45, 90, -90, 135, -135]:
+		var there: Vector3 = way.rotated(Vector3.UP, deg_to_rad(turn))
+		var wall: KinematicCollision3D = KinematicCollision3D.new()
+		var hits: bool = test_move(global_transform.translated(Vector3.UP * 0.25), there * OPEN, wall)
+		if not hits or wall.get_normal().y > 0.6:  # It rolls up a bank.
+			return there
+	return way
 
 
 func _physics_process(delta: float) -> void:

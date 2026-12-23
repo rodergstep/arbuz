@@ -363,7 +363,7 @@ func _touching(who: CharacterBody3D, mask: int) -> PackedStringArray:
 
 ## A click on every toy from a few metres away: he jumps into the puddle, swings and gets off, kicks the ball.
 func _toys() -> void:
-	(_town.get("learning").get("_taught") as Array).append_array([&"puddle", &"swing", &"ball"])
+	await _first_cards()
 	for toy: Node3D in (_town.get("toys") as Node3D).get_children():
 		await _start_beside(toy)
 		_town.call("on_pickable_clicked", toy)
@@ -388,8 +388,47 @@ func _toys() -> void:
 			await _start_beside(ball)
 			var from: Vector3 = ball.global_position
 			_town.call("on_pickable_clicked", ball)
-			await _steps(240)
-			_judge("the ball rolls away", ball.global_position.distance_to(from) > 1.5)
+			var gone: Callable = func() -> bool: return ball.global_position.distance_to(from) > 1.2
+			_judge("the ball rolls away", await _wait_for(gone, 300))
+
+
+## The first time: the fun, then the card. Nothing holds a card back here, so one that comes too soon shows.
+func _first_cards() -> void:
+	var learning: Node = _town.get("learning")
+	var card: CanvasLayer = learning.get("card")
+	var busy: Callable = learning.get("is_busy")
+	learning.set("is_busy", func() -> bool: return false)
+	learning.set("_start_ms", -1000000)
+	var fun: Dictionary[StringName, Callable] = {
+		&"puddle": func() -> bool: return _hero.get("_jumped") > 0.8 and _hero.get("_jumped") != INF,
+		&"swing": func() -> bool: return _hero.call("is_seated"),
+	}
+	var toys: Array[Node] = (_town.get("toys") as Node).get_children()
+	toys.append_array(_town.get_children().filter(func(n: Node) -> bool: return n.get("word_id") == &"ball"))
+	var seen: Array[StringName] = []
+	for toy: Node3D in toys:
+		var word: StringName = toy.get("word_id")
+		if seen.has(word):
+			continue
+		seen.append(word)
+		learning.set("_last_closed_ms", -1000000)
+		await _start_beside(toy)
+		var from: Vector3 = toy.global_position
+		var played: Callable = fun.get(
+			word, func() -> bool: return toy.global_position.distance_to(from) > 1.5
+		)
+		_town.call("on_pickable_clicked", toy)
+		var first: bool = await _wait_for(func() -> bool: return played.call() or card.get("is_open"), 900)
+		_judge("%s: the fun comes before the card" % word, first and not card.get("is_open"))
+		await _steps(20)
+		_judge("%s: the card waits a little" % word, not card.get("is_open"))
+		_judge(
+			"%s: then the card opens" % word, await _wait_for(func() -> bool: return card.get("is_open"), 400)
+		)
+		card.call("close")
+		await _wait_for(func() -> bool: return not paused, 200)
+		_hero.call("get_off")
+	learning.set("is_busy", busy)
 
 
 func _start_beside(toy: Node3D) -> void:

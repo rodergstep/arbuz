@@ -67,6 +67,10 @@ func jump() -> bool:
 	return true
 
 
+func is_jumping() -> bool:
+	return _jumped != INF
+
+
 ## Back on the ground at once (he gets into the car in the middle of a jump).
 func land() -> void:
 	_jumped = INF
