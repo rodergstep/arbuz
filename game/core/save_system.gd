@@ -36,7 +36,8 @@ func path() -> String:
 	return "%s/%s.json" % [save_dir, profile_id]
 
 
-## Loads the profile; a missing, unreadable or corrupt file starts fresh with a warning.
+## Loads the profile; a missing, unreadable or corrupt file starts fresh with a warning. A file this game
+## cannot keep whole (corrupt, or from a newer game) is copied first, because the next save replaces it.
 func load_profile() -> void:
 	_encountered.clear()
 	words.clear()
@@ -49,7 +50,10 @@ func load_profile() -> void:
 	var parsed: Variant = json.data if err == OK else null
 	if not parsed is Dictionary:
 		push_warning("SaveSystem: %s is not valid JSON; starting fresh" % path())
+		_keep_copy("damaged")
 		return
+	if int((parsed as Dictionary).get("version", 1)) > VERSION:
+		_keep_copy("newer")
 	var data: Dictionary = migrate(parsed)
 	var seen: Variant = data.get("encountered", [])
 	if seen is Array:
@@ -70,13 +74,8 @@ func load_profile() -> void:
 ## are cleared. Parent settings (session length, volume, microphone, music) are kept. Without a backup
 ## or a new save nothing is cleared: returns false.
 func start_over() -> bool:
-	if FileAccess.file_exists(path()):
-		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
-		var backup: String = "%s/%s.backup-%s.json" % [save_dir, profile_id, stamp]
-		var err: Error = DirAccess.copy_absolute(path(), backup)
-		if err != OK:
-			push_warning("SaveSystem: cannot back up to %s (error %d); not starting over" % [backup, err])
-			return false
+	if FileAccess.file_exists(path()) and not _keep_copy("backup"):
+		return false
 	var keep: Dictionary = {}
 	for key: String in ["session_minutes", "volume", "microphone", "music", "camera_behind"]:
 		if settings.has(key):
@@ -92,6 +91,16 @@ func start_over() -> bool:
 	words.assign(before[1])
 	settings = before[2]
 	return false
+
+
+## Copies the save file as it is to a dated file next to it. False when that fails.
+func _keep_copy(why: String) -> bool:
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
+	var copy: String = "%s/%s.%s-%s.json" % [save_dir, profile_id, why, stamp]
+	var err: Error = DirAccess.copy_absolute(path(), copy)
+	if err != OK:
+		push_warning("SaveSystem: cannot copy the save to %s (error %d)" % [copy, err])
+	return err == OK
 
 
 ## Brings an older save up to VERSION, one step at a time. Never edit a shipped step.
