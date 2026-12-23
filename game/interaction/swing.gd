@@ -21,6 +21,7 @@ const OVER: float = 0.10
 var rider: Hero
 
 var _hang: Node3D
+var _see: SeeThrough
 var _far: float = WIND
 var _want: float = WIND
 var _phase: float = 0.0
@@ -31,6 +32,9 @@ func stand(at: Vector3, yaw_deg: float) -> void:
 	var word: WordEntry = WordDB.get_word(&"swing")
 	setup(word.id, word.uk, word.en, Props.make(word.id), Vector3(3.0, 3.0, 2.2))
 	_hang = visual.find_child("Hang", true, false)
+	var parts: Array[MeshInstance3D] = []
+	parts.assign(visual.find_children("*", "MeshInstance3D", true, false))
+	_see = SeeThrough.watch(parts[0], parts.slice(1))
 	rotation_degrees.y = yaw_deg
 	position = at
 	Solids.attach(self, "swing")
@@ -44,6 +48,7 @@ func step() -> Vector3:
 
 func take(who: Hero) -> void:
 	rider = who
+	_see.stays = true
 	_want = GENTLE
 	_left = GO
 	_phase = 0.0
@@ -57,6 +62,7 @@ func push() -> void:
 
 func let_go() -> void:
 	rider = null
+	_see.stays = false
 	_want = WIND
 
 
