@@ -84,6 +84,11 @@ func _ready() -> void:
 	_page.add_child(_cross)
 
 
+## Started over while it is shown: an older show doesn't go on talking in the new game.
+func _exit_tree() -> void:
+	_show += 1
+
+
 ## The button steps aside while something else owns the screen.
 func show_button(on: bool) -> void:
 	_map_button.visible = on and not is_open and not coming
