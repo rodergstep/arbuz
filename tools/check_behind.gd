@@ -92,6 +92,9 @@ func _get_in() -> void:
 
 func _keys(who: Node3D) -> void:
 	var start: Transform3D = who.global_transform
+	var turns: Array[bool] = []
+	if who == _car:
+		_car.connect("turned", func(left: bool) -> void: turns.append(left))
 	for keys: Array in [
 		["move_up"], ["move_up", "move_left"], ["move_up", "move_right"], ["move_left"], ["move_down"]
 	]:
@@ -103,6 +106,7 @@ func _keys(who: Node3D) -> void:
 		var right: Vector3 = ahead.cross(Vector3.UP)
 		_astray = 0.0
 		_fastest = 0.0
+		turns.clear()
 		for key: String in keys:
 			Input.action_press(StringName(key))
 		await _wait(1.5)
@@ -113,6 +117,8 @@ func _keys(who: Node3D) -> void:
 		var side: float = way.dot(right)
 		var on: float = way.dot(ahead)
 		var ok: bool = way.length() > 1.0
+		if who == _car and (keys.has("move_left") or keys.has("move_right")):
+			_judge("keys %s: the car says it turned" % [keys], turns.has(keys.has("move_left")))
 		if keys.has("move_left"):
 			ok = ok and side < -0.4
 		elif keys.has("move_right"):

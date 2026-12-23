@@ -27,8 +27,9 @@ const ROUND: float = 2.4
 const IN_PICTURE: float = 0.6
 ## Turned as far as it should (radians).
 const THERE: float = 0.02
-## So far off the car's way (radians) it follows even while the car bumps and backs.
+## So far off the car's way (radians) it follows even while the car bumps and backs, until it is this near.
 const LOST: float = 1.0
+const FOUND: float = 0.4
 ## What it follows glides after him, this many seconds behind.
 const GLIDE: float = 0.16
 ## How fast it steps back for a door or a talk, and comes near again (shares of the way a second).
@@ -45,6 +46,7 @@ var _rate: float = 0.0
 var _way: Vector3 = Vector3.ZERO
 var _moving_for: float = 0.0
 var _was_driving: bool = false
+var _lost: bool = false
 ## Where it should look once while he stands still (a new goal, the way his car points); INF: nowhere.
 var _show: float = INF
 
@@ -121,8 +123,8 @@ func _turn(delta: float) -> void:
 	var step: Vector3 = town.hero.get_real_velocity()
 	if driving:
 		# After a few bumps in a narrow place it must not be left looking at the car's side.
-		var lost: bool = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > LOST
-		going = car.rolls_on() or (lost and car.moves())
+		_lost = absf(angle_difference(PlayCamera.yaw, car.rotation.y)) > (FOUND if _lost else LOST)
+		going = car.rolls_on() or _lost
 		step = -car.global_basis.z * Car.MAX_SPEED
 	if going:
 		_way = _way.lerp(Vector3(step.x, 0.0, step.z), 1.0 - exp(-delta / LATELY))

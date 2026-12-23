@@ -1,8 +1,9 @@
 class_name Car
 extends CharacterBody3D
-## Forgiving arcade car. The arrows mean forward, in a curve and back; a click on the ground
-## drives there, round houses and trees. It turns in arcs like a car, tilts with the ground, and leans on its
-## springs. Bumping bounces softly with a funny sound, then it backs off and turns by itself, so he is never stuck at a wall; nothing breaks.
+## Forgiving arcade car. The arrows mean forward, in a curve and back; a click on the ground drives there,
+## round houses and trees. It turns in arcs like a car, tilts with the ground, and leans on its springs.
+## Bumping bounces softly with a funny sound, then it backs off and turns by itself, so he is never
+## stuck at a wall; nothing breaks.
 
 signal bumped
 ## Driving events for the car's words (go, stop, left, right, horn).
@@ -26,6 +27,8 @@ const KEYS_AHEAD: float = 0.45
 const KEYS_TIGHT: float = 1.0
 const KEYS_RATE: float = 0.85
 const KEYS_BACK_RATE: float = 0.8
+## Turning this fast for half a second is a real turn, worth its word: less than the keys turn it.
+const TURNS: float = 0.65
 ## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
 ## circles round one for ever.
 const TURN_RADIUS: float = 0.8
@@ -286,7 +289,7 @@ func _watch_motion(delta: float) -> void:
 		stopped.emit()
 	var yaw_rate: float = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
 	_last_yaw = rotation.y
-	if absf(_speed) > 1.0 and absf(yaw_rate) > 1.0:
+	if absf(_speed) > 1.0 and absf(yaw_rate) > TURNS:
 		_turn_time += delta * signf(yaw_rate)
 		if absf(_turn_time) > 0.5:
 			# Counter-clockwise seen from above (positive yaw) is a left turn.
@@ -299,10 +302,6 @@ func _watch_motion(delta: float) -> void:
 ## It drives forward by itself or by his keys: then the camera may turn behind it.
 func rolls_on() -> bool:
 	return _speed > 1.0 and _back_timer <= 0.0 and _help <= 0.0
-
-
-func moves() -> bool:
-	return absf(_speed) > 0.3
 
 
 ## Where the arrows lead: forward and in curves.
