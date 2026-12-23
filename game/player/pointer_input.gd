@@ -88,8 +88,6 @@ func is_aiming() -> bool:
 ## Where holding sends him. The camera turns with him, so a place behind him would stay behind him for ever:
 ## he is sent that way once, until the pointer moves.
 func _held_point() -> Vector3:
-	if not PlayCamera.turning:
-		return _ground_point(_at)
 	if _back != Vector3.INF and _back_at.distance_to(_at) < POINTER_MOVED:
 		return _back
 	var point: Vector3 = _ground_point(_at)

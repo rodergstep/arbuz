@@ -22,7 +22,7 @@ var profile_id: String = DEFAULT_PROFILE
 
 ## Per-word learning stats, owned by LearningTracker: word id -> {heard, right, wrong, box, last_seen}.
 var words: Dictionary[String, Dictionary] = {}
-## Parent settings (v2): session_minutes, volume (0..1), microphone, music, camera_behind.
+## Parent settings (v2): session_minutes, volume (0..1), microphone, music.
 var settings: Dictionary = {}
 
 var _encountered: Dictionary[String, bool] = {}
@@ -102,7 +102,7 @@ func start_over() -> bool:
 	if FileAccess.file_exists(path()) and not _keep_copy("backup"):
 		return false
 	var keep: Dictionary = {}
-	for key: String in ["session_minutes", "volume", "microphone", "music", "camera_behind"]:
+	for key: String in ["session_minutes", "volume", "microphone", "music"]:
 		if settings.has(key):
 			keep[key] = settings[key]
 	var before: Array[Dictionary] = [_encountered.duplicate(), words.duplicate(), settings]

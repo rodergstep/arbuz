@@ -60,7 +60,7 @@ Fixtures: `tests/fixtures/saves/v1.json`, `v2.json`.
 
 - `car_color` (string, HTML colour): the paint he chose for his car.
 - `music` (bool, default true; added 2026-12-22): whether music plays.
-- `camera_behind` (bool, default true since 2026-12-23): the camera follows behind him; false: it always looks north.
+- `camera_behind` (bool): no longer read or written since 2026-12-23, when the camera that always looked north was removed; older saves may still hold it.
 - `hat` (string: `cap`, `sun_hat`, `crown`): the hat the boy wears.
 
 - `words.<id>.said` (int, optional, default 0): times the microphone heard him say the word when

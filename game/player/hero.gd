@@ -14,7 +14,7 @@ const PATIENCE: float = 0.5
 const TRIES: int = 4
 ## Steering with the camera behind him: how fast a side arrow turns his way (radians a second), how far he
 ## sets off to that side from standing, and how long he may let go of the keys and still go on his way.
-const STEER: float = 1.25
+const STEER: float = 0.7
 const STEER_START: float = 0.8
 const KEEP_WAY: float = 0.35
 
@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	var wish: Vector3 = Vector3.ZERO
 	if input.length() > 0.1:
 		_has_target = false
-		wish = (_steered(input, delta) if PlayCamera.turning else Vector3(input.x, 0.0, input.y)) * RUN
+		wish = _steered(input, delta) * RUN
 	elif _has_target:
 		wish = _along_path(delta)
 	_let_go = 0.0 if input.length() > 0.1 else _let_go + delta

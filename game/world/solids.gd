@@ -103,6 +103,8 @@ const SHAPES: Dictionary[String, Array] = {
 }
 ## Models of people share one shape.
 const PEOPLE: Array[String] = ["man", "woman", "girl", "grandma", "farmer", "baker", "postman"]
+## A wheel this little above the ground stands on it (metres).
+const ON_GROUND: float = 0.1
 
 
 static func has(model: String) -> bool:
@@ -191,6 +193,18 @@ static func free_way(
 static func feet(spot: Vector3) -> Vector3:
 	var ground: Vector3 = Land.place(Vector3(spot.x, 0.0, spot.z))
 	return spot if spot.y > ground.y + 0.5 else ground
+
+
+## How high the ground is under a wheel at `spot`; over a river that is the deck of the bridge, not the bed.
+static func under(world: World3D, spot: Vector3) -> float:
+	var ground: float = Land.height(Vector2(spot.x, spot.z))
+	if spot.y - ground < ON_GROUND:
+		return ground
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		spot + Vector3(0, 0.6, 0), Vector3(spot.x, ground, spot.z), Blocks.LAYER_WORLD
+	)
+	var hit: Dictionary = world.direct_space_state.intersect_ray(ray)
+	return ground if hit.is_empty() else (hit["position"] as Vector3).y
 
 
 ## True when somebody of this radius can stand at `spot` (on the ground there).

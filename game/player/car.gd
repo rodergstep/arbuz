@@ -1,9 +1,8 @@
 class_name Car
 extends CharacterBody3D
-## Forgiving arcade car. Arrow keys point the way to drive (world-relative, so a toddler never has to
-## think about steering); a click on the ground drives there, round houses and trees. It turns in arcs like
-## a car, tilts with the ground, and leans on its springs. Bumping bounces softly with a funny sound, then
-## it backs off and turns by itself, so he is never stuck at a wall; nothing breaks.
+## Forgiving arcade car. The arrows mean forward, in a curve and back; a click on the ground
+## drives there, round houses and trees. It turns in arcs like a car, tilts with the ground, and leans on its
+## springs. Bumping bounces softly with a funny sound, then it backs off and turns by itself, so he is never stuck at a wall; nothing breaks.
 
 signal bumped
 ## Driving events for the car's words (go, stop, left, right, horn).
@@ -21,11 +20,11 @@ const TURN_RATE_FAST: float = 1.7
 ## Turning right round it slows down to this part of its speed.
 const SLOW: float = 0.42
 const SLOWEST: float = 0.25
-## Keys with the camera behind the car: how far to the side it aims with "up" held too, and without; how fast
+## The arrow keys: how far to the side it aims with "up" held too, and without; how fast
 ## that turns it, forwards and rolling back (radians, radians a second).
 const KEYS_AHEAD: float = 0.45
 const KEYS_TIGHT: float = 1.0
-const KEYS_RATE: float = 1.35
+const KEYS_RATE: float = 0.85
 const KEYS_BACK_RATE: float = 0.8
 ## The tightest circle it drives (metres), smaller than the reach of a corner of its way, so that it never
 ## circles round one for ever.
@@ -227,8 +226,8 @@ func _physics_process(delta: float) -> void:
 		var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if input.length() > 0.1:
 			_has_target = false
-			rolls_back = PlayCamera.turning and input.y > 0.5
-			most = KEYS_RATE if PlayCamera.turning else INF
+			rolls_back = input.y > 0.5
+			most = KEYS_RATE
 			want = _keys_way(input)
 		elif _has_target:
 			if _path.left(global_position) < ARRIVE_RADIUS:
@@ -306,10 +305,8 @@ func moves() -> bool:
 	return absf(_speed) > 0.3
 
 
-## Where the arrows lead. The still camera: the way they point. The camera behind: forward and in curves.
+## Where the arrows lead: forward and in curves.
 func _keys_way(input: Vector2) -> Vector3:
-	if not PlayCamera.turning:
-		return Vector3(input.x, 0.0, input.y).normalized()
 	var side: float = input.x * (KEYS_AHEAD if input.y < -0.3 else KEYS_TIGHT)
 	return (-transform.basis.z).rotated(Vector3.UP, -side)
 
@@ -476,7 +473,7 @@ func _follow_ground(delta: float) -> void:
 
 
 func _ground(off: Vector3) -> float:
-	return Land.height(Vector2(global_position.x + off.x, global_position.z + off.z))
+	return Solids.under(get_world_3d(), global_position + off)
 
 
 func _bounce(backs_off: bool) -> void:

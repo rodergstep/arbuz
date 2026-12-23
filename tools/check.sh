@@ -31,7 +31,7 @@ fi
 
 # Movement needs scripts that load; four runs at a time, so the computer stays usable.
 if [ $FAILED -eq 0 ] && [ "${1:-}" != "--quick" ]; then
-	RUNS="ukraine:things ukraine:tour ukraine:drive ukraine:ball ukraine:together ukraine:toys"
+	RUNS="ukraine:things ukraine:tour ukraine:drive ukraine:bridges ukraine:ball ukraine:together ukraine:toys"
 	RUNS="$RUNS england:things england:tour england:drive england:ball england:together england:toys"
 	export GODOT LOGS
 	echo "$RUNS" | tr ' ' '\n' | xargs -P 4 -I{} bash -c '

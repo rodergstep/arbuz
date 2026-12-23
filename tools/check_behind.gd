@@ -2,8 +2,8 @@ extends SceneTree
 ## Dev check of the camera that follows behind him, and of his jump: keys, holding and clicking from every
 ## side, and that he stays in the middle of the picture. No window needed. Run:
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path . \
-##   --script res://tools/check_behind.gd -- --camera=behind \
-##   --town=ukraine|england --case=walk|drive|hold|things|jump|out
+##   --script res://tools/check_behind.gd -- \
+##   --town=ukraine|england --case=walk|drive|hold|calm|things|jump|out
 
 const TOWNS: Dictionary[String, String] = {
 	"ukraine": "res://game/world/ukraine_village/hill_village.tscn",
@@ -54,7 +54,6 @@ func _run() -> void:
 	# Without a goal the story stays where it is: no door or talk takes the keys.
 	_town.call("clear_marker")
 	await _wait(1.0)
-	_judge("the camera turns", bool(_camera.get("turning")))
 	match _case:
 		"walk":
 			await _keys(_hero)
@@ -65,6 +64,10 @@ func _run() -> void:
 			await _hold(_hero)
 			await _get_in()
 			await _hold(_car)
+		"calm":
+			await _calm("go_to", _hero, 8.0, 20.0)
+			await _get_in()
+			await _calm("drive_to", _car, 12.0, 32.0)
 		"things":
 			await _things()
 		"jump":
@@ -83,7 +86,7 @@ func _get_in() -> void:
 	if places.has(&"drive_south"):
 		_car.global_position = (places[&"drive_south"] as Vector3) + Vector3(0, 0.1, 0)
 	_town.call("enter_car")
-	await _wait(2.5)
+	await _wait(3.5)
 	_judge("the camera gets behind the car (%.0f°)" % _off(_car), absf(_off(_car)) < 10.0)
 
 
@@ -115,7 +118,7 @@ func _keys(who: Node3D) -> void:
 		elif keys.has("move_right"):
 			ok = ok and side > 0.4
 		elif keys == ["move_down"]:
-			ok = ok and on < -1.0
+			ok = ok and on < -0.8
 		else:
 			ok = ok and on > 2.0
 		_judge(
@@ -123,7 +126,7 @@ func _keys(who: Node3D) -> void:
 				"keys %s: %.1f m on, %.1f m to the side; camera %.0f° off, %.0f px astray, at most %.0f°/s"
 				% [keys, on, side, _off(who), _astray, _fastest]
 			),
-			ok and _astray < 260.0 and _fastest < 110.0
+			ok and _astray < 260.0 and _fastest < 65.0
 		)
 
 
@@ -160,6 +163,39 @@ func _hold(who: Node3D) -> void:
 			ok
 		)
 	who.global_transform = start
+
+
+## Sent all over the town he goes round many corners: the camera follows without swinging to and fro.
+func _calm(send: String, who: Node3D, most_swings: float, most_turning: float) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	var frames: int = 0
+	var turned: float = 0.0
+	var swings: int = 0
+	var swing: float = 0.0
+	_fastest = 0.0
+	for i: int in 12:
+		_town.call("clear_marker")
+		who.call(send, Vector3(rng.randf_range(-34, 34), 0, rng.randf_range(-27, 34)))
+		var until: int = frames + 60 * 25
+		while bool(who.get("_has_target")) and frames < until:
+			var was: float = _camera.get("yaw")
+			await _wait(0.017)
+			frames += 1
+			var step: float = rad_to_deg(angle_difference(was, _camera.get("yaw")))
+			turned += absf(step)
+			if absf(step) > 0.03 and signf(step) != signf(swing):
+				swings += int(absf(swing) > 7.0)
+				swing = 0.0
+			swing += step
+	var minutes: float = frames / 3600.0
+	_judge(
+		(
+			"%s: %.1f swings a minute, %.0f°/s on average, at most %.0f°/s"
+			% [send, swings / minutes, turned / minutes / 60.0, _fastest]
+		),
+		swings / minutes < most_swings and turned / minutes / 60.0 < most_turning and _fastest < 65.0
+	)
 
 
 ## Space makes him jump, standing and running; what is solid stays on the ground.
