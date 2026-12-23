@@ -110,10 +110,11 @@ func _travel() -> void:
 		return
 	_picture("map")
 	var place: Control = (map.get("_places") as Array)[map.get("_next")]
+	var there: String = place.name
 	await _click(place.get_global_rect().get_center())
 	await _wait(3.0)
 	_fails += int(map.get("is_open") == true)
-	print("MAP to %s, open after: %s" % [place.name, map.get("is_open")])
+	print("MAP to %s, open after: %s" % [there, map.get("is_open")])
 
 
 func _on_button(spot: Vector2) -> bool:
