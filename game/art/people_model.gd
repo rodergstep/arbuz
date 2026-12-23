@@ -7,6 +7,10 @@ const DIR: String = "res://assets/models/people"
 const LOOPS: Array[StringName] = [&"idle", &"walk", &"sit", &"wave"]
 const BLEND: float = 0.18
 const GAIT: StringName = &"gait"
+const GREET: StringName = &"greet"
+const GREET_ROUNDS: int = 2
+## clip.idle has no track for the hand: the forearm does the waving.
+const GREET_BONES: Array[String] = ["upperarm_r", "lowerarm_r", "head"]
 ## Drawn to one scale; she is a little shorter than the boy (whom Hero scales himself).
 const SIZES: Dictionary[String, float] = {"tygrytsa": 1.2, "girl": 1.2}
 const GROWN_UP: float = 1.34
@@ -61,6 +65,47 @@ static func wave(model: Node3D, on: bool) -> void:
 		player.play(&"wave")
 	elif player.current_animation == &"wave":
 		player.play(&"idle")
+
+
+## Tygrytsa waves at somebody for a moment, then stands again. Her model has no such movement: her right arm
+## borrows the girl's, who has the same bones.
+static func greet(model: Node3D) -> void:
+	var player: AnimationPlayer = player_of(model)
+	if not player.has_animation(GREET):
+		player.get_animation_library(&"").add_animation(GREET, _make_greeting(model, player))
+	player.play(GREET, 0.35)
+	player.animation_set_next(GREET, &"idle")
+	player.set_blend_time(GREET, &"idle", 0.45)
+
+
+static func _make_greeting(model: Node3D, player: AnimationPlayer) -> Animation:
+	var girl: Node3D = (load("%s/girl.glb" % DIR) as PackedScene).instantiate()
+	var wave_clip: Animation = player_of(girl).get_animation(&"wave")
+	var hers: Skeleton3D = girl.find_children("*", "Skeleton3D", true, false)[0]
+	var own: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var clip: Animation = player.get_animation(&"idle").duplicate(true)
+	clip.loop_mode = Animation.LOOP_NONE
+	clip.length = wave_clip.length * GREET_ROUNDS
+	for i: int in clip.get_track_count():
+		var bone: String = clip.track_get_path(i).get_concatenated_subnames()
+		if not GREET_BONES.has(bone):
+			continue
+		var from: int = -1
+		for k: int in wave_clip.get_track_count():
+			if wave_clip.track_get_path(k).get_concatenated_subnames() == bone:
+				from = k
+		var turn: Quaternion = own.get_bone_rest(own.find_bone(bone)).basis.get_rotation_quaternion()
+		turn *= hers.get_bone_rest(hers.find_bone(bone)).basis.get_rotation_quaternion().inverse()
+		while clip.track_get_key_count(i) > 0:
+			clip.track_remove_key(i, 0)
+		for step: int in roundi(clip.length * 30.0) + 1:
+			var t: float = step / 30.0
+			clip.rotation_track_insert_key(
+				i, t, turn * wave_clip.rotation_track_interpolate(from, fmod(t, wave_clip.length))
+			)
+		clip.track_set_interpolation_type(i, Animation.INTERPOLATION_LINEAR)
+	girl.free()
+	return clip
 
 
 ## The model's movements, or null for the old jointed models.

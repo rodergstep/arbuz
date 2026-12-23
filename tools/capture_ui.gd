@@ -196,6 +196,39 @@ func _play_start_over() -> void:
 	_judge("start over: the old save is kept", now == backups + 1)
 	await _wait(3.0)
 	_judge("start over: the village opens", _scene_path().contains("ukraine_village"))
+	_town.free()  # This tool added it itself, so the change of scene left it lying over the new town.
+	await _play_title()
+
+
+## Where the game begins (and begins again): nothing goes on until he presses play, by click or key.
+func _play_title() -> void:
+	var town: Node = current_scene
+	var quest: Node = town.get("quest")
+	var session: Node = town.get("screens").get("session")
+	var hero: Node3D = town.get("hero")
+	_judge("title: it waits", bool(town.get("waiting")) and int(quest.get("index")) < 0)
+	var at: Vector3 = hero.global_position
+	await _key(&"pause")
+	_judge("title: no pause over it", not paused)
+	Input.action_press(&"move_up")
+	await _wait(0.6)
+	Input.action_release(&"move_up")
+	_judge("title: arrows don't walk him", hero.global_position.distance_to(at) < 0.2)
+	_judge("title: the rest timer stands still", is_zero_approx(float(session.get("played"))))
+	var title: Node = town.get("screens").get("_title")
+	await _click(title.get("_button"))
+	await _wait(0.8)
+	_judge(
+		"title: a click on play starts the story", int(quest.get("index")) == 0 and not town.get("waiting")
+	)
+	_judge("title: it is gone", not is_instance_valid(title) and float(session.get("played")) > 0.0)
+	(load("res://game/world/town/town.gd") as GDScript).set("with_title", true)
+	change_scene_to_file("res://game/world/england/harbour_town.tscn")
+	await _wait(3.0)
+	town = current_scene
+	await _key(&"jump")
+	_judge("title: space starts too", int((town.get("quest") as Node).get("index")) == 0)
+	_judge("title: and he doesn't jump", (town.get("hero") as CharacterBody3D).is_on_floor())
 
 
 ## Over a card the parents' keys close only the card; from the pause screen they open their screen.

@@ -140,13 +140,14 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 | `ParentGate` | blocks parent-only areas | locked, challenge, open | none for the child | `game/ui/components/parent_gate.tscn` | planned |
 | `SessionTimerOverlay` | soft end of session | hidden, winding-down, goodbye | goodbye line | `game/ui/components/session_timer_overlay.tscn` | planned |
 | `ProgressView` | parent-only word progress (heard, said, door answers; to-practise first) | closed, open | none | `game/ui/progress_view.gd` | built |
+| `TitleScreen` | the beginning: the town he plays in lives behind it, she waves, a wooden sign, one big play button; a click anywhere or the action key plays too. Nothing else runs (story, rest timer, weather, album, pause) | waiting, asks again after 16 s and 40 s with a livelier, glowing button, fades | the town's tune, "Let's play! Press the big button!" | `game/ui/title_screen.gd` | built |
 | `Album` | his friends and treasures (rewards): a book button, a page of live 3D tiles, "?" until found; a tile says its word | closed, open | "Look! Your friends and your treasures!", the word on tap | `game/ui/album.gd` (+ `album_icon.gd`) | built |
 
 ## Screens
 
 | Screen | Who | Notes |
 |---|---|---|
-| Title | child | one big Play button, voiced |
+| Title | child | `TitleScreen`: his town alive behind, Tygrytsa waves, one big Play button, voiced; the game's name and the parents' line are decoration |
 | Profile pick | child (+ parent) | pictures, not names |
 | World map | child | places unlock visually |
 | In-scene HUD | child | stars, hint hand; no text |
@@ -156,6 +157,7 @@ Any input resets the ladder. Mashing (≥5 taps in 2 s on non-targets) *(start)*
 
 | Date | Component | Requested by | Why nothing existing fit | Decision |
 |---|---|---|---|---|
+| 2026-12-23 | `TitleScreen` | roderg, after "what lacks to be a real game?" | the game started straight in the world; `BigButton` alone has no screen to stand on | approved by roderg ("yep, let's do it") |
 | 2026-11-27 | `Album` | roadmap step 20 (rewards) | no existing component shows collected things; cards are single-word moments | built under roderg's standing approval ("don't ask me for approving"); confirmed by merging the PR |
 | 2026-11-26 | `BigButton`, `PictureCard`, `ChoiceRow`, `HintHand`, `DialogueBubble`, `ProgressStars`, `ParentGate`, `SessionTimerOverlay` | `/design-system` setup | starter inventory; the canon was empty, and each maps to a feature the game spec names (title, password doors, hint ladder, Dialogic dialogue, parent lock, gentle session end) | approved as `planned` under roderg's standing approval for setup work |
 
@@ -165,7 +167,6 @@ Not built. Each needs a row in the approvals log first.
 
 | Component | What | Why nothing existing fits |
 |---|---|---|
-| `TitleScreen` | the living village behind, one big wooden Play button, Tygrytsa waves | the game has no title screen; it starts straight in the world. `BigButton` alone has no screen to stand on |
 | `AlbumPages` | the book's pages turn: friends, treasures, words | one spread holds about 65 stars, and the stars get small (24 px) after about 50 words |
 
 ## Theme sync

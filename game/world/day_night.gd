@@ -48,7 +48,7 @@ func setup(the_town: Town, lights: Array[Vector3]) -> void:
 
 
 func _process(delta: float) -> void:
-	if get_tree().paused:
+	if get_tree().paused or town.waiting:
 		return
 	_clock += delta
 	if _env != null and not is_equal_approx(_env.adjustment_brightness, _bright_target):
