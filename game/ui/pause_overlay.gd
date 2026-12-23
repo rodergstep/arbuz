@@ -9,6 +9,9 @@ const PARENT_HINT: String = "Для батьків: налаштування і 
 
 ## True while the pause screen is up; other always-processing UI (the learning card) waits.
 static var active: bool = false
+## The game was started to be played (boot.gd): it pauses when another program comes to the front. Dev tools
+## run behind other windows and must not stop.
+static var when_away: bool = false
 
 var _root: Control
 var _tree_was_paused: bool = false
@@ -68,14 +71,23 @@ func set_paused(paused: bool) -> void:
 	if paused:
 		_tree_was_paused = get_tree().paused
 		get_tree().paused = true
-		Speech.stop()
+		Speech.hold(true)
+		VoiceListener.cancel()
 		_behind.freeze()
 	else:
 		_behind.thaw()
+		Speech.hold(false)
 		get_tree().paused = _tree_was_paused
 	visible = paused
 	active = paused
 	EventLog.log_event(&"pause" if paused else &"resume")
+
+
+## He clicked or switched to something else: the game waits, and nothing talks or listens meanwhile.
+func _notification(what: int) -> void:
+	# (Without input the parent's screen is open, and the game waits already.)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and when_away and is_processing_input():
+		set_paused(true)
 
 
 func _input(event: InputEvent) -> void:

@@ -34,6 +34,7 @@ func setup(learning: LearningDirector) -> void:
 	map.opened.connect(_album.show_button.bind(false))
 	map.closed.connect(_album.show_button.bind(true))
 	session = SessionTimer.new()
+	session.learning = learning
 	add_child(session)
 	parent_screen = ParentScreen.new()
 	add_child(parent_screen)
@@ -60,6 +61,7 @@ func _on_gate_unlocked() -> void:
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	pause.set_process_input(false)
+	Speech.hold(true)
 	await get_tree().process_frame  # One drawn frame without the pause screen, for the still behind.
 	await get_tree().process_frame
 	parent_screen.open()
@@ -67,6 +69,7 @@ func _on_gate_unlocked() -> void:
 
 func _on_parent_closed() -> void:
 	pause.set_process_input(_title == null)
+	Speech.hold(false)
 	session.refresh_limit()
 	get_tree().paused = _was_paused or session.visible
 	_was_paused = false

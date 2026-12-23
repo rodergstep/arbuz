@@ -1,14 +1,11 @@
 class_name TurningCamera
 extends Node
-## Turns the play camera so that it follows behind him or his car. A parent switches it off and on with F2
-## or Cmd/Ctrl + C (remembered in the settings); `--camera=north` starts without it. It only says where
+## Turns the play camera so that it follows behind him or his car. A parent switches it off and on
+## in their screen (remembered in the settings); `--camera=north` starts without it. It only says where
 ## the camera looks (PlayCamera.yaw), how near it is, and what it follows. Nobody has to
 ## steer it: it swings round while he moves, and is still while he stands, aims at a thing with the pointer,
 ## bumps or rolls back.
 
-const SWITCH_KEY: Key = KEY_F2
-## The same with Cmd (Mac) or Ctrl: on a Mac keyboard F2 changes the brightness.
-const SWITCH_LETTER: Key = KEY_C
 const SETTING: String = "camera_behind"
 ## The longer the way round, the faster it turns (each second it would make up this many times the rest).
 const EAGER: float = 2.8
@@ -56,7 +53,7 @@ func setup(the_town: Town) -> void:
 	if PlayCamera.asked_for().is_empty():
 		PlayCamera.turning = bool(SaveSystem.settings.get(SETTING, true))
 	if PlayCamera.turning:
-		_use(true)
+		use(true)
 
 
 func _pivot(who: Node3D) -> Node3D:
@@ -67,7 +64,8 @@ func _pivot(who: Node3D) -> Node3D:
 	return pivot
 
 
-func _use(on: bool) -> void:
+## On: behind him; off: always looking north (the parent's screen).
+func use(on: bool) -> void:
 	PlayCamera.turning = on
 	PlayCamera.yaw = 0.0
 	PlayCamera.near = 1.0
@@ -81,17 +79,6 @@ func _use(on: bool) -> void:
 		cam.follow_damping = not on
 	if on:
 		PlayCamera.yaw = town.car.rotation.y if town.car.driving else 0.0
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	var letter: bool = key.keycode == SWITCH_LETTER and key.is_command_or_control_pressed()
-	if key.keycode == SWITCH_KEY or letter:
-		_use(not PlayCamera.turning)
-		SaveSystem.settings[SETTING] = PlayCamera.turning
-		SaveSystem.save_now()
 
 
 ## A new goal: when he stands, the camera turns to it, so that "forward" leads there.
