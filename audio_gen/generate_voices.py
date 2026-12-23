@@ -59,6 +59,7 @@ def fill(template: str, word: dict) -> str:
         .replace("{word}", word["en"])
         .replace("{a_word}", article(word["en"]))
         .replace("{uk_word}", word["uk"])
+        .replace("{uk_acc}", word.get("uk_acc") or word["uk"])
     )
 
 

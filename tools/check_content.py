@@ -29,6 +29,9 @@ for path in (ROOT / "content").rglob("*.csv"):
 
 scenes = {r["sentence"].strip(): r for r in csv.DictReader((ROOT / "content/words/scenes.csv").open(encoding="utf-8"))}
 for word in csv.DictReader((ROOT / "content/words/words.csv").open(encoding="utf-8")):
+    # "Знайди калюжу!", not "калюжа".
+    if word["topic"] != "numbers" and word["uk"].endswith(("а", "я")) and not word["uk_acc"]:
+        problems.append(f'words.csv: "{word["uk"]}" ({word["id"]}) needs its uk_acc form')
     for sentence in (word.get("examples_en") or "").split("|")[:2]:
         if sentence.strip() and sentence.strip() not in scenes:
             problems.append(f'card sentence without a scene ({word["id"]}): "{sentence.strip()}"')

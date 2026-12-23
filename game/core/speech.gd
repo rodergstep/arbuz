@@ -1,6 +1,6 @@
 extends Node
 ## Everything the game says. Lines come from content/voice/lines.csv by key (with {word},
-## {Word}, {a_word} and {uk_word} filled from the word database). Each spoken text plays its
+## {Word}, {a_word}, {uk_word} and {uk_acc} filled from the word database). Each spoken text plays its
 ## generated voice file (audio/voice/<lang>/<hash>.ogg, made by audio_gen/generate_voices.py);
 ## a text with no file falls back to the operating system's text-to-speech.
 ## English immersion: a line with Ukrainian is said in Ukrainian + English the first time
@@ -89,6 +89,7 @@ func text(key: String, lang: StringName, word: WordEntry = null) -> String:
 		. replace("{word}", word.en)
 		. replace("{a_word}", with_article(word.en))
 		. replace("{uk_word}", word.uk)
+		. replace("{uk_acc}", word.uk_acc)
 	)
 
 

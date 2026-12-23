@@ -22,11 +22,11 @@ card:word,,{word},,
 thing:click,Це {uk_word}!,This is {a_word}. {Word}!,,
 session:warn,"Ще дві хвилинки, і будемо відпочивати.","Two more minutes, then we rest.",,
 session:bye,"Ох, я втомилася. Бувай! До завтра!",I am tired. Bye bye! See you tomorrow!,,
-find:ask,Знайди {uk_word}!,Find the {word}! Where is the {word}?,,
+find:ask,Знайди {uk_acc}!,Find the {word}! Where is the {word}?,,
 find:yes,,Yes! The {word}! Well done!,,
 find:retry,Спробуймо ще!,Try again! Find the {word}!,,
 find:glow,"Дивись, ось тут!",Look! Here is the {word}!,,
-find:hint,Шукай {uk_word}!,Find the {word}! Look around!,,
+find:hint,Шукай {uk_acc}!,Find the {word}! Look around!,,
 card:say_it,,Now you! Say: {word}!,,
 praise:yes,,Yes!,,
 praise:super,,Super!,,
@@ -59,8 +59,8 @@ hint:to_baker,"Іди до пекарки, біля пекарні!","Go to the 
 ch1:baker_hello,,"Hello! Oh no, oh no! I lost my apples, my eggs, my milk and my flour!",baker,
 ch1:baker_help,,I want to bake a cake. Can you help me? Please find them!,baker,
 ch1:help_baker,Пекарка загубила продукти для торта. Допоможемо їй!,The baker lost her things for the cake. Let's help her!,,
-ch1:find_items,Знайди {uk_word}! Скільки їх?,Find the {word}s! Let's count them!,,topic:food
-ch1:find_one,Знайди {uk_word}!,Find the {word}!,,topic:food
+ch1:find_items,Знайди {uk_acc}! Скільки їх?,Find the {word}s! Let's count them!,,topic:food
+ch1:find_one,Знайди {uk_acc}!,Find the {word}!,,topic:food
 count:one,,One {word}!,,topic:food
 count:two,,Two {word}s!,,topic:food
 count:three,,Three {word}s!,,topic:food
@@ -125,7 +125,7 @@ toy:swing,Вгору і вниз! Вгору і вниз!,Up and down! Up and do
 toy:swing_more,Вище! Ще вище!,Higher! Higher! What a big swing!,,
 toy:ball,Бий по м'ячу!,Kick the ball! What a kick!,,
 toy:ball_more,Дивись! М'яч котиться!,"Look! The ball rolls away! Run, run!",,
-treasure:found,Скарб! Ти знайшов {uk_word}!,A treasure! You found {a_word}!,,teddy kite star umbrella teapot crown
+treasure:found,Скарб! Ти знайшов {uk_acc}!,A treasure! You found {a_word}!,,teddy kite star umbrella teapot crown
 treasure:all,Ти знайшов усі скарби! Ура!,You found all the treasures! Hooray!,,
 album:open,Подивись! Твої друзі й скарби!,Look! Your friends and your treasures!,,
 weather:rain,Дивись! Іде дощ!,"Look! It's raining! Rain, rain!",,

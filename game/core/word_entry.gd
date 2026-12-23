@@ -5,6 +5,8 @@ extends RefCounted
 var id: StringName
 var topic: StringName
 var uk: String = ""
+## The word in "Find the ...!" (знахідний відмінок: калюжу); the same as `uk` when it doesn't change.
+var uk_acc: String = ""
 var en: String = ""
 var es: String = ""
 var fr: String = ""

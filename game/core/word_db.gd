@@ -36,6 +36,9 @@ func load_csv(path: String) -> int:
 		entry.id = StringName(row[col["id"]].strip_edges())
 		entry.topic = StringName(row[col["topic"]])
 		entry.uk = row[col["uk"]]
+		entry.uk_acc = _cell(row, col, "uk_acc")
+		if entry.uk_acc.is_empty():
+			entry.uk_acc = entry.uk
 		entry.en = row[col["en"]]
 		entry.es = _cell(row, col, "es")
 		entry.fr = _cell(row, col, "fr")
