@@ -279,11 +279,12 @@ func _choose_place(delta: float) -> void:
 	_hand_age += delta
 	var right: Vector3 = _leader_way.cross(Vector3.UP).normalized()
 	var likes: float = _hand
-	var deep: float = right.dot(PlayCamera.ahead())
-	if absf(deep) > 0.6:
-		# Across the picture she keeps to his far side, or she would hide him, and the duck he pushes.
-		likes = signf(deep)
 	var hauls: bool = follow is Hero and (follow as Hero).is_hauling()
+	# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z). Only
+	# beside the duck does the camera keep still enough to ask it: while it turns she would swing round him.
+	var deep: float = right.dot(PlayCamera.ahead()) if hauls else -right.z
+	if absf(deep) > 0.6:
+		likes = signf(deep)
 	var shut: bool = not _has_room_at(_hand)
 	_shut_time = _shut_time + delta if shut else 0.0
 	# A bush she passes is no reason to change sides: she tucks in behind him until it is past.
