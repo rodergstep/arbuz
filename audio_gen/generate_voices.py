@@ -49,6 +49,9 @@ UK_SPOKEN_APART = {
     "Шукай зірку!": (("шукай!", 1.15), ("зірку!", 1.0)),
     "Шукай ферму!": (("шукай!", 1.15), ("ферму.", 1.1)),
     "Шукай фермера!": (("шукай!", 1.0), ("фермера!", 1.0)),
+    # The verbs of the push-along duck: clear in one piece at the natural pace, without variation.
+    "Тягнемо качку за мотузку!": (("тягнемо качку за мотузку!", 1.0),),
+    "Я вмію штовхати!": (("я вмію штовхати.", 1.0),),
 }
 # "Find the push!" is no English: of the open templates a verb (topic "actions") uses only these.
 ACTION_LINES = ("card:word", "card:say_it", "card:your_turn", "praise:right")
