@@ -20,7 +20,8 @@ More play between lessons: things in both towns that answer when he uses them, a
   and pushes it along the path; the wheels turn and the wings flap. At the end it hops round, and the next
   click lets him pull it back on its cord. A click elsewhere or the arrows let him go at once, and so does
   somebody who stands in the way for 2 s. He and the duck are seen from the side, Tygrytsa keeps to the far
-  side, and the camera stays there on the way back.
+  side, or goes ahead of him when she is on the near side as he begins to pull,
+  and the camera stays there on the way back.
 - **AC-09 Verbs.** Pushing teaches "push", pulling teaches "pull". Of a verb the card says "I can push!", never
   "This is a push".
 - **AC-04 Fun first, then the word.** The first time in a session the learning card comes just after he has

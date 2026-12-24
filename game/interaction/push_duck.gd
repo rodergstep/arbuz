@@ -15,7 +15,7 @@ const CORD: float = 0.011
 ## Where it lies when nobody holds it.
 const CORD_ON_GROUND: Vector3 = Vector3(0.25, 0.02, 1.45)
 ## How far behind it he pushes, and how far ahead he pulls (metres from its middle).
-const BEHIND: float = 0.88
+const BEHIND: float = 0.82
 const AHEAD: float = 1.75
 const SPEED: float = 1.2
 const GATHERS: float = 1.6
@@ -141,6 +141,10 @@ func let_go() -> void:
 func side_yaw() -> float:
 	var way: Vector2 = _to - _from
 	return atan2(-way.x, -way.y) - PI / 2.0
+
+
+func way() -> Vector3:
+	return Vector3(_way().x, 0.0, _way().y)
 
 
 func is_pulled() -> bool:
