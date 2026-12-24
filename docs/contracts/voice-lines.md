@@ -24,4 +24,4 @@ only missing files and removes unused ones.
 Rule: a new line in code is a new row here (never an inline string), then re-run the generator.
 
 `words` (optional): narrows a `{word}` template to the words it is used with, as word ids or
-`topic:<topic>` (e.g. `topic:colours`); empty = every word. Only the voice generator reads it.
+`topic:<topic>` (e.g. `topic:colours`); empty = every word, except that verbs (`actions`) only go with `ACTION_LINES` of `generate_voices.py`. Only the voice generator reads it.

@@ -12,7 +12,7 @@ translation. Loaded by the `WordDB` autoload (`game/core/word_db.gd`) into `Word
 | Column | Required | Meaning |
 |---|---|---|
 | `id` | yes | stable word id, `snake_case` (`bridge`, `sunflower`); used by scenes, saves and audio file names |
-| `topic` | yes | `places`, `nature`, `animals`, `food`, `toys`, `transport`, … |
+| `topic` | yes | `places`, `nature`, `animals`, `food`, `toys`, `transport`, … `actions` are verbs: their card says "I can push!" (`card:i_can`) instead of "This is a …" |
 | `uk` | yes | Ukrainian word (what Tygrytsa says) |
 | `uk_acc` | no | the accusative, for "Знайди …!" (калюжа → калюжу, кіт → кота); empty = the same as `uk`. Animals, people and words that end in -а or -я must have it, numbers aside (`tools/check_content.py`) |
 | `en` | yes | English word |

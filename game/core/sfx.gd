@@ -27,6 +27,7 @@ const KINDS: Dictionary[StringName, Array] = {
 	&"splash": [-7.0, 1.08],
 	&"plip": [-13.0, 1.12],
 	&"creak": [-17.0, 1.06],
+	&"clack": [-15.0, 1.08],
 	&"door": [-8.0, 1.05],
 	&"car_door": [-6.0, 1.05],
 	&"engine_start": [-9.0, 1.03],
