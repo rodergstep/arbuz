@@ -421,6 +421,9 @@ func _toys() -> void:
 				toy.call("holds", _spot_of(_hero))
 			)
 			continue
+		if toy.has_method("next_word"):
+			await _push_and_pull(toy)
+			continue
 		var seated: Callable = func() -> bool: return _hero.call("is_seated")
 		_judge("he sits on the swing", await _wait_for(seated, 900))
 		await _steps(120)
@@ -436,6 +439,36 @@ func _toys() -> void:
 			_town.call("on_pickable_clicked", ball)
 			var gone: Callable = func() -> bool: return ball.global_position.distance_to(from) > 1.2
 			_judge("the ball rolls away", await _wait_for(gone, 300))
+
+
+## There and back: he keeps hold of it, never goes through it, and gets free of it.
+func _push_and_pull(duck: Node3D) -> void:
+	# The first cards have used it already: it may stand at either end.
+	for go: int in 2:
+		var word: StringName = duck.call("next_word")
+		var from: Vector3 = duck.global_position
+		_town.call("on_pickable_clicked", duck)
+		var holds: Callable = func() -> bool: return _hero.call("is_hauling")
+		_judge("%s: he takes hold of the duck" % word, await _wait_for(holds, 900))
+		await _steps(60)
+		var near: float = _hero.global_position.distance_to(duck.global_position)
+		_judge("%s: he keeps beside it (%.2f)" % [word, near], near > 0.7 and near < 1.8)
+		_judge(
+			"%s: he lets go at the end" % word, await _wait_for(func() -> bool: return not holds.call(), 900)
+		)
+		_judge(
+			"%s: it went all the way" % word,
+			duck.global_position.distance_to(from) > 3.0 and duck.get("done")
+		)
+		await _steps(60)
+	_town.call("on_pickable_clicked", duck)
+	await _wait_for(func() -> bool: return _hero.call("is_hauling"), 900)
+	await _steps(30)
+	var aside: Vector3 = _hero.global_position + Vector3(2.5, 0, -2.5)
+	_town.call("_on_ground_clicked", aside)
+	await _steps(90)
+	var free: bool = not _hero.call("is_hauling")
+	_judge("he leaves the duck when he wants", free and _hero.global_position.distance_to(aside) < 1.5)
 
 
 ## The first time: the fun, then the card. Nothing holds a card back here, so one that comes too soon shows.

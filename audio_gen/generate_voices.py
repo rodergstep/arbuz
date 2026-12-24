@@ -50,6 +50,8 @@ UK_SPOKEN_APART = {
     "Шукай ферму!": (("шукай!", 1.15), ("ферму.", 1.1)),
     "Шукай фермера!": (("шукай!", 1.0), ("фермера!", 1.0)),
 }
+# "Find the push!" is no English: of the open templates a verb (topic "actions") uses only these.
+ACTION_LINES = ("card:word", "card:say_it", "card:your_turn", "praise:right")
 UK_WORD_GAP = 0.04  # seconds of silence between words spoken apart
 # When a voice setting changes, every file of that language is rendered again.
 SENTENCE_PAUSE = 0.45  # seconds of silence between sentences of one line
@@ -112,6 +114,8 @@ def collect() -> dict:
                 # ("topic:food" or word ids); empty = every word.
                 only = (row.get("words") or "").split()
                 for w in words:
+                    if not only and w.get("topic") == "actions" and row["key"] not in ACTION_LINES:
+                        continue
                     if only and w["id"] not in only and f"topic:{w.get('topic', '')}" not in only:
                         continue
                     texts[lang].add(prefix + fill(template, w))

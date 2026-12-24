@@ -207,6 +207,7 @@ func _add_actor(parts: PackedStringArray) -> void:
 	if thing == "ferry" and action == "stand":
 		_ferry = start.z + FERRY_EDGE
 	var actor: Dictionary = {"node": node, "action": action, "start": start, "walker": WALKERS.has(thing)}
+	actor["extra"] = extra
 	if thing == "puddle":
 		_pool = (node.get_child(0) as MeshInstance3D).material_override
 	if action == "splash":
@@ -215,6 +216,13 @@ func _add_actor(parts: PackedStringArray) -> void:
 		(actor["drops"] as Node3D).position = start + Vector3(0, 0.05, 0)
 	if action == "ride" and not _actors.is_empty():
 		actor["hang"] = (_actors[-1]["node"] as Node3D).find_child("Hang", true, false)
+	if action in ["push", "pull"] and not _actors.is_empty():
+		actor["duck"] = _actors[-1]
+		_actors[-1]["action"] = "hauled"
+		if action == "pull":
+			actor["cord"] = PushDuck.make_cord()
+			add_child(actor["cord"])
+			actor["hand"] = _hand_of(node)
 	if thing == "duck":
 		actor["sinks"] = AnimalMoves.SWIMS
 	var animal: AnimalMoves = AnimalMoves.of(node)
@@ -374,6 +382,9 @@ func _animate(actor: Dictionary) -> void:
 	if person != null and actor["action"] == "ride" and actor.get("hang") != null:
 		_swing(actor, person, t)
 		return
+	if person != null and actor.has("duck"):
+		_haul(actor, person, t)
+		return
 	if person != null and actor["action"] in ["wave", "say", "grow"]:
 		var player: AnimationPlayer = PeopleModel.player_of(person)
 		if player.has_animation(&"wave"):
@@ -474,6 +485,37 @@ func _swing(actor: Dictionary, person: Node3D, t: float) -> void:
 	var seat: Transform3D = hang.global_transform.translated_local(Vector3(0, -Swing.LONG, 0))
 	seat.origin -= seat.basis.y * gait.seat_height() * person.scale.y
 	node.global_transform = seat
+
+
+## Pushes the duck that stands there to x z from behind, or pulls it there on its cord; its wings flap.
+func _haul(actor: Dictionary, person: Node3D, t: float) -> void:
+	var node: Node3D = actor["node"]
+	var from: Vector3 = actor["duck"]["start"]
+	var way: Vector3 = (actor["start"] as Vector3) - from
+	var speed: float = float((actor["extra"] as PackedStringArray)[0])
+	var trip: float = way.length() / speed
+	var gone: float = minf(fmod(t, trip + 1.0) * speed, way.length())
+	var pulls: bool = actor["action"] == "pull"
+	var ahead: Vector3 = way.normalized()
+	var turn: float = atan2(ahead.x, ahead.z)
+	var duck: Node3D = actor["duck"]["node"]
+	duck.position = from + ahead * gone
+	duck.rotation.y = turn
+	PushDuck.pose(duck, gone / PushDuck.WHEEL)
+	node.position = duck.position + ahead * (PushDuck.AHEAD if pulls else -PushDuck.BEHIND)
+	node.rotation.y = turn
+	(person.get_meta(PeopleModel.GAIT) as PeopleGait).hands = -1.0 if pulls else 1.0
+	PeopleModel.move(person, speed if gone < way.length() else 0.0)
+	if pulls:
+		var breast: Vector3 = duck.global_transform * (PushDuck.BREAST * PushDuck.SIZE)
+		PushDuck.lay_cord(actor["cord"], breast, (actor["hand"] as Node3D).global_position)
+
+
+static func _hand_of(who: Node3D) -> BoneAttachment3D:
+	var hand: BoneAttachment3D = BoneAttachment3D.new()
+	(who.find_children("*", "Skeleton3D", true, false)[0] as Node).add_child(hand)
+	hand.bone_name = "hand_r"
+	return hand
 
 
 ## Along the path from start to end (looping; "arrive" stops at the end for a while), facing

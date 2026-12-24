@@ -33,6 +33,9 @@ var _let_go: float = INF
 var _turned_back: bool = false
 ## The swing he sits on.
 var _seat: Swing
+## The duck he pushes or pulls, and his right hand, which holds its cord.
+var _duck: PushDuck
+var _hand: BoneAttachment3D
 
 
 func _ready() -> void:
@@ -45,6 +48,9 @@ func _ready() -> void:
 	# He starts facing the camera (south), so his face is seen.
 	_body.rotation.y = PI
 	_head = _model.find_child("Head", true, false) as Node3D
+	_hand = BoneAttachment3D.new()
+	(_model.find_children("*", "Skeleton3D", true, false)[0] as Node).add_child(_hand)
+	_hand.bone_name = "hand_r"
 	if SaveSystem.settings.has("hat"):
 		set_hat(StringName(String(SaveSystem.settings["hat"])))
 
@@ -79,12 +85,18 @@ func _physics_process(delta: float) -> void:
 		if input.length() <= 0.1:
 			return  # The swing moves him.
 		get_off()
+	if _duck != null:
+		if input.length() <= 0.1:
+			_haul(delta)
+			return
+		get_off()
 	var wish: Vector3 = Vector3.ZERO
 	if input.length() > 0.1:
 		_has_target = false
 		wish = _steered(input, delta) * RUN
 	elif _has_target:
 		wish = _along_path(delta)
+	_set_hands(0.0, delta)
 	_let_go = 0.0 if input.length() > 0.1 else _let_go + delta
 	_go(delta, wish)
 	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
@@ -102,12 +114,51 @@ func sit(swing: Swing) -> void:
 	swing.take(self)
 
 
+## Takes hold of the duck: from now on he goes where it goes.
+func haul(duck: PushDuck) -> void:
+	get_off()
+	stop()
+	land()
+	_duck = duck
+	duck.take(self)
+
+
+func is_hauling() -> bool:
+	return _duck != null
+
+
+## From where he and the duck are both seen well (PushDuck.side_yaw).
+func haul_yaw() -> float:
+	return _duck.side_yaw()
+
+
+## Where he holds the cord.
+func hand() -> Vector3:
+	return _hand.global_position
+
+
+func _haul(delta: float) -> void:
+	_set_hands(-1.0 if _duck.is_pulled() else 1.0, delta)
+	var way: Vector3 = _flat(_duck.step() - global_position)
+	_go(delta, (way * 6.0).limit_length(RUN * 0.6) if way.length() > 0.04 else Vector3.ZERO)
+	PeopleModel.move(_model, pace(), get_floor_normal() if is_on_floor() else Vector3.UP)
+
+
+func _set_hands(goal: float, delta: float) -> void:
+	var gait: PeopleGait = _model.get_meta(PeopleModel.GAIT, null)
+	if gait != null:
+		gait.hands = move_toward(gait.hands, goal, 5.0 * delta)
+
+
 func is_seated() -> bool:
 	return _seat != null
 
 
-## Down from the swing, to a free place in front of it; nothing happens when he doesn't sit.
+## Down from the swing, to a free place in front of it, or his hands off the duck; else nothing happens.
 func get_off() -> void:
+	if _duck != null:
+		_duck.let_go()
+		_duck = null
 	if _seat == null:
 		return
 	var swing: Swing = _seat
@@ -134,9 +185,9 @@ func ride(seat: Transform3D, legs: float) -> void:
 	PeopleModel.move(_model, 0.0)
 
 
-## From the swing Space only gets him down.
+## From the swing Space only gets him down, and from the duck away.
 func jump() -> bool:
-	if _seat != null:
+	if _seat != null or _duck != null:
 		get_off()
 		return false
 	return super.jump()

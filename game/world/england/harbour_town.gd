@@ -85,6 +85,8 @@ func _configure() -> void:
 		[&"puddle", land.on(-4.6, -1.2), Vector2(1.4, 1.0)],
 		[&"puddle", land.on(6.4, -24.6), Vector2(1.6, 1.1)],
 		[&"swing", land.on(17.4, -13.8), 0.0],
+		# On the sandy path beside the toy shop.
+		[&"push_duck", land.on(-34.6, 15.4), land.on(-36.95, 12.9)],
 	]
 	_place_story()
 	treasures = [
@@ -220,6 +222,12 @@ func _build_place() -> void:
 		things.keep_clear.append(Vector2(spot.x, spot.z))
 	for row: Array in treasures + learning_spots + click_things + toy_spots:
 		things.keep_clear.append(Vector2(row[1].x, row[1].z))
+	for row: Array in toy_spots:
+		if row[0] == &"push_duck":
+			# All along its way, and where he stands at both ends.
+			for k: float in [-0.35, 0.33, 0.67, 1.0, 1.3]:
+				var spot: Vector3 = (row[1] as Vector3).lerp(row[2], k)
+				things.keep_clear.append(Vector2(spot.x, spot.z))
 	things.plan()
 	_build_ground()
 	_build_sea()

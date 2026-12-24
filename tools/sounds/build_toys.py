@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the sounds of the toys out of nothing: splash, plip (a step in a puddle) and the creak of the swing.
+"""Makes the sounds of the toys out of nothing: splash, plip (a step in a puddle), the creak of the swing and
+the clack of the push-along duck's wings.
 
     python3 tools/sounds/build_toys.py   (needs numpy scipy soundfile pyloudnorm)
 """
@@ -54,6 +55,18 @@ def creak(rng, seconds, low):
     return out * np.sin(np.pi * t) ** 0.8
 
 
+def clack(rng, low):
+    """A wooden wing drops back on its cam: two small knocks close together."""
+    t = np.arange(int(0.22 * RATE)) / RATE
+    out = np.zeros(len(t))
+    for at, loud in ((0.004, 0.6), (0.062, 1.0)):
+        k = np.maximum(0, t - at)
+        for f, share, fast in ((low, 1.0, 60), (low * 2.62, 0.5, 95), (low * 4.9, 0.25, 150)):
+            out += loud * share * np.sin(2 * np.pi * f * rng.uniform(0.98, 1.02) * k) * np.exp(-k * fast)
+        out += loud * 0.25 * band(rng.standard_normal(len(t)) * (t >= at) * np.exp(-k * 320), 1200, 6000)
+    return out
+
+
 def write(name, x, quality=0.4):
     fade = RATE // 30
     x[-fade:] *= np.linspace(1, 0, fade)
@@ -65,5 +78,6 @@ if __name__ == "__main__":
         rng = np.random.default_rng(20 + i)
         write(f"splash_{i + 1}", water(rng, 0.95, True, 26, 420 - 40 * i))
         write(f"plip_{i + 1}", water(rng, 0.24, False, 5, 620 + 90 * i))
+        write(f"clack_{i + 1}", clack(rng, 540 + 50 * i))
         if i < 2:
             write(f"creak_{i + 1}", creak(rng, 0.55, 62 + 9 * i))

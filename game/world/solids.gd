@@ -66,6 +66,7 @@ const SHAPES: Dictionary[String, Array] = {
 		["post", 0.12, 2.4, 1.24, 0.62],
 		["box", 0.9, 0.7, 0.34],
 	],
+	"push_duck": [["box", 0.8, 0.85, 1.1]],
 	"cake_table": [["post", 1.1, 0.9]],
 	"planter": [["box", 2.0, 0.8, 0.6]],
 	"party_pole": [["post", 0.17, 2.9]],
