@@ -20,6 +20,8 @@ const BESIDE: float = 1.35
 const BEHIND: float = 0.6
 const PLACE: float = 1.48
 const HAND_TURN: float = 1.15
+## Beside the duck he pulls, on the camera's side of it: ahead of him, clear of the duck and its cord.
+const AHEAD_TURN: float = 2.2
 ## So long she keeps a side before she goes back to the one she likes better, and so long a side may be shut
 ## before she leaves it (seconds).
 const HAND_AGE: float = 3.0
@@ -69,6 +71,10 @@ var _help_at: Vector3 = Vector3.ZERO
 var _hand: float = 1.0
 var _hand_age: float = HAND_AGE
 var _shut_time: float = 0.0
+## He pulled the duck a moment ago.
+var _pulled: bool = false
+## He has the duck, or has just let it go and stands there.
+var _by_duck: bool = false
 var _turned: float = HAND_TURN
 var _leader_was: Vector3 = Vector3.ZERO
 var _leader_way: Vector3 = Vector3(0, 0, -1)
@@ -250,7 +256,11 @@ func _wish(delta: float) -> Vector3:
 ## He comes running up from behind and passes close by her.
 func _in_his_way() -> bool:
 	var off: Vector3 = _flat(global_position - follow.global_position)
-	return off.length() < 1.6 and _leader_pace > 1.0 and off.dot(_leader_way) > -0.3
+	return not _is_pulling() and off.length() < 1.6 and _leader_pace > 1.0 and off.dot(_leader_way) > -0.3
+
+
+func _is_pulling() -> bool:
+	return follow is Hero and (follow as Hero).is_pulling()
 
 
 ## Near her place and nothing in between: she goes as he goes, and closes the gap little by little.
@@ -277,18 +287,28 @@ func _spot_at(turned: float) -> Vector3:
 
 func _choose_place(delta: float) -> void:
 	_hand_age += delta
+	var hauls: bool = follow is Hero and (follow as Hero).is_hauling()
+	# Between two goes she stays where she is too, until he walks off.
+	_by_duck = hauls or (_by_duck and _leader_pace < 1.0)
+	if hauls:
+		_leader_way = (follow as Hero).haul_way()
 	var right: Vector3 = _leader_way.cross(Vector3.UP).normalized()
 	var likes: float = _hand
-	var hauls: bool = follow is Hero and (follow as Hero).is_hauling()
 	# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z). Only
 	# beside the duck does the camera keep still enough to ask it: while it turns she would swing round him.
-	var deep: float = right.dot(PlayCamera.ahead()) if hauls else -right.z
+	var deep: float = right.dot(PlayCamera.ahead()) if _by_duck else -right.z
 	if absf(deep) > 0.6:
 		likes = signf(deep)
-	var shut: bool = not _has_room_at(_hand)
+	var off: Vector3 = _flat(global_position - follow.global_position)
+	var pulls: bool = _is_pulling()
+	if pulls and not _pulled:
+		# Behind him comes the duck: she stays on the side where she is.
+		_hand = 1.0 if right.dot(off) > 0.0 else -1.0
+	_pulled = pulls
+	var shut: bool = not pulls and not _has_room_at(_hand)
 	_shut_time = _shut_time + delta if shut else 0.0
 	# A bush she passes is no reason to change sides: she tucks in behind him until it is past.
-	if (likes != _hand and (_hand_age > HAND_AGE or hauls)) or _shut_time > SHUT_AGE:
+	if not pulls and ((likes != _hand and (_hand_age > HAND_AGE or hauls)) or _shut_time > SHUT_AGE):
 		var other: float = likes if likes != _hand else -_hand
 		if _has_room_at(other):
 			_hand = other
@@ -296,12 +316,14 @@ func _choose_place(delta: float) -> void:
 			_shut_time = 0.0
 			shut = false
 	# From where she really is: she never cuts through him to get to her place.
-	var off: Vector3 = _flat(global_position - follow.global_position)
 	if off.length() < 3.0:
 		var mine: float = (-_leader_way).signed_angle_to(off, Vector3.UP)
-		mine = clampf(mine, -HAND_TURN, HAND_TURN)
+		var widest: float = AHEAD_TURN if pulls else HAND_TURN
+		mine = clampf(mine, -widest, widest)
 		_turned = clampf(_turned, mine - LEAD, mine + LEAD)
 	var goal_turn: float = 0.0 if shut else _hand * HAND_TURN
+	if pulls and likes != _hand:
+		goal_turn = _hand * AHEAD_TURN
 	_turned = lerpf(_turned, goal_turn, 1.0 - exp(-3.0 * delta))
 
 

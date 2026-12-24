@@ -127,6 +127,15 @@ func is_hauling() -> bool:
 	return _duck != null
 
 
+func is_pulling() -> bool:
+	return _duck != null and _duck.is_pulled()
+
+
+## Where he goes with the duck (flat, one metre long).
+func haul_way() -> Vector3:
+	return _duck.way()
+
+
 ## From where he and the duck are both seen well (PushDuck.side_yaw).
 func haul_yaw() -> float:
 	return _duck.side_yaw()
