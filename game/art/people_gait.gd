@@ -43,6 +43,8 @@ var squat: float = 0.0
 ## On a swing: 1 sits and holds the ropes; its legs from -1 (pulled in) to 1 (stretched out in front).
 var ride: float = 0.0
 var legs: float = 0.0
+## Its hands: 1 both push something in front of it, -1 the right one pulls something behind it.
+var hands: float = 0.0
 
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -139,6 +141,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_jump(lean)
 	if ride > 0.0:
 		_sit()
+	if hands != 0.0:
+		_haul()
 
 
 ## The ground's rise for a metre to the left (x) and ahead (z), in the skeleton's own directions.
@@ -206,6 +210,25 @@ func _sit() -> void:
 	_turn("head", [[X, 3.0 * out]])
 	_put(ride, ride)
 	_hips(0.0, ride)
+
+
+## Leans into it, with both arms out in front, or one stretched back to the cord; its legs go on walking.
+func _haul() -> void:
+	_turns.clear()
+	if hands > 0.0:
+		for i: int in _legs.size():
+			_turn("upperarm" + SIDES[i], [[SIDEWAYS, 9.0 if i == 0 else -9.0], [X, -34.0]])
+			_turn("lowerarm" + SIDES[i], [[X, -12.0]])
+		_turn("spine_01", [[X, 17.0]])
+		_turn("spine_03", [[X, 9.0]])
+		_turn("neck_01", [[X, -10.0]])
+		_turn("head", [[X, -8.0]])
+	else:
+		_turn("upperarm_r", [[SIDEWAYS, -16.0], [X, 46.0]])
+		_turn("lowerarm_r", [[X, -8.0]])
+		_turn("spine_01", [[X, 9.0], [UP, -8.0]])
+		_turn("head", [[UP, 8.0]])
+	_put(0.0, absf(hands))
 
 
 func _step(delta: float, lean: Vector3) -> void:

@@ -177,11 +177,15 @@ func parent_close() -> void:
 
 func _play(run: int) -> void:
 	# The first time he meets a word: Ukrainian first (and the Ukrainian word on the card).
+	# "This is a push" is no English: of an action he hears that he can do it.
+	var action: bool = _entry.topic == &"actions"
 	if _first_time:
-		await _line(Speech.text("card:first", Speech.LANG_UK, _entry), Speech.LANG_UK, run)
+		var first: String = "card:i_can" if action else "card:first"
+		await _line(Speech.text(first, Speech.LANG_UK, _entry), Speech.LANG_UK, run)
 	if run == _run:
 		SaveSystem.mark_encountered("word:%s" % _entry.id)
-	await _line(Speech.text("card:this_is", Speech.LANG_EN, _entry), Speech.LANG_EN, run)
+	var this_is: String = "card:i_can" if action else "card:this_is"
+	await _line(Speech.text(this_is, Speech.LANG_EN, _entry), Speech.LANG_EN, run)
 	await _line(_entry.en, Speech.LANG_EN, run)
 	# Say it back: the card waits until he says the word (any sound counts, never judged),
 	# asking again gently. Without a microphone it praises after one wait so nobody gets stuck.

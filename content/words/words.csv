@@ -57,6 +57,8 @@ left,car,ліворуч,,left,izquierda,gauche,,"Turn left!|The duck is on the l
 right,car,праворуч,,right,derecha,droite,,"Turn right!|The ball is on the right."
 horn,car,сигнал,,horn,bocina,klaxon,,"Beep beep! The horn!|The car has a horn."
 puddle,nature,калюжа,калюжу,puddle,charco,flaque,,"I jump in the puddle.|The puddle goes splash!"
+push,actions,штовхати,,push,empujar,pousser,,"I push the duck.|Push, push! The duck rolls."
+pull,actions,тягнути,,pull,tirar,tirer,,"I pull the duck.|Pull! The duck comes with me."
 swing,toys,гойдалка,гойдалку,swing,columpio,balançoire,,"I sit on the swing.|The swing goes up and down."
 teddy,toys,ведмедик,ведмедика,teddy,osito,nounours,,"The teddy is soft.|I hug my teddy."
 kite,toys,повітряний змій,повітряного змія,kite,cometa,cerf-volant,,"The kite flies high.|A red kite in the sky."

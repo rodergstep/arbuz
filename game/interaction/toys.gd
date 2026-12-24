@@ -1,19 +1,22 @@
 class_name Toys
 extends Node3D
-## The town's toys: puddles, a swing and the ball. A click (or the big button beside one) lets him play: he
-## runs there and jumps in, sits down, or kicks. The first time in a session the toy's learning card follows
-## the fun; after that a short line names what he does. Running through a puddle, driving through it and
-## bumping into the ball answer too.
+## The town's toys: puddles, a swing, the ball and the duck by the toy shop. A click (or the big button
+## beside one) lets him play: he runs there and jumps in, sits down, kicks, or pushes. The first time in a
+## session the toy's learning card follows the fun; after that a short line names what he does. Running
+## through a puddle, driving through it and bumping into the ball answer too.
 
 ## So near he kicks, jumps in, or sits down (metres).
 const KICK_AT: float = 1.3
 const JUMP_AT: float = 0.45
 const SIT_AT: float = 0.7
+const HOLD_AT: float = 0.4
 ## A kick with a click is a real shot.
 const KICK_SPEED: float = 6.0
 const KICK_HOP: float = 2.4
 ## The fun first, then its card (seconds).
-const CARD_AFTER: Dictionary[StringName, float] = {&"puddle": 0.9, &"ball": 1.2, &"swing": 5.0}
+const CARD_AFTER: Dictionary[StringName, float] = {
+	&"puddle": 0.9, &"ball": 1.2, &"swing": 5.0, &"push": 4.6, &"pull": 4.6
+}
 ## Between two lines about the same toy, when he asked for it and when it just happened (milliseconds).
 const LINE_EVERY: int = 5000
 const LINE_BY_CHANCE: int = 25000
@@ -21,6 +24,8 @@ const LINES: Dictionary[StringName, Array] = {
 	&"puddle": ["toy:puddle", "toy:puddle_more"],
 	&"ball": ["toy:ball", "toy:ball_more"],
 	&"swing": ["toy:swing", "toy:swing_more"],
+	&"push": ["toy:push", "toy:push_more"],
+	&"pull": ["toy:pull", "toy:pull_more"],
 }
 ## She jumps in after him.
 const FRIEND_NEAR: float = 4.0
@@ -44,7 +49,8 @@ var _asked: Dictionary[Clickable, bool] = {}
 var _held: bool = false
 
 
-## `rows`: [&"puddle", where, half its size] and [&"swing", where, which way it faces (degrees)].
+## `rows`: [&"puddle", where, half its size], [&"swing", where, which way it faces (degrees)] and
+## [&"push_duck", where he pushes it from, where to].
 func setup(the_town: Town, rows: Array[Array]) -> void:
 	town = the_town
 	for row: Array in rows:
@@ -52,6 +58,10 @@ func setup(the_town: Town, rows: Array[Array]) -> void:
 			var swing: Swing = Swing.new()
 			swing.stand(row[1], row[2])
 			add_child(swing)
+		elif row[0] == &"push_duck":
+			var duck: PushDuck = PushDuck.new()
+			add_child(duck)
+			duck.stand(row[1], row[2])
 		else:
 			var puddle: Puddle = Puddle.new()
 			puddle.lay(row[1], row[2])
@@ -79,7 +89,7 @@ static func _ball_of(thing: Clickable) -> RollingBall:
 
 ## He clicked a thing: true when it is a toy and he goes to play with it.
 func play(thing: Clickable) -> bool:
-	var is_toy: bool = thing is Puddle or thing is Swing or _ball_of(thing) != null
+	var is_toy: bool = thing is Puddle or thing is Swing or thing is PushDuck or _ball_of(thing) != null
 	if not is_toy or (town.car.driving and not thing is Puddle):
 		return false
 	_held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -92,6 +102,10 @@ func play(thing: Clickable) -> bool:
 	if swing != null and swing.rider != null:
 		swing.push()
 		_say(thing.word_id, "", LINE_EVERY)
+		return true
+	var duck: PushDuck = thing as PushDuck
+	if duck != null and duck.helper != null:
+		_say(duck.word_id, "", LINE_EVERY)
 		return true
 	_goal = thing
 	_send()
@@ -109,6 +123,8 @@ func is_held() -> bool:
 
 
 func _spot() -> Vector3:
+	if _goal is PushDuck:
+		return (_goal as PushDuck).step()
 	return (_goal as Swing).step() if _goal is Swing else _goal.global_position
 
 
@@ -121,6 +137,8 @@ func _physics_process(delta: float) -> void:
 	_held = _held and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_watch_car()
 	_watch_cards(delta)
+	if town.hero.is_hauling() and town.is_busy():
+		town.hero.get_off()
 	if _goal == null:
 		return
 	var steers: bool = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").length() > 0.1
@@ -145,6 +163,12 @@ func _physics_process(delta: float) -> void:
 		_goal = null
 		town.hero.sit(toy)
 		_teach(toy)
+	elif toy is PushDuck and way.length() < HOLD_AT:
+		# It may still be hopping round.
+		if (toy as PushDuck).is_ready():
+			_goal = null
+			town.hero.haul(toy)
+			_teach(toy)
 	elif there:
 		# No way there: at least its card.
 		_goal = null
@@ -238,11 +262,14 @@ func _watch_cards(delta: float) -> void:
 		_card_in[toy] -= delta
 		if _card_in[toy] > 0.0 or town.hero.is_jumping():
 			continue
+		if toy is PushDuck and (toy as PushDuck).helper != null:
+			continue  # Somebody held it up: the card waits for the end of its way.
 		var asked: bool = _asked.get(toy, false)
 		_card_in.erase(toy)
 		_asked.erase(toy)
 		# Off the swing again he is on his way to something else: the next ride teaches it.
 		var left: bool = toy is Swing and (toy as Swing).rider == null
+		left = left or (toy is PushDuck and not (toy as PushDuck).done)
 		if left or town.learning.was_taught(toy.word_id):
 			continue
 		if asked:

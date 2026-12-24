@@ -16,6 +16,10 @@ const MOST_GET_IN: float = 1.2
 const SOFT: float = 2.0
 ## It leaves him this much room to each side (radians): inside it nothing turns.
 const ROOM: float = 0.2
+## Beside the duck he pushes: it needs no exact side view (radians).
+const ROOM_BESIDE: float = 0.35
+## Farther round than this it looks from the other side.
+const OTHER_SIDE: float = 2.0
 ## It follows the way he has gone lately, not each step: a zigzag or a way round somebody evens out (seconds).
 const LATELY: float = 0.4
 ## He has walked this long before it follows: a few steps aside don't swing the picture.
@@ -137,6 +141,12 @@ func _turn(delta: float) -> void:
 		# Doors, talks and the ferry are laid out for the view to the north.
 		goal = 0.0
 		_show = INF
+	elif town.hero.is_hauling():
+		_show = INF
+		goal = town.hero.haul_yaw()
+		if absf(angle_difference(PlayCamera.yaw, goal)) > OTHER_SIDE:
+			goal += PI
+		room = ROOM_BESIDE
 	elif going:
 		_show = INF
 		if _moving_for > SET_OFF and _way.length() > WALKS and not town.pointer.is_aiming():

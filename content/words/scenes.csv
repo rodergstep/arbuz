@@ -117,6 +117,10 @@ The car has a horn.,road,car stand 0 0; tygrytsa wave -2.4 0.5,1.2
 I jump in the puddle.,road,puddle stand 0 0; tygrytsa splash 0 0,0.8
 The puddle goes splash!,road,puddle stand 0 0; boy splash 0 0,0.8
 I sit on the swing.,grass,swing stand 0 0; tygrytsa ride 0 0,0.95
+I push the duck.,grass,push_duck stand -1.6 0.2; tygrytsa push 1.6 0.2 1.1,0.95
+"Push, push! The duck rolls.",town,push_duck stand -1.8 0.8; girl push 1.8 0.8 1.4,1
+I pull the duck.,grass,push_duck stand -2.2 0.2; tygrytsa pull 1.0 0.2 1.1,0.95
+Pull! The duck comes with me.,town,push_duck stand 2.6 0.8; girl pull -0.3 0.8 1.4,1
 The swing goes up and down.,grass,swing stand 0 0; girl ride 0 0,0.95
 The teddy is soft.,grass,teddy grow 0 0,0.6
 I hug my teddy.,grass,tygrytsa stand -0.5 0; teddy stand 0.45 0.3,0.8

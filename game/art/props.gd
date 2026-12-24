@@ -97,6 +97,22 @@ static func _real(root: Node3D, thing: String) -> void:
 			var hang: MeshInstance3D = _part(root, "swing_seat")
 			hang.name = "Hang"
 			hang.position.y = Swing.HIGH
+		"push_duck":
+			# Its left side is the mirrored right one; PushDuck.pose turns the wheels and lifts the wings.
+			_part(root, thing)
+			for side: float in [1.0, -1.0]:
+				var half: Node3D = Node3D.new()
+				half.scale.x = side
+				root.add_child(half)
+				var wing: MeshInstance3D = _part(half, "push_duck_wing")
+				wing.name = "Flap"
+				wing.position = PushDuck.HINGE * PushDuck.SIZE
+				for back: bool in [true, false]:
+					var wheel: MeshInstance3D = _part(half, "push_duck_wheel" if back else "push_duck_front")
+					wheel.name = "WheelBack" if back else "WheelFront"
+					var turn: Vector3 = Vector3(1, 1, -1 if back else 1)
+					wheel.position = PushDuck.AXLE * turn * PushDuck.SIZE
+			PushDuck.pose(root, 0.0)
 		"bus":
 			# The town's own red bus, at the size of the scenes.
 			var bus: MeshInstance3D = _part(root, thing)

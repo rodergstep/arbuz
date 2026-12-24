@@ -8,7 +8,7 @@ Everything here is free to use without conditions (CC0 1.0). Rows under "Recordi
 | Files | Made by |
 |---|---|
 | audio/music/*, chime, soft, door_song, sparkle, tap, pop, boing | composed for this game in `tools/sounds/build_music.py`; the guitar and the piano are played with the *Meta Open Sound* samples (CC0 1.0), https://github.com/facebookincubator/Meta-open-sound |
-| splash_*, plip_*, creak_* | computed for this game in `tools/sounds/build_toys.py` (noise and tones, no recordings) |
+| splash_*, plip_*, creak_*, clack_* | computed for this game in `tools/sounds/build_toys.py` (noise and tones, no recordings) |
 
 ## Engine and horn
 
