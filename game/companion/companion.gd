@@ -179,7 +179,10 @@ func _watch_leader(delta: float) -> void:
 		_leader_pace = 0.0
 		return
 	_leader_pace = lerpf(_leader_pace, step.length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
-	if step.length() > 0.2 * delta:
+	if follow is Hero and (follow as Hero).is_hauling():
+		# His first steps to take hold may go the other way: only the duck's way counts.
+		_leader_way = (follow as Hero).haul_way()
+	elif step.length() > 0.2 * delta:
 		var turn: float = _leader_way.signed_angle_to(step.normalized(), Vector3.UP)
 		if absf(turn) > 2.0:
 			# He turns right back: his right is now his left, and she stays on the side where she is.
@@ -200,6 +203,8 @@ func _wish(delta: float) -> Vector3:
 	var helps: bool = _level >= 2 and goal != null
 	if _resting:
 		var wants: bool = away > LET_GO or away < TOO_NEAR or (_leader_pace > 1.0 and away > BESIDE + 0.3)
+		if _is_pulling() and _leader_pace > 0.5:
+			wants = wants or _flat(_place_beside_him() - global_position).length() > 0.5
 		if helps:
 			wants = _flat(global_position - _help_at).length() > 1.0
 		if not wants:
@@ -290,8 +295,6 @@ func _choose_place(delta: float) -> void:
 	var hauls: bool = follow is Hero and (follow as Hero).is_hauling()
 	# Between two goes she stays where she is too, until he walks off.
 	_by_duck = hauls or (_by_duck and _leader_pace < 1.0)
-	if hauls:
-		_leader_way = (follow as Hero).haul_way()
 	var right: Vector3 = _leader_way.cross(Vector3.UP).normalized()
 	var likes: float = _hand
 	# Across the picture she keeps to his far side, or she would hide him (the camera looks along -z). Only
@@ -302,8 +305,10 @@ func _choose_place(delta: float) -> void:
 	var off: Vector3 = _flat(global_position - follow.global_position)
 	var pulls: bool = _is_pulling()
 	if pulls and not _pulled:
-		# Behind him comes the duck: she stays on the side where she is.
-		_hand = 1.0 if right.dot(off) > 0.0 else -1.0
+		# Behind him comes the duck: she stays on the side where she is. Right ahead of him she can choose.
+		var beside: float = right.dot(off)
+		var chooses: bool = absf(beside) < 0.5 and off.dot(_leader_way) > 0.0
+		_hand = likes if chooses else signf(beside)
 	_pulled = pulls
 	var shut: bool = not pulls and not _has_room_at(_hand)
 	_shut_time = _shut_time + delta if shut else 0.0
@@ -319,6 +324,8 @@ func _choose_place(delta: float) -> void:
 	if off.length() < 3.0:
 		var mine: float = (-_leader_way).signed_angle_to(off, Vector3.UP)
 		var widest: float = AHEAD_TURN if pulls else HAND_TURN
+		if pulls and absf(mine) > widest:
+			mine = widest * _hand  # Ahead of him she is on neither side.
 		mine = clampf(mine, -widest, widest)
 		_turned = clampf(_turned, mine - LEAD, mine + LEAD)
 	var goal_turn: float = 0.0 if shut else _hand * HAND_TURN
