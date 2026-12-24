@@ -362,7 +362,7 @@ func _ahead(goal: Vector3) -> Vector2:
 				if aside == 0.0 or ((_dodge > 0 or _is_known(spot)) and SCREEN.has_point(beside)):
 					var thing: Object = (_town.get("pointer") as Node).call("_pick", beside)
 					if thing == null or (_dodge == 0 and not _known.has(thing)):
-						if _leads_on(beside):
+						if _leads_on(beside, goal):
 							(seen if _in_sight(p) else behind).append(beside)
 						break
 	if _short > 0:
@@ -371,7 +371,7 @@ func _ahead(goal: Vector3) -> Vector2:
 			var step_on: Vector2 = _on_screen(ground.call("place", Vector3(flat.x, 0.05, flat.z)))
 			if from.distance_to(flat) < 2.5 or not SCREEN.has_point(step_on) or _on_button(step_on):
 				continue
-			if (_town.get("pointer") as Node).call("_pick", step_on) == null and _leads_on(step_on):
+			if (_town.get("pointer") as Node).call("_pick", step_on) == null and _leads_on(step_on, goal):
 				return step_on
 	if not seen.is_empty():
 		return seen[maxi(seen.size() - 1 - _dodge * 2 % seen.size(), 0)]
@@ -399,10 +399,29 @@ func _ahead(goal: Vector3) -> Vector2:
 	return low
 
 
-## A place down the bank may lie right behind his feet in the picture: a click there leads nowhere.
-func _leads_on(spot: Vector2) -> bool:
+## A place down the bank may lie right behind his feet in the picture: a click there leads nowhere. Where a
+## house hides the way the click lands on its wall, and he would go to the foot of it: with a `goal` the
+## click must bring him nearer to that.
+func _leads_on(spot: Vector2, goal: Vector3 = Vector3.INF) -> bool:
 	var there: Vector3 = (_town.get("pointer") as Node).call("_ground_point", spot)
-	return there.distance_to(_who().global_position) > 1.2
+	var from: Vector3 = _who().global_position
+	if Vector2(there.x - from.x, there.z - from.z).length() < 1.2:
+		return false
+	if goal == Vector3.INF or (_town.get("car") as Node3D).get("driving"):
+		return true
+	var map: RID = _town.get_world_3d().navigation_map
+	return _left(NavigationServer3D.map_get_closest_point(map, there), goal) < _left(from, goal) - 0.5
+
+
+## Metres to walk from here to there.
+func _left(from: Vector3, goal: Vector3) -> float:
+	var way: PackedVector3Array = NavigationServer3D.map_get_path(
+		_town.get_world_3d().navigation_map, from, goal, true
+	)
+	var sum: float = 0.0
+	for i: int in way.size() - 1:
+		sum += way[i].distance_to(way[i + 1])
+	return sum
 
 
 ## No house and no hill stands before it.
